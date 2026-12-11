@@ -11,12 +11,12 @@
     "deploy:check": "vite build && wrangler deploy --dry-run"
   },
   "dependencies": {
-    "@fontsource/geist": "catalog:",
-    "@fontsource/geist-mono": "catalog:",
     "@ch/cardano": "workspace:*",
     "@ch/data": "workspace:*",
     "@ch/domain": "workspace:*",
     "@ch/ui": "workspace:*",
+    "@fontsource-variable/chivo": "catalog:",
+    "@fontsource-variable/chivo-mono": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "cn": "catalog:",

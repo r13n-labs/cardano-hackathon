@@ -207,10 +207,10 @@ catalogs:
     '@earendil-works/pi-ai':
       specifier: 1.9.0
       version: 1.9.0
-    '@fontsource/geist':
+    '@fontsource-variable/chivo':
       specifier: 5.3.1
       version: 5.3.1
-    '@fontsource/geist-mono':
+    '@fontsource-variable/chivo-mono':
       specifier: 5.3.1
       version: 5.3.1
     '@meshsdk/core':
@@ -347,10 +347,10 @@ importers:
       '@ch/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@fontsource/geist':
+      '@fontsource-variable/chivo':
         specifier: 'catalog:'
         version: 5.3.1
-      '@fontsource/geist-mono':
+      '@fontsource-variable/chivo-mono':
         specifier: 'catalog:'
         version: 5.3.1
       '@tanstack/react-query':
@@ -1640,11 +1640,11 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource/geist-mono@5.3.1':
-    resolution: {integrity: sha512-Zln23k+Zpo++dJfjTYZ0rJ9fBmWoNBP2b2F60kkeViwTzx1J0EmpEvSMpP4IBrpxJvNTnp3AVCCjgZA4hffS5g==}
+  '@fontsource-variable/chivo-mono@5.3.1':
+    resolution: {integrity: sha512-xBuFuZCUAFzE+l3gO071d1dW8GTuPMySWkqPwVqhK9KFxbxiTPw8SZfZrRLd8n+LFY57/IpdDvIZEnxrSZEjjA==}
 
-  '@fontsource/geist@5.3.1':
-    resolution: {integrity: sha512-6qMzazwZ7/0dEGlaMOdLrTa79YpWIEs/OLQ7OOD2K2dSnAguZj08gcVa6/6rviX7Gp+OLMaUYRpA8xnW37A0+w==}
+  '@fontsource-variable/chivo@5.3.1':
+    resolution: {integrity: sha512-CTZgs/eZWrZKpBteNxI1bi1qfC42/xVGcteG7K+gqrJumw0KUT9Jow8as/k2vwBKpky9tRJxnvXCpCubPKcqjA==}
 
   '@foxglove/crc@0.0.3':
     resolution: {integrity: sha512-DjIZsnL3CyP/yQ/vUYA9cjrD0a/8YXejI5ZmsaOiT16cLfZcTwaCxIN01/ys4jsy+dZCQ/9DnWFn7AEFbiMDaA==}
@@ -5806,9 +5806,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource/geist-mono@5.3.1': {}
+  '@fontsource-variable/chivo-mono@5.3.1': {}
 
-  '@fontsource/geist@5.3.1': {}
+  '@fontsource-variable/chivo@5.3.1': {}
 
   '@foxglove/crc@0.0.3': {}
 

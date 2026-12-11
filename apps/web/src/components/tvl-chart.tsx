@@ -4,11 +4,11 @@ import { useEffect, useRef } from 'react';
 
 // lightweight-charts draws on a canvas and needs concrete colors; these match the theme's dark palette.
 const COLORS = {
-  text: '#9aa3b2',
+  text: '#8f9bb8',
   grid: 'rgba(255, 255, 255, 0.05)',
-  line: '#5fd4c8',
-  areaTop: 'rgba(95, 212, 200, 0.28)',
-  areaBottom: 'rgba(95, 212, 200, 0.02)',
+  line: '#6b8cff',
+  areaTop: 'rgba(80, 120, 255, 0.34)',
+  areaBottom: 'rgba(80, 120, 255, 0.02)',
 };
 
 export function TvlChart({ points, height = 240 }: { points: readonly ChainTvlPoint[]; height?: number }) {

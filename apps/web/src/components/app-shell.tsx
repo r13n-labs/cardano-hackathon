@@ -1,4 +1,3 @@
-import { Badge } from '@ch/ui/components/badge';
 import { Button } from '@ch/ui/components/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
@@ -31,8 +30,8 @@ export function AppShell() {
   return (
     <div className="flex min-h-svh">
       <aside className="sticky top-0 hidden h-svh w-56 shrink-0 flex-col border-r bg-sidebar px-3 py-4 md:flex">
-        <Link to="/" className="mb-6 flex items-center gap-2 px-2 font-semibold tracking-tight">
-          <ActivityIcon className="size-5 text-primary" />
+        <Link to="/" className="mb-8 flex items-center gap-2 px-2 text-sm font-medium tracking-tight">
+          <ActivityIcon className="size-4 text-primary" />
           Cardano Hackathon
         </Link>
         <nav className="flex flex-col gap-1" aria-label="Main">
@@ -41,7 +40,7 @@ export function AppShell() {
               key={item.to}
               to={item.to}
               activeOptions={{ exact: item.to === '/' }}
-              className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               activeProps={{ className: 'bg-sidebar-accent text-sidebar-accent-foreground' }}
             >
               <item.icon className="size-4" />
@@ -63,9 +62,10 @@ export function AppShell() {
             ))}
           </nav>
           {network ? (
-            <Badge variant="outline" className="font-mono text-xs capitalize">
+            <span className="tag uppercase">
+              <span className="dot" />
               {network}
-            </Badge>
+            </span>
           ) : null}
           <div className="ml-auto flex items-center gap-2">
             {pathname !== '/chat' ? <AssistantSheet /> : null}

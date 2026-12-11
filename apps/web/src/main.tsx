@@ -1,7 +1,5 @@
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/500.css';
-import '@fontsource/geist/600.css';
-import '@fontsource/geist-mono/400.css';
+import '@fontsource-variable/chivo';
+import '@fontsource-variable/chivo-mono';
 import './styles.css';
 
 import { Toaster } from '@ch/ui/components/sonner';
