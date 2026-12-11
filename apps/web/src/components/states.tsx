@@ -31,7 +31,3 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
     </div>
   );
 }
-
-export const selectClass =
-  'h-9 rounded-[10px] border border-input bg-card px-3 text-sm outline-none transition-colors duration-150 ' +
-  'hover:border-[#1b1a1740] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25';

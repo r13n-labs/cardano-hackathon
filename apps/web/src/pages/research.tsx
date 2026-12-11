@@ -1,4 +1,5 @@
 import type { ProtocolRow } from '@ch/data/defillama';
+import { Dropdown } from '@ch/ui/components/dropdown';
 import { Input } from '@ch/ui/components/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
 import { cn } from 'cn';
@@ -8,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/app-shell.tsx';
 import { CategoryChip, Change, ProtocolName, ShareBar } from '../components/data-cells.tsx';
 import { FreshnessBadge } from '../components/freshness-badge.tsx';
-import { ErrorNotice, LoadingRows, selectClass } from '../components/states.tsx';
+import { ErrorNotice, LoadingRows } from '../components/states.tsx';
 import { formatUsd } from '../lib/format.ts';
 import { useProtocols } from '../lib/queries.ts';
 
@@ -24,7 +25,7 @@ const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
 export function ResearchPage() {
   const protocols = useProtocols();
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'cardanoTvlUsd', descending: true });
 
   const rows = useMemo(() => {
@@ -67,19 +68,20 @@ export function ResearchPage() {
             className="pl-9"
           />
         </div>
-        <select
+        <Dropdown
+          label="Category"
           value={category}
-          onChange={(event) => setCategory(event.target.value)}
-          aria-label="Category"
-          className={selectClass}
-        >
-          <option value="">All categories</option>
-          {protocols.data?.categories.map((entry) => (
-            <option key={entry.category} value={entry.category}>
-              {entry.category} ({entry.protocolCount})
-            </option>
-          ))}
-        </select>
+          onChange={setCategory}
+          className="w-full sm:w-64"
+          options={[
+            { value: null, label: 'All categories', detail: protocols.data?.rows.length },
+            ...(protocols.data?.categories ?? []).map((entry) => ({
+              value: entry.category,
+              label: entry.category,
+              detail: entry.protocolCount,
+            })),
+          ]}
+        />
       </div>
       {protocols.isError ? <ErrorNotice error={protocols.error} onRetry={() => void protocols.refetch()} /> : null}
       <section className="enter-3 overflow-hidden rounded-2xl bg-card ring-1 ring-border">

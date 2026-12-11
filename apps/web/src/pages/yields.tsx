@@ -1,12 +1,14 @@
 import type { YieldRow } from '@ch/data/defillama';
 import { Badge } from '@ch/ui/components/badge';
 import { Card, CardContent } from '@ch/ui/components/card';
+import { Dropdown } from '@ch/ui/components/dropdown';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
+import { ToggleChip } from '@ch/ui/components/toggle-chip';
 import { useMemo, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { FreshnessBadge } from '../components/freshness-badge.tsx';
-import { ErrorNotice, LoadingRows, selectClass } from '../components/states.tsx';
+import { ErrorNotice, LoadingRows } from '../components/states.tsx';
 import { formatPct, formatUsd } from '../lib/format.ts';
 import { useYields } from '../lib/queries.ts';
 
@@ -14,7 +16,7 @@ type SortKey = 'tvlUsd' | 'apyPct';
 
 export function YieldsPage() {
   const yields = useYields();
-  const [project, setProject] = useState('');
+  const [project, setProject] = useState<string | null>(null);
   const [stablecoinOnly, setStablecoinOnly] = useState(false);
   const [sortKey, setSortKey] = useState<SortKey>('tvlUsd');
 
@@ -33,38 +35,34 @@ export function YieldsPage() {
         description="Cardano pools tracked by DefiLlama. APYs are past observations, not promises."
         actions={yields.data ? <FreshnessBadge freshness={yields.data.freshness} source={yields.data.source} /> : null}
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select
+      <div className="enter-2 mb-4 flex flex-wrap items-center gap-2">
+        <Dropdown
+          label="Project"
           value={project}
-          onChange={(event) => setProject(event.target.value)}
-          aria-label="Project"
-          className={selectClass}
-        >
-          <option value="">All projects</option>
-          {yields.data?.projects.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <select
+          onChange={setProject}
+          className="w-full sm:w-56"
+          options={[
+            { value: null, label: 'All projects', detail: yields.data?.rows.length },
+            ...(yields.data?.projects ?? []).map((name) => ({
+              value: name,
+              label: name,
+              detail: yields.data?.rows.filter((row) => row.project === name).length,
+            })),
+          ]}
+        />
+        <Dropdown<SortKey>
+          label="Sort by"
+          prefix="Sort"
           value={sortKey}
-          onChange={(event) => setSortKey(event.target.value === 'apyPct' ? 'apyPct' : 'tvlUsd')}
-          aria-label="Sort by"
-          className={selectClass}
-        >
-          <option value="tvlUsd">Largest TVL</option>
-          <option value="apyPct">Highest APY</option>
-        </select>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={stablecoinOnly}
-            onChange={(event) => setStablecoinOnly(event.target.checked)}
-            className="size-4 accent-primary"
-          />
+          onChange={(next) => setSortKey(next ?? 'tvlUsd')}
+          options={[
+            { value: 'tvlUsd', label: 'Largest TVL' },
+            { value: 'apyPct', label: 'Highest APY' },
+          ]}
+        />
+        <ToggleChip pressed={stablecoinOnly} onPressedChange={setStablecoinOnly}>
           Stablecoins only
-        </label>
+        </ToggleChip>
       </div>
       {yields.isError ? <ErrorNotice error={yields.error} onRetry={() => void yields.refetch()} /> : null}
       <Card>
