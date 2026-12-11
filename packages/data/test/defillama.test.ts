@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import snapshot from '../../../research/data/cardano-defillama.json' with { type: 'json' };
-import { parseChainTvl, parseProtocols, parseYields } from '../src/defillama.ts';
+import {
+  CHAIN_TVL_HISTORY_DAYS,
+  cardanoProtocolsSubset,
+  cardanoYieldsSubset,
+  chainTvlSubset,
+  parseChainTvl,
+  parseProtocols,
+  parseYields,
+} from '../src/defillama.ts';
 
 const FETCHED_AT = new Date('2026-12-11T00:00:00Z');
 
@@ -41,6 +49,32 @@ describe('parseChainTvl', () => {
     expect(rows.length).toBeGreaterThan(30);
     expect(rows.map((row) => row.date)).toEqual([...rows.map((row) => row.date)].sort());
     expect(source.asOf).toBe(rows.at(-1)?.date);
+  });
+});
+
+describe('subsets', () => {
+  it('keeps only Cardano entries and only the fields the parsers read', () => {
+    const protocols = cardanoProtocolsSubset([
+      { slug: 'a', chains: ['Cardano', 'Ethereum'], chainTvls: { Cardano: 5, Ethereum: 9 }, tokenBreakdowns: {} },
+      { slug: 'b', chains: ['Ethereum'] },
+      'not an object',
+    ]);
+    expect(protocols).toEqual([{ slug: 'a', chains: ['Cardano', 'Ethereum'], chainTvls: { Cardano: 5 } }]);
+    const yields = cardanoYieldsSubset({
+      status: 'success',
+      data: [
+        { chain: 'Cardano', pool: 'p', predictions: {} },
+        { chain: 'Solana', pool: 'q' },
+      ],
+    });
+    expect(yields).toEqual({ status: 'success', data: [{ chain: 'Cardano', pool: 'p' }] });
+    expect(chainTvlSubset(Array.from({ length: 500 }, (_, index) => index))).toHaveLength(CHAIN_TVL_HISTORY_DAYS);
+  });
+
+  it('rejects feeds of the wrong shape', () => {
+    expect(() => cardanoProtocolsSubset({})).toThrow();
+    expect(() => cardanoYieldsSubset([])).toThrow();
+    expect(() => chainTvlSubset(null)).toThrow();
   });
 });
 

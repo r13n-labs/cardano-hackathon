@@ -1,49 +1,20 @@
 #!/usr/bin/env node
 // Saves a dated, Cardano-only subset of DefiLlama's public data to research/data/cardano-defillama.json.
-// The Worker serves it, marked with its capture time, whenever a live fetch fails. Rows keep DefiLlama's
-// own field names so the same parsers read the live feed and this file.
+// The Worker serves it, marked with its capture time, until its own ingestion has stored a live snapshot.
+// It uses the same subset helpers as the Worker, so the same parsers read both. Node 26 runs the TypeScript
+// source directly.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'research', 'data', 'cardano-defillama.json');
-const CHAIN = 'Cardano';
-const HISTORY_DAYS = 365;
+import {
+  cardanoProtocolsSubset,
+  cardanoYieldsSubset,
+  chainTvlSubset,
+  DEFILLAMA_URLS,
+} from '../packages/data/src/defillama.ts';
 
-const PROTOCOL_FIELDS = [
-  'id',
-  'slug',
-  'name',
-  'chains',
-  'category',
-  'tvl',
-  'chainTvls',
-  'change_1d',
-  'change_7d',
-  'symbol',
-  'url',
-  'logo',
-  'twitter',
-  'description',
-  'listedAt',
-];
-const YIELD_FIELDS = [
-  'chain',
-  'pool',
-  'project',
-  'symbol',
-  'tvlUsd',
-  'apy',
-  'apyBase',
-  'apyReward',
-  'apyMean30d',
-  'stablecoin',
-  'ilRisk',
-  'exposure',
-  'poolMeta',
-  'rewardTokens',
-  'outlier',
-];
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'research', 'data', 'cardano-defillama.json');
 
 // The yields feed is about 10 MB and sometimes stalls, so each request gets a long timeout and one retry.
 async function getJson(url, attempts = 2) {
@@ -59,25 +30,12 @@ async function getJson(url, attempts = 2) {
   }
 }
 
-function pick(item, fields) {
-  return Object.fromEntries(fields.filter((field) => field in item).map((field) => [field, item[field]]));
-}
-
 const fetchedAt = new Date().toISOString();
-const protocols = await getJson('https://api.llama.fi/protocols');
-const chainTvl = await getJson(`https://api.llama.fi/v2/historicalChainTvl/${CHAIN}`);
-const yields = await getJson('https://yields.llama.fi/pools');
-
 const snapshot = {
   fetchedAt,
-  protocols: protocols
-    .filter((p) => Array.isArray(p.chains) && p.chains.includes(CHAIN))
-    .map((p) => ({ ...pick(p, PROTOCOL_FIELDS), chainTvls: { [CHAIN]: p.chainTvls?.[CHAIN] ?? null } })),
-  chainTvl: chainTvl.slice(-HISTORY_DAYS),
-  yields: {
-    status: yields.status,
-    data: yields.data.filter((p) => p.chain === CHAIN).map((p) => pick(p, YIELD_FIELDS)),
-  },
+  protocols: cardanoProtocolsSubset(await getJson(DEFILLAMA_URLS.protocols)),
+  chainTvl: chainTvlSubset(await getJson(DEFILLAMA_URLS.chainTvl)),
+  yields: cardanoYieldsSubset(await getJson(DEFILLAMA_URLS.yields)),
 };
 
 mkdirSync(dirname(OUT), { recursive: true });

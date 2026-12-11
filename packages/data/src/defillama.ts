@@ -10,6 +10,44 @@ export const DEFILLAMA_URLS = {
 
 const CHAIN = 'Cardano';
 
+/** Days of chain TVL history kept when storing a subset. */
+export const CHAIN_TVL_HISTORY_DAYS = 365;
+
+const PROTOCOL_FIELDS = [
+  'id',
+  'slug',
+  'name',
+  'chains',
+  'category',
+  'tvl',
+  'change_1d',
+  'change_7d',
+  'symbol',
+  'url',
+  'logo',
+  'twitter',
+  'description',
+  'listedAt',
+] as const;
+
+const YIELD_FIELDS = [
+  'chain',
+  'pool',
+  'project',
+  'symbol',
+  'tvlUsd',
+  'apy',
+  'apyBase',
+  'apyReward',
+  'apyMean30d',
+  'stablecoin',
+  'ilRisk',
+  'exposure',
+  'poolMeta',
+  'rewardTokens',
+  'outlier',
+] as const;
+
 /** Custodial venues report balances held on Cardano, not on-chain DeFi activity. */
 const EXCLUDED_CATEGORIES = new Set(['CEX']);
 
@@ -183,6 +221,43 @@ export function parseYields(input: unknown, fetchedAt: Date): Snapshot<YieldRow>
   }
   rows.sort((a, b) => (b.tvlUsd ?? -1) - (a.tvlUsd ?? -1));
   return { source: source('yields', DEFILLAMA_URLS.yields, fetchedAt, null), rows, dropped };
+}
+
+/**
+ * The Cardano part of the raw protocols feed, keeping only the fields the parser reads. The result is still in
+ * DefiLlama's shape and still unvalidated: it is small enough to store, and `parseProtocols` reads it like the feed.
+ */
+export function cardanoProtocolsSubset(input: unknown): unknown[] {
+  if (!Array.isArray(input)) throw new Error('The protocols feed is not a list.');
+  return input.filter(isRecord).flatMap((item) => {
+    const chains = item.chains;
+    if (!Array.isArray(chains) || !chains.includes(CHAIN)) return [];
+    const chainTvls = isRecord(item.chainTvls) ? item.chainTvls : {};
+    return [{ ...pick(item, PROTOCOL_FIELDS), chainTvls: { [CHAIN]: chainTvls[CHAIN] ?? null } }];
+  });
+}
+
+/** The most recent chain TVL points, unvalidated. */
+export function chainTvlSubset(input: unknown): unknown[] {
+  if (!Array.isArray(input)) throw new Error('The chain TVL feed is not a list.');
+  return input.slice(-CHAIN_TVL_HISTORY_DAYS);
+}
+
+/** The Cardano pools of the raw yields feed, keeping only the fields the parser reads; still unvalidated. */
+export function cardanoYieldsSubset(input: unknown): { status: unknown; data: unknown[] } {
+  if (!isRecord(input) || !Array.isArray(input.data)) throw new Error('The yields feed has no data list.');
+  return {
+    status: input.status,
+    data: input.data.filter(isRecord).flatMap((item) => (item.chain === CHAIN ? [pick(item, YIELD_FIELDS)] : [])),
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function pick(item: Record<string, unknown>, fields: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(fields.filter((field) => field in item).map((field) => [field, item[field]]));
 }
 
 function source(dataset: SourceRef['dataset'], url: string, fetchedAt: Date, asOf: string | null): SourceRef {
