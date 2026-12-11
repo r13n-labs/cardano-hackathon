@@ -1,0 +1,24 @@
+{
+  "name": "@harness/cardano",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./blockfrost": "./src/blockfrost.ts",
+    "./chain": "./src/chain.ts",
+    "./koios": "./src/koios.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@harness/domain": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
