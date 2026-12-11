@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { looksLikeAddress, resolveWalletNetwork, walletNetworkId } from '../src/network.ts';
+import { looksLikeAddress, looksLikeStakeAddress, resolveWalletNetwork, walletNetworkId } from '../src/network.ts';
 
 const TESTNET_ADDRESS =
   'addr_test1qz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3jcu5d8ps7zex2k2xt3uqxgjqnnj83ws8lhrn648jjxtwq2ytjqp';
@@ -25,5 +25,13 @@ describe('looksLikeAddress', () => {
     expect(looksLikeAddress(TESTNET_ADDRESS, 'mainnet')).toBe(false);
     expect(looksLikeAddress('addr_test1short', 'preprod')).toBe(false);
     expect(looksLikeAddress(`${TESTNET_ADDRESS}B`, 'preprod')).toBe(false);
+  });
+
+  it('recognises stake addresses separately from payment addresses', () => {
+    const stake = 'stake_test1updrffaedl0yp270fr3y5rrr90wrh99sa3wvktul6k53ftsg93skg';
+    expect(looksLikeStakeAddress(stake, 'preprod')).toBe(true);
+    expect(looksLikeStakeAddress(stake, 'mainnet')).toBe(false);
+    expect(looksLikeAddress(stake, 'preprod')).toBe(false);
+    expect(looksLikeStakeAddress(TESTNET_ADDRESS, 'preprod')).toBe(false);
   });
 });
