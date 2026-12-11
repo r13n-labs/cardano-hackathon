@@ -1,0 +1,5450 @@
+{
+ "fetchedAt": "2026-12-11T15:33:01.840Z",
+ "protocols": [
+  {
+   "id": "2269",
+   "slug": "binance-cex",
+   "name": "Binance CEX",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Solana",
+    "Binance",
+    "Tron",
+    "Ripple",
+    "Doge",
+    "Zcash",
+    "Arbitrum",
+    "Arc",
+    "Near",
+    "Avalanche",
+    "Base",
+    "Sui",
+    "Plasma",
+    "Stellar",
+    "Aptos",
+    "Hyperliquid L1",
+    "Litecoin",
+    "Algorand",
+    "TON",
+    "Optimism",
+    "Bitcoincash",
+    "Polkadot",
+    "Hedera",
+    "Sonic",
+    "Celo",
+    "Klaytn",
+    "World Chain",
+    "Cardano",
+    "Polygon",
+    "Starknet",
+    "Sei",
+    "Kava",
+    "Ronin",
+    "zkSync Era",
+    "Chiliz",
+    "Tezos",
+    "Plume Mainnet",
+    "Manta",
+    "Scroll",
+    "Berachain",
+    "Stable",
+    "Robinhood Chain",
+    "Fantom",
+    "Op_Bnb"
+   ],
+   "category": "CEX",
+   "tvl": 87728647711.19516,
+   "chainTvls": {
+    "Cardano": 56270250.07439744
+   },
+   "change_1d": -10.867363711707185,
+   "change_7d": -13.56253227849993,
+   "symbol": "BNB",
+   "url": "https://www.binance.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/binance-cex",
+   "twitter": "binance",
+   "description": "Binance is a cryptocurrency exchange which is the largest exchange in the world in terms of daily trading volume of cryptocurrencies",
+   "listedAt": 1668170565
+  },
+  {
+   "id": "2286",
+   "slug": "bybit",
+   "name": "Bybit",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Tron",
+    "Solana",
+    "Binance",
+    "Ripple",
+    "Mantle",
+    "Hyperliquid L1",
+    "Base",
+    "Arbitrum",
+    "TON",
+    "Doge",
+    "Aptos",
+    "Polygon",
+    "Avalanche",
+    "Sui",
+    "Litecoin",
+    "Optimism",
+    "Plasma",
+    "Monad",
+    "Stable",
+    "Polkadot",
+    "Sonic",
+    "Cosmos",
+    "Starknet",
+    "zkSync Era",
+    "Celo",
+    "Sei",
+    "Linea",
+    "dYdX",
+    "Codex",
+    "Klaytn",
+    "Cardano",
+    "Berachain",
+    "EOS",
+    "Manta",
+    "Hedera",
+    "Scroll",
+    "Taiko",
+    "Kava",
+    "Fantom",
+    "Arbitrum Nova"
+   ],
+   "category": "CEX",
+   "tvl": 12436359321.551062,
+   "chainTvls": {
+    "Cardano": 1425596.0565327096
+   },
+   "change_1d": -1.4447870366788464,
+   "change_7d": -1.5051390992059055,
+   "symbol": "-",
+   "url": "https://www.bybit.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/bybit",
+   "twitter": "Bybit_Official",
+   "description": "Crypto trading experience elevated. Buy, sell, trade BTC, altcoins & NFTs. Get access to the spot and futures market or stake your coins securely.",
+   "listedAt": 1668595021
+  },
+  {
+   "id": "2275",
+   "slug": "bitfinex",
+   "name": "Bitfinex",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Tron",
+    "Solana",
+    "Avalanche",
+    "Arbitrum",
+    "Litecoin",
+    "Plasma",
+    "Near",
+    "Tezos",
+    "Optimism",
+    "Hyperliquid L1",
+    "Polkadot",
+    "Polygon",
+    "Algorand",
+    "EOS",
+    "Cosmos",
+    "Aptos",
+    "Elrond",
+    "Cardano",
+    "EthereumClassic",
+    "Fantom",
+    "Zilliqa",
+    "Doge"
+   ],
+   "category": "CEX",
+   "tvl": 9712995364.098305,
+   "chainTvls": {
+    "Cardano": 0.155668492484145
+   },
+   "change_1d": -3.4222158509927283,
+   "change_7d": -9.430553884840393,
+   "symbol": "-",
+   "url": "https://www.bitfinex.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/bitfinex",
+   "twitter": "bitfinex",
+   "description": "Bitfinex facilitates a graphical trading experience with advanced charting functionality that allows traders to visualise orders, positions and price alerts",
+   "listedAt": 1668201923
+  },
+  {
+   "id": "2352",
+   "slug": "bitget",
+   "name": "Bitget",
+   "chains": [
+    "Bitcoin",
+    "Solana",
+    "Binance",
+    "Ethereum",
+    "Tron",
+    "Arbitrum",
+    "Base",
+    "Ripple",
+    "Plasma",
+    "Hyperliquid L1",
+    "TON",
+    "Polygon",
+    "Avalanche",
+    "Robinhood Chain",
+    "Optimism",
+    "Zcash",
+    "Aptos",
+    "Doge",
+    "Morph",
+    "Near",
+    "Bittensor",
+    "Pi Network",
+    "Cardano",
+    "Litecoin",
+    "Arc",
+    "Polkadot",
+    "Starknet",
+    "Sui",
+    "BSV Blockchain",
+    "XDC",
+    "Monad",
+    "Algorand",
+    "Sei",
+    "ICP",
+    "Filecoin",
+    "Kaspa",
+    "Canton",
+    "Sonic",
+    "Terra",
+    "Arweave",
+    "zkSync Era",
+    "Celestia",
+    "Conflux",
+    "Qubic",
+    "MegaETH",
+    "Allora",
+    "Initia",
+    "Nervos",
+    "World Chain",
+    "Thorchain",
+    "Cosmos",
+    "Linea",
+    "Stacks",
+    "EOS",
+    "Oasis",
+    "Alephium",
+    "Hedera",
+    "Klaytn",
+    "Stellar",
+    "Mina",
+    "dYdX",
+    "XION",
+    "PlatON",
+    "Cronos",
+    "Injective",
+    "Proton",
+    "Babylon Genesis",
+    "Metis",
+    "Tezos",
+    "Kusama",
+    "Elrond",
+    "Kava",
+    "Fetch Hub",
+    "Neo3",
+    "Ontology",
+    "Scroll",
+    "Astar",
+    "Orai",
+    "Mantra",
+    "Osmosis",
+    "BandChain",
+    "Fantom",
+    "Bitcoincash",
+    "Harmony",
+    "Massa"
+   ],
+   "category": "CEX",
+   "tvl": 5007135813.110919,
+   "chainTvls": {
+    "Cardano": 6418444.2955076145
+   },
+   "change_1d": 3.4018021128166254,
+   "change_7d": -6.296375136793117,
+   "symbol": "-",
+   "url": "https://www.bitget.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/bitget",
+   "twitter": "bitget",
+   "description": "Bitget is the leading crypto exchange platform for crypto derivatives trading.",
+   "listedAt": 1670842933
+  },
+  {
+   "id": "2314",
+   "slug": "gate",
+   "name": "Gate",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Binance",
+    "Solana",
+    "Tron",
+    "Doge",
+    "Base",
+    "Plasma",
+    "Zcash",
+    "Ripple",
+    "Arbitrum",
+    "Aptos",
+    "Hyperliquid L1",
+    "Bittensor",
+    "Litecoin",
+    "Near",
+    "Avalanche",
+    "Kaspa",
+    "Pi Network",
+    "Polygon",
+    "Sui",
+    "TON",
+    "Klaytn",
+    "Cardano",
+    "Filecoin",
+    "BSV Blockchain",
+    "Manta",
+    "Bitcoincash",
+    "X Layer",
+    "EthereumClassic",
+    "Robinhood Chain",
+    "Linea",
+    "Fetch Hub",
+    "Stellar",
+    "Optimism",
+    "Qubic",
+    "Akash",
+    "Polkadot",
+    "WEMIX",
+    "Aleo",
+    "Algorand",
+    "Injective",
+    "Dash",
+    "XDC",
+    "Canton",
+    "Monad",
+    "Terra",
+    "ICP",
+    "Arweave",
+    "Cronos",
+    "Peaq",
+    "Hedera",
+    "World Chain",
+    "Cosmos",
+    "Arc",
+    "MemeCore",
+    "Nervos",
+    "Conflux",
+    "Theta",
+    "VeChain",
+    "Mantle",
+    "Sei",
+    "Flare",
+    "EOS",
+    "Sonic",
+    "Ergo",
+    "Celo",
+    "HashKey Chain",
+    "zkSync Era",
+    "Celestia",
+    "Starknet",
+    "Tezos",
+    "Allora",
+    "Casper",
+    "Proton",
+    "Stacks",
+    "Merlin",
+    "Stable",
+    "Mina",
+    "Plume Mainnet",
+    "Metis",
+    "Alephium",
+    "ZIGChain",
+    "Decred",
+    "dYdX",
+    "Ontology",
+    "MegaETH",
+    "Kadena",
+    "IOTA",
+    "CORE",
+    "Flux",
+    "Coti",
+    "Scroll",
+    "Oasis",
+    "LUKSO",
+    "Initia",
+    "IoTeX",
+    "0G",
+    "Supra",
+    "Taiko",
+    "Berachain",
+    "Zilliqa",
+    "Neo3",
+    "Osmosis",
+    "Op_Bnb",
+    "Kusama",
+    "Constellation",
+    "Kava",
+    "Elrond",
+    "RSK",
+    "Bitkub",
+    "Radix",
+    "Vana",
+    "Story",
+    "Shibarium",
+    "Fuse",
+    "Dymension",
+    "Babylon Genesis",
+    "Oasys",
+    "Chiliz",
+    "Bifrost",
+    "Somnia",
+    "XPLA",
+    "BandChain",
+    "Agoric",
+    "Etherlink",
+    "ApeChain",
+    "Mantra",
+    "Ronin",
+    "Mode",
+    "Boba",
+    "Bitlayer",
+    "Aura Network",
+    "Matchain",
+    "Xai",
+    "Astar",
+    "Zircuit",
+    "Fogo",
+    "Aurora",
+    "Thorchain",
+    "Arbitrum Nova",
+    "EnergyWeb",
+    "Fantom",
+    "BSquared",
+    "Abstract",
+    "Bittorrent",
+    "AirDAO",
+    "Blast",
+    "BEVM Canary",
+    "Cube",
+    "ENULS",
+    "EOS EVM",
+    "Evmos",
+    "Bahamut",
+    "Fuel",
+    "GateLayer",
+    "Gravity",
+    "Heco",
+    "Kardia",
+    "Kroma",
+    "Meter",
+    "Moonbeam",
+    "Moonriver",
+    "Neon",
+    "Neutron",
+    "OKExChain",
+    "Polygon zkEVM",
+    "REI",
+    "Saga",
+    "Taraxa",
+    "ThunderCore",
+    "Umee",
+    "ZetaChain",
+    "zkLink",
+    "TomoChain",
+    "HAQQ"
+   ],
+   "category": "CEX",
+   "tvl": 4947288819.282344,
+   "chainTvls": {
+    "Cardano": 7570907.747025173
+   },
+   "change_1d": 4.151923783323738,
+   "change_7d": -0.0883190971129153,
+   "symbol": "GT",
+   "url": "https://www.gate.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/gate",
+   "twitter": "Gate",
+   "description": "Established in 2013, Gate is a cryptocurrency exchange serving over 63 million+ global users. The platform supports spot trading, futures trading, margin trading, and wealth management products for more than 5,500+ digital assets and 12,800+ stock assets, using zero-knowledge technology to ensure transparency and verifiability of user assets. Various Gate entities have obtained or completed regulatory registrations, licences, authorizations, or approvals across various jurisdictions",
+   "listedAt": 1669634683
+  },
+  {
+   "id": "5810",
+   "slug": "coinbase-bridge",
+   "name": "Coinbase Bridge",
+   "chains": [
+    "Bitcoin",
+    "Ripple",
+    "Cardano",
+    "Doge",
+    "Litecoin"
+   ],
+   "category": "Bridge",
+   "tvl": 3105508775.765724,
+   "chainTvls": {
+    "Cardano": 7240067.012570996
+   },
+   "change_1d": -4.998503143573004,
+   "change_7d": -46.971225331300545,
+   "symbol": "-",
+   "url": "https://help.coinbase.com/en/exchange/crypto-transfers/wrapped-assets",
+   "logo": "https://icons.llamao.fi/icons/protocols/coinbase-bridge",
+   "twitter": "coinbase",
+   "description": "Wrapped tokens backed 1:1 by assets held by Coinbase.",
+   "listedAt": 1739912521
+  },
+  {
+   "id": "3075",
+   "slug": "mexc",
+   "name": "MEXC",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Solana",
+    "Binance",
+    "Tron",
+    "Ripple",
+    "Arbitrum",
+    "Polygon",
+    "Base",
+    "Aptos",
+    "Avalanche",
+    "TON",
+    "Optimism",
+    "Klaytn",
+    "Starknet",
+    "Zcash",
+    "Hyperliquid L1",
+    "Hedera",
+    "Near",
+    "Sui",
+    "Cardano",
+    "Stellar",
+    "Dash"
+   ],
+   "category": "CEX",
+   "tvl": 2939710048.072471,
+   "chainTvls": {
+    "Cardano": 3.5207955712500003
+   },
+   "change_1d": -1.2210814680702669,
+   "change_7d": -0.12447035550961516,
+   "symbol": "MX",
+   "url": "https://www.mexc.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/mexc",
+   "twitter": "MEXC_Official",
+   "description": "Find your next Moonshot.",
+   "listedAt": 1686152056
+  },
+  {
+   "id": "2276",
+   "slug": "htx",
+   "name": "HTX",
+   "chains": [
+    "Tron",
+    "Bitcoin",
+    "Ethereum",
+    "Ripple",
+    "Doge",
+    "Solana",
+    "Cardano",
+    "Litecoin",
+    "Binance",
+    "TON",
+    "Avalanche",
+    "Arbitrum",
+    "Sui",
+    "Starknet",
+    "EOS",
+    "CORE",
+    "Optimism",
+    "Polygon",
+    "Algorand"
+   ],
+   "category": "CEX",
+   "tvl": 2882556801.8424044,
+   "chainTvls": {
+    "Cardano": 4456184.499709582
+   },
+   "change_1d": -1.1422080914988726,
+   "change_7d": -5.00431290597227,
+   "symbol": "-",
+   "url": "https://www.htx.com/",
+   "logo": "https://icons.llamao.fi/icons/protocols/htx",
+   "twitter": "HuobiGlobal",
+   "description": "Huobi Global is a world-leading cryptocurrency trading exchange.",
+   "listedAt": 1668362612
+  },
+  {
+   "id": "3543",
+   "slug": "bitstamp",
+   "name": "Bitstamp",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Ripple",
+    "Solana",
+    "Litecoin",
+    "Cardano",
+    "Avalanche",
+    "Sui",
+    "Near",
+    "XDC"
+   ],
+   "category": "CEX",
+   "tvl": 2828378868.949138,
+   "chainTvls": {
+    "Cardano": 9994346.70298061
+   },
+   "change_1d": -2.355104980965635,
+   "change_7d": -7.533492687105493,
+   "symbol": "-",
+   "url": "https://www.bitstamp.net",
+   "logo": "https://icons.llamao.fi/icons/protocols/bitstamp",
+   "twitter": "Bitstamp",
+   "description": "Bitstamp makes trading easy, fast & reliable. With live customer support, staking and bank-grade security & insurance. Trusted Crypto Exchange Since 2011.",
+   "listedAt": 1695297539
+  },
+  {
+   "id": "2274",
+   "slug": "kucoin",
+   "name": "KuCoin",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Solana",
+    "Binance",
+    "Tron",
+    "Ripple",
+    "Zcash",
+    "Base",
+    "TON",
+    "Hyperliquid L1",
+    "Doge",
+    "Arbitrum",
+    "Avalanche",
+    "Near",
+    "Sui",
+    "Optimism",
+    "Kaspa",
+    "Bittensor",
+    "XDC",
+    "Cardano",
+    "Polygon",
+    "Litecoin",
+    "Stellar",
+    "Hedera",
+    "Plasma",
+    "Terra",
+    "Sonic",
+    "ICP",
+    "Algorand",
+    "Canton",
+    "Aptos",
+    "Dash",
+    "Stable",
+    "Injective",
+    "Akash",
+    "VeChain",
+    "Proton",
+    "Tezos",
+    "Peaq",
+    "Monad",
+    "BSV Blockchain",
+    "Bitcoincash",
+    "Filecoin",
+    "EthereumClassic",
+    "Starknet",
+    "Robinhood Chain",
+    "dYdX",
+    "Sei",
+    "Thorchain",
+    "Stacks",
+    "LUKSO",
+    "Allora",
+    "IOTA",
+    "Kava",
+    "Cosmos",
+    "Electroneum",
+    "Constellation",
+    "Nervos",
+    "Coti",
+    "Flare",
+    "Casper",
+    "Oasis",
+    "Supra",
+    "Flux",
+    "Mantle",
+    "Conflux",
+    "Arc",
+    "Etherlink",
+    "Elrond",
+    "Terra2",
+    "Bitgert",
+    "Mantra",
+    "zkSync Era",
+    "Radix",
+    "Linea",
+    "EOS",
+    "Mina",
+    "Decred",
+    "Zilliqa",
+    "Ergo",
+    "Telos",
+    "MegaETH",
+    "Merlin",
+    "HashKey Chain",
+    "Scroll",
+    "WEMIX",
+    "Manta",
+    "Theta",
+    "Celo",
+    "Metis",
+    "Neo3",
+    "Klaytn",
+    "IoTeX",
+    "ZIGChain",
+    "Initia",
+    "Ontology",
+    "Taiko",
+    "Celestia",
+    "Astar",
+    "Somnia",
+    "Story",
+    "Orai",
+    "BandChain",
+    "0G",
+    "Berachain",
+    "XION",
+    "Fogo",
+    "Persistence",
+    "Osmosis",
+    "Babylon Genesis",
+    "Stratis",
+    "Vana",
+    "Nibiru",
+    "Ronin",
+    "Arweave",
+    "Bifrost",
+    "World Chain",
+    "Aurora",
+    "Matchain",
+    "Bitlayer",
+    "Polkadot",
+    "EthereumPoW",
+    "Kucoin",
+    "Secret",
+    "ZetaChain"
+   ],
+   "category": "CEX",
+   "tvl": 2233646330.5954022,
+   "chainTvls": {
+    "Cardano": 12099079.734653499
+   },
+   "change_1d": -1.159924242831707,
+   "change_7d": -9.206026561236087,
+   "symbol": "-",
+   "url": "https://www.kucoin.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/kucoin",
+   "twitter": "kucoincom",
+   "description": "cex",
+   "listedAt": 1668191855
+  },
+  {
+   "id": "7481",
+   "slug": "poloniex",
+   "name": "Poloniex",
+   "chains": [
+    "Ethereum",
+    "Polygon",
+    "Tron",
+    "Ripple",
+    "Stellar",
+    "Bitcoin",
+    "Solana",
+    "EthereumClassic",
+    "Arbitrum",
+    "Optimism",
+    "Cardano"
+   ],
+   "category": "CEX",
+   "tvl": 1062945902.7949078,
+   "chainTvls": {
+    "Cardano": 339752.90127687075
+   },
+   "change_1d": -1.622839869710461,
+   "change_7d": -32.23067786236062,
+   "symbol": "-",
+   "url": "https://www.poloniex.com/",
+   "logo": "https://icons.llamao.fi/icons/protocols/poloniex",
+   "twitter": "Poloniex",
+   "description": "Poloniex is a centralized cryptocurrency exchange platform where users can deposit, trade, and withdraw a wide range of digital assets with order books, spot trading, derivatives markets, and custodial wallet services provided by the platform operator.",
+   "listedAt": 1772302711
+  },
+  {
+   "id": "5517",
+   "slug": "bitkub",
+   "name": "Bitkub",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Ripple",
+    "Binance",
+    "Solana",
+    "Cardano",
+    "Optimism",
+    "Arbitrum",
+    "Doge",
+    "Tron",
+    "Base",
+    "Avalanche",
+    "Polygon",
+    "Algorand",
+    "Scroll",
+    "Aptos",
+    "Mantle",
+    "zkSync Era",
+    "CORE",
+    "Litecoin",
+    "TON",
+    "Fantom"
+   ],
+   "category": "CEX",
+   "tvl": 951702229.7586172,
+   "chainTvls": {
+    "Cardano": 12047993.321191723
+   },
+   "change_1d": -2.7883884549446663,
+   "change_7d": -8.278295324777531,
+   "symbol": "KUB",
+   "url": "https://www.bitkub.com/",
+   "logo": "https://icons.llamao.fi/icons/protocols/bitkub",
+   "twitter": "BitkubOfficial",
+   "description": "No.1 licensed bitcoin exchange in Thailand that offers services to individuals who intend to buy, sell cryptocurrency",
+   "listedAt": 1734606794
+  },
+  {
+   "id": "2295",
+   "slug": "swissborg",
+   "name": "SwissBorg",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Solana",
+    "Ripple",
+    "Binance",
+    "Hyperliquid L1",
+    "Bittensor",
+    "Near",
+    "Hedera",
+    "Avalanche",
+    "Cardano",
+    "Sui",
+    "Doge",
+    "Polygon",
+    "Tron",
+    "Polkadot",
+    "Optimism",
+    "Stellar",
+    "Arbitrum",
+    "Injective",
+    "Algorand",
+    "Cosmos",
+    "TON",
+    "Celestia",
+    "Sei",
+    "Sonic",
+    "xDai",
+    "Chiliz",
+    "Osmosis",
+    "Berachain",
+    "Moonbeam"
+   ],
+   "category": "CEX",
+   "tvl": 514802541.2237499,
+   "chainTvls": {
+    "Cardano": 2836180.168768196
+   },
+   "change_1d": -3.2003664427308394,
+   "change_7d": -11.366686402153363,
+   "symbol": "BORG",
+   "url": "https://swissborg.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/swissborg",
+   "twitter": "swissborg",
+   "description": "Making crypto wealth management accessible to everyone.",
+   "listedAt": 1668784560
+  },
+  {
+   "id": "7248",
+   "slug": "osl-exchange",
+   "name": "OSL Exchange",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Tron",
+    "Solana",
+    "Binance",
+    "Ripple",
+    "Polygon",
+    "Avalanche",
+    "Litecoin",
+    "Hyperliquid L1",
+    "Scroll",
+    "Doge",
+    "Sei",
+    "Injective",
+    "Sui",
+    "Stellar",
+    "TON",
+    "Cardano",
+    "Base",
+    "Plasma"
+   ],
+   "category": "CEX",
+   "tvl": 440269927.1074293,
+   "chainTvls": {
+    "Cardano": 527.1108769490411
+   },
+   "change_1d": -2.329393511839058,
+   "change_7d": -8.232979900108987,
+   "symbol": "-",
+   "url": "https://www.osl.com/en",
+   "logo": "https://icons.llamao.fi/icons/protocols/osl-exchange",
+   "twitter": "OSL_HK",
+   "description": "OSL Digital Securities is Hong Kong’s first and most established SFC-licensed and insured digital asset exchange. Operating since 2018, the platform provides institutional-grade digital asset services to corporations, financial institutions, professional and retail investors.",
+   "listedAt": 1768319453
+  },
+  {
+   "id": "6443",
+   "slug": "indodax",
+   "name": "Indodax",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Solana",
+    "Binance",
+    "Tron",
+    "Optimism",
+    "Polygon",
+    "Cardano",
+    "Arbitrum",
+    "Stellar",
+    "Base",
+    "Litecoin",
+    "Avalanche",
+    "Algorand",
+    "Sui",
+    "Linea",
+    "EOS"
+   ],
+   "category": "CEX",
+   "tvl": 363094189.39532673,
+   "chainTvls": {
+    "Cardano": 4558366.079358693
+   },
+   "change_1d": -2.3112226116730312,
+   "change_7d": -5.577456853861875,
+   "symbol": "-",
+   "url": "https://indodax.com/",
+   "logo": "https://icons.llamao.fi/icons/protocols/indodax",
+   "twitter": "indodax",
+   "description": "Indodax is a centralized cryptocurrency exchange established in 2014 and is registered in Indonesia",
+   "listedAt": 1752664331
+  },
+  {
+   "id": "5053",
+   "slug": "bitunix",
+   "name": "Bitunix",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Tron",
+    "Binance",
+    "Ripple",
+    "Solana",
+    "Arbitrum",
+    "Base",
+    "Optimism",
+    "Litecoin",
+    "Avalanche",
+    "Cardano",
+    "Polygon",
+    "TON"
+   ],
+   "category": "CEX",
+   "tvl": 344013243.89614576,
+   "chainTvls": {
+    "Cardano": 323921.2983231426
+   },
+   "change_1d": -0.7775006680583516,
+   "change_7d": -7.5465761337771795,
+   "symbol": "-",
+   "url": "https://www.bitunix.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/bitunix",
+   "twitter": "BitunixOfficial",
+   "description": "Global Crypto Derivatives Exchange. Better Liquidity, Better Trading",
+   "listedAt": 1724758911
+  },
+  {
+   "id": "6225",
+   "slug": "near-intents",
+   "name": "NEAR Intents",
+   "chains": [
+    "Near",
+    "Ethereum",
+    "Tron",
+    "Arbitrum",
+    "Bitcoin",
+    "Base",
+    "Polygon",
+    "xDai",
+    "Ripple",
+    "TON",
+    "Litecoin",
+    "Stellar",
+    "Doge",
+    "Sui",
+    "Optimism",
+    "Binance",
+    "Dash",
+    "Monad",
+    "Solana",
+    "Cardano",
+    "Avalanche",
+    "Berachain",
+    "X Layer",
+    "ADI",
+    "Aurora",
+    "Aptos"
+   ],
+   "category": "Bridge",
+   "tvl": 153289944.5376958,
+   "chainTvls": {
+    "Cardano": 72974.22814633073
+   },
+   "change_1d": -0.7837009333608194,
+   "change_7d": -7.552301612513631,
+   "symbol": "NEAR",
+   "url": "https://near.com/",
+   "logo": "https://icons.llamao.fi/icons/protocols/near-intents",
+   "twitter": "NEARProtocol",
+   "description": "NEAR Intents are a new type of transaction that allow information, requests, assets, and actions to be exchanged between AI agents, services, and end users",
+   "listedAt": 1760656359
+  },
+  {
+   "id": "4042",
+   "slug": "coindcx",
+   "name": "CoinDCX",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Ripple",
+    "Solana",
+    "Cardano",
+    "Binance",
+    "Tron",
+    "Litecoin",
+    "Avalanche",
+    "Arbitrum",
+    "Polygon",
+    "Optimism",
+    "Fantom"
+   ],
+   "category": "CEX",
+   "tvl": 108099833.31775567,
+   "chainTvls": {
+    "Cardano": 636709.4687287157
+   },
+   "change_1d": 3.3128202363811283,
+   "change_7d": -2.572936052629146,
+   "symbol": "-",
+   "url": "https://coindcx.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/coindcx",
+   "twitter": "CoinDCX",
+   "description": "1.3 Crore + Indians choose CoinDCX, India's most valued Crypto Investment App"
+  },
+  {
+   "id": "5045",
+   "slug": "blofin",
+   "name": "BloFin",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Tron",
+    "Solana",
+    "Binance",
+    "Ripple",
+    "Base",
+    "Arbitrum",
+    "Avalanche",
+    "Polygon",
+    "Sui",
+    "Aptos",
+    "Optimism",
+    "Zcash",
+    "Hyperliquid L1",
+    "TON",
+    "Plasma",
+    "Stellar",
+    "Algorand",
+    "Doge",
+    "Litecoin",
+    "Klaytn",
+    "Cardano",
+    "Arc",
+    "Monad",
+    "Bittensor",
+    "Robinhood Chain",
+    "Sonic",
+    "Polkadot",
+    "Thorchain",
+    "Celestia",
+    "Dash",
+    "ICP",
+    "Sei",
+    "Plume Mainnet",
+    "Cosmos",
+    "Mantle",
+    "Linea",
+    "Berachain"
+   ],
+   "category": "CEX",
+   "tvl": 69895735.78837658,
+   "chainTvls": {
+    "Cardano": 128407.8614307069
+   },
+   "change_1d": -4.257450065446591,
+   "change_7d": 7.240428778367573,
+   "symbol": "-",
+   "url": "https://blofin.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/blofin",
+   "twitter": "BloFin_Official",
+   "description": "Trade with Next-gen Experience, Profit from Functioning Strategies, and Keep Your Crypto Safe.",
+   "listedAt": 1724672849
+  },
+  {
+   "id": "5731",
+   "slug": "bitrue",
+   "name": "Bitrue",
+   "chains": [
+    "Ripple",
+    "Ethereum",
+    "Tron",
+    "Solana",
+    "Binance",
+    "Flare",
+    "Bitcoin",
+    "Polygon",
+    "VeChain",
+    "XDC",
+    "Cardano",
+    "Mantle",
+    "Cosmos",
+    "Linea",
+    "Hedera",
+    "Polkadot",
+    "zkSync Era",
+    "Taiko",
+    "Scroll",
+    "CORE",
+    "Sui"
+   ],
+   "category": "CEX",
+   "tvl": 62212583.54291557,
+   "chainTvls": {
+    "Cardano": 27900.29843860984
+   },
+   "change_1d": -3.537049912311602,
+   "change_7d": -14.933257798435122,
+   "symbol": "-",
+   "url": "https://www.bitrue.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/bitrue",
+   "twitter": "BitrueOfficial",
+   "description": "Bitrue was established by a group of blockchain enthusiasts with a goal of providing complete financial services for the currencies of the future.",
+   "listedAt": 1738755255
+  },
+  {
+   "id": "5619",
+   "slug": "sosovalue-indexes",
+   "name": "SoSoValue Indexes",
+   "chains": [
+    "Bitcoin",
+    "Ethereum",
+    "Hyperliquid L1",
+    "Binance",
+    "Ripple",
+    "Solana",
+    "Doge",
+    "Cardano"
+   ],
+   "category": "Indexes",
+   "tvl": 59612715.77929906,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": -3.831295963398702,
+   "change_7d": -11.320680868112959,
+   "symbol": "SOSO",
+   "url": "https://ssi.sosovalue.com/share/MAG7.ssi/0TC050BY?tid=ssi-invite-share-0TC050BY",
+   "logo": "https://icons.llamao.fi/icons/protocols/ssi",
+   "twitter": "SoSoValueCrypto",
+   "description": "The SoSoValue Indexes(SSI) Protocol is a cutting-edge spot index solution designed to make crypto investments simple and secured",
+   "listedAt": 1736793641
+  },
+  {
+   "id": "7013",
+   "slug": "gate-us",
+   "name": "Gate US",
+   "chains": [
+    "Ethereum",
+    "Solana",
+    "Binance",
+    "Tron",
+    "Plasma",
+    "Bitcoin",
+    "Near",
+    "Litecoin",
+    "Sui",
+    "Avalanche",
+    "Base",
+    "Ripple",
+    "Hedera",
+    "Stellar",
+    "Bitcoincash",
+    "Arbitrum",
+    "Cardano",
+    "Doge",
+    "Algorand",
+    "ICP",
+    "Injective",
+    "Aptos",
+    "Hyperliquid L1",
+    "Filecoin",
+    "Optimism",
+    "EthereumClassic",
+    "Peaq",
+    "Akash",
+    "Starknet",
+    "Stacks",
+    "Stable",
+    "Polygon",
+    "Bittensor",
+    "Mina",
+    "zkSync Era",
+    "Tezos",
+    "Thorchain",
+    "Cosmos",
+    "Celestia",
+    "Kaspa",
+    "VeChain",
+    "Chiliz",
+    "Flare",
+    "IoTeX",
+    "MemeCore",
+    "Electroneum",
+    "Arweave",
+    "Linea",
+    "Qubic",
+    "Monad",
+    "Etherlink",
+    "Celo",
+    "Stratis",
+    "Sonic",
+    "Proton",
+    "Ronin",
+    "Osmosis",
+    "Cronos",
+    "Babylon Genesis",
+    "Mantle",
+    "Berachain",
+    "Astar",
+    "Somnia",
+    "0G",
+    "Plume Mainnet",
+    "Vana",
+    "CORE",
+    "TON",
+    "Scroll",
+    "ApeChain",
+    "Bitlayer",
+    "Klaytn",
+    "Manta",
+    "Metis",
+    "Sei",
+    "ZetaChain"
+   ],
+   "category": "CEX",
+   "tvl": 47310733.81065496,
+   "chainTvls": {
+    "Cardano": 119998.4798026327
+   },
+   "change_1d": -0.6484347276636413,
+   "change_7d": -1.6264591598406781,
+   "symbol": "GT",
+   "url": "https://www.gate.com/en-us",
+   "logo": "https://icons.llamao.fi/icons/protocols/gate-us",
+   "twitter": "Gate",
+   "description": "Incorporated in the United States in 2020, Gate US leverages the proven expertise and global infrastructure of Gate to deliver a trusted and forward-looking digital asset platform. Built on a foundation of security, compliance, and innovation, Gate US provides access to a wide range of cryptocurrency trading opportunities while upholding the highest regulatory standards. By combining Gate's international leadership in blockchain technology with a localized U.S. approach, Gate US is committed to empowering individuals and institutions to participate confidently in the evolving digital economy.",
+   "listedAt": 1763560267
+  },
+  {
+   "id": "7228",
+   "slug": "sodex-bridge",
+   "name": "SoDEX Bridge",
+   "chains": [
+    "Base",
+    "Ethereum",
+    "Arbitrum",
+    "Binance",
+    "Solana",
+    "Hyperliquid L1",
+    "Polygon",
+    "Bitcoin",
+    "Robinhood Chain",
+    "Arc",
+    "Ripple",
+    "Litecoin",
+    "Sui",
+    "Stellar",
+    "Doge",
+    "Avalanche",
+    "Cardano",
+    "TON"
+   ],
+   "category": "Bridge",
+   "tvl": 39081908.96894879,
+   "chainTvls": {
+    "Cardano": 36.583784541044146
+   },
+   "change_1d": -2.699217465666777,
+   "change_7d": -10.523517286294776,
+   "symbol": "SOSO",
+   "url": "https://ssi.sosovalue.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/sodex-bridge",
+   "twitter": "sodex_official",
+   "description": "SoDEX is a high-performance order book decentralized exchange (DEX) built on ValueChain.",
+   "listedAt": 1767896991
+  },
+  {
+   "id": "5689",
+   "slug": "kaio",
+   "name": "KAIO",
+   "chains": [
+    "Sei",
+    "Immutable zkEVM",
+    "Aptos",
+    "Near",
+    "Avalanche",
+    "Ethereum",
+    "Polygon",
+    "Injective",
+    "Sui",
+    "Solana",
+    "Mantra",
+    "Hedera",
+    "Cardano",
+    "XDC"
+   ],
+   "category": "RWA",
+   "tvl": 32689115.604856163,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": -0.00701639314721092,
+   "change_7d": -4.515678087369537,
+   "symbol": "KAIO",
+   "url": "https://www.kaio.xyz/",
+   "logo": "https://icons.llamao.fi/icons/protocols/kaio",
+   "twitter": "KAIO_xyz",
+   "description": "KAIO (previous Libre Capital) enables regulated RWAs to thrive in permissionless finance while ensuring seamless compliance, interoperability, and liquidity access.",
+   "listedAt": 1738172664
+  },
+  {
+   "id": "6570",
+   "slug": "templar-lending",
+   "name": "Templar Lending",
+   "chains": [
+    "Stellar",
+    "Ethereum",
+    "Bitcoin",
+    "Near",
+    "Zcash",
+    "Ripple",
+    "Solana",
+    "Doge",
+    "Flare",
+    "Cardano",
+    "Litecoin"
+   ],
+   "category": "Lending",
+   "tvl": 19600194.333331395,
+   "chainTvls": {
+    "Cardano": 0.124409115
+   },
+   "change_1d": -1.8030024756796053,
+   "change_7d": -16.059877817144667,
+   "symbol": "-",
+   "url": "https://www.templarfi.org/",
+   "logo": "https://icons.llamao.fi/icons/protocols/templar-lending",
+   "twitter": "TemplarProtocol",
+   "description": "Templar is the first Cypher Lending protocol that enables borrowing stablecoins against Bitcoin, or any asset on any chain, without trusting centralized intermediaries. No wrapping, no bridging, no KYC necessary",
+   "listedAt": 1755011603
+  },
+  {
+   "id": "1494",
+   "slug": "minswap-dex",
+   "name": "Minswap DEX",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 9972109.704808442,
+   "chainTvls": {
+    "Cardano": 9972109.704808442
+   },
+   "change_1d": -3.4829068219295323,
+   "change_7d": -10.499233172983693,
+   "symbol": "MIN",
+   "url": "https://minswap.org",
+   "logo": "https://icons.llamao.fi/icons/protocols/minswap-dex",
+   "twitter": "MinswapDEX",
+   "description": "Minswap aims to be the best liquidity provider on the market by integrating the best asset pool models from across the DEX ecosystem into one protocol.",
+   "listedAt": 1646175638
+  },
+  {
+   "id": "6715",
+   "slug": "bitlo",
+   "name": "Bitlo",
+   "chains": [
+    "Ethereum",
+    "Solana",
+    "Polkadot",
+    "Doge",
+    "Tron",
+    "Ripple",
+    "Near",
+    "Algorand",
+    "Sui",
+    "Bitcoin",
+    "Aptos",
+    "Cardano"
+   ],
+   "category": "CEX",
+   "tvl": 6129905.518329506,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": -3.071811459126579,
+   "change_7d": -9.305740526472249,
+   "symbol": "-",
+   "url": "https://www.bitlo.com/",
+   "logo": "https://icons.llamao.fi/icons/protocols/bitlo",
+   "twitter": "bitlocom",
+   "description": "Bitlo is a Turkish centralized crypto exchange enabling buying/selling of 90+ assets, fiat‑crypto trading (TRY & USDT), and user‑friendly tools like baskets and social trading.",
+   "listedAt": 1757615981
+  },
+  {
+   "id": "2310",
+   "slug": "nbx",
+   "name": "NBX",
+   "chains": [
+    "Ethereum",
+    "Bitcoin",
+    "Cardano"
+   ],
+   "category": "CEX",
+   "tvl": 4179929.8099145987,
+   "chainTvls": {
+    "Cardano": 319.4331585571673
+   },
+   "change_1d": -10.799649221236706,
+   "change_7d": -11.911404344157859,
+   "symbol": "-",
+   "url": "https://nbx.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/nbx",
+   "twitter": "nbxcom",
+   "description": "NBX is a trusted Norwegian exchange, where you can buy and sell cryptocurrency easily and securely. Buy Bitcoin, Ethereum, Cardano and other tokens with card.",
+   "listedAt": 1669379407
+  },
+  {
+   "id": "3454",
+   "slug": "dano-finance",
+   "name": "Dano Finance",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 4164918.814660694,
+   "chainTvls": {
+    "Cardano": 4164918.814660694
+   },
+   "change_1d": -2.026168300876833,
+   "change_7d": -5.589233573387659,
+   "symbol": "-",
+   "url": "https://dano.finance/",
+   "logo": "https://icons.llamao.fi/icons/protocols/dano-finance",
+   "twitter": "DanoFinance",
+   "description": "Dano Finance is a decentralized CARDANO exchange for listing and trading Bond Token issued by Optim without central intermediaries.",
+   "listedAt": 1693321887
+  },
+  {
+   "id": "2081",
+   "slug": "wan-bridge",
+   "name": "Wan Bridge",
+   "chains": [
+    "Cardano",
+    "Ethereum",
+    "Ripple",
+    "Bitcoin",
+    "Binance",
+    "Arbitrum",
+    "Solana",
+    "Optimism",
+    "Avalanche",
+    "Base",
+    "Polygon",
+    "Metis",
+    "zkSync Era",
+    "Celo",
+    "Linea",
+    "Litecoin",
+    "X Layer",
+    "Astar",
+    "Wanchain",
+    "XDC",
+    "Doge",
+    "Fantom",
+    "Op_Bnb",
+    "Noble",
+    "Moonriver",
+    "Moonbeam",
+    "Tron",
+    "OKExChain",
+    "Telos",
+    "FunctionX",
+    "Blast",
+    "Polygon zkEVM",
+    "Bitrock",
+    "Energi",
+    "Odyssey",
+    "Songbird"
+   ],
+   "category": "Bridge",
+   "tvl": 3343193.5034841523,
+   "chainTvls": {
+    "Cardano": 530490.067019696
+   },
+   "change_1d": -3.5896919758811094,
+   "change_7d": -9.586180224028467,
+   "symbol": "-",
+   "url": "https://bridge.wanchain.org",
+   "logo": "https://icons.llamao.fi/icons/protocols/wan-bridge",
+   "twitter": "wanchain_org",
+   "description": "Wanchain, the Wide Area Network chain, is the worlds premier decentralised blockchain interoperability solution.",
+   "listedAt": 1662981783
+  },
+  {
+   "id": "8857",
+   "slug": "sundaeswap-v4",
+   "name": "SundaeSwap V4",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 3185078.5908635263,
+   "chainTvls": {
+    "Cardano": 3185078.5908635263
+   },
+   "change_1d": 1.8794741560921153,
+   "change_7d": 0.9731498972687547,
+   "symbol": "SUNDAE",
+   "url": "https://sundae.fi/",
+   "logo": "https://icons.llamao.fi/icons/protocols/sundaeswap-v4",
+   "twitter": "SundaeSwap",
+   "description": "The first native AMM-based decentralized exchange and liquidity provision protocol on Cardano.",
+   "listedAt": 1790938150
+  },
+  {
+   "id": "6173",
+   "slug": "strike-finance-perpetuals",
+   "name": "Strike Finance Perpetuals",
+   "chains": [
+    "Ethereum",
+    "Cardano"
+   ],
+   "category": "Derivatives",
+   "tvl": 3102261.46768577,
+   "chainTvls": {
+    "Cardano": 1427863.2305711906
+   },
+   "change_1d": -1.982293731885406,
+   "change_7d": -8.417661578709911,
+   "symbol": "STRIKE",
+   "url": "https://www.strikefinance.org/",
+   "logo": "https://icons.llamao.fi/icons/protocols/strike-finance-perpetuals",
+   "twitter": "strikeperps",
+   "description": "Strike Finance is an open-source derivatives protocol built on top of Cardano offering options, forwards, and perpetual contract trading"
+  },
+  {
+   "id": "4580",
+   "slug": "sundaeswap-v3",
+   "name": "SundaeSwap V3",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 2949184.0833359887,
+   "chainTvls": {
+    "Cardano": 2949184.0833359887
+   },
+   "change_1d": -3.608020718766923,
+   "change_7d": -6.337960249388573,
+   "symbol": "SUNDAE",
+   "url": "https://sundae.fi/",
+   "logo": "https://icons.llamao.fi/icons/protocols/sundaeswap-v3",
+   "twitter": "SundaeSwap",
+   "description": "The first native AMM-based decentralized exchange and liquidity provision protocol on Cardano.",
+   "listedAt": 1715336744
+  },
+  {
+   "id": "2491",
+   "slug": "liqwid",
+   "name": "Liqwid",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 2804588.7652587695,
+   "chainTvls": {
+    "Cardano": 2804588.7652587695
+   },
+   "change_1d": -10.927649218400433,
+   "change_7d": -52.519548190359366,
+   "symbol": "LQ",
+   "url": "https://v2.liqwid.finance/",
+   "logo": "https://icons.llamao.fi/icons/protocols/liqwid",
+   "twitter": "liqwidfinance",
+   "description": "Decentralized interest rate curves for lending and borrowing on Cardano",
+   "listedAt": 1675383083
+  },
+  {
+   "id": "2484",
+   "slug": "djed-stablecoin",
+   "name": "Djed Stablecoin",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dual-Token Stablecoin",
+   "tvl": 2562020.86280617,
+   "chainTvls": {
+    "Cardano": 2562020.86280617
+   },
+   "change_1d": -4.0372670807453375,
+   "change_7d": -11.620666448359188,
+   "symbol": "-",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/djed-stablecoin",
+   "twitter": "DjedAlliance",
+   "description": "Djed is an autonomous crypto-backed stablecoin protocol that has been implemented in multiple smart contract programming languages and deployed to multiple blockchains. The Djed Alliance is a global and open network of contributors with the mission to bring stability to the cryptocurrency industry. It is the steward of the Djed Stablecoin Protocol.",
+   "listedAt": 1675229824
+  },
+  {
+   "id": "2309",
+   "slug": "indigo",
+   "name": "Indigo",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "CDP",
+   "tvl": 2393229.845029213,
+   "chainTvls": {
+    "Cardano": 2393229.845029213
+   },
+   "change_1d": -3.2543907281829263,
+   "change_7d": 8.36076703291016,
+   "symbol": "INDY",
+   "url": "https://app.indigoprotocol.io/",
+   "logo": "https://icons.llamao.fi/icons/protocols/indigo",
+   "twitter": "Indigo_protocol",
+   "description": "Indigo is a decentralized non-custodial synthetic assets protocol built for Cardano",
+   "listedAt": 1669327585
+  },
+  {
+   "id": "6494",
+   "slug": "surf-lending",
+   "name": "Surf Lending",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 2354347.645324069,
+   "chainTvls": {
+    "Cardano": 2354347.645324069
+   },
+   "change_1d": -3.585925606013973,
+   "change_7d": -3.019996010208729,
+   "symbol": "SURF",
+   "url": "https://surflending.org/",
+   "logo": "https://icons.llamao.fi/icons/protocols/surf-lending",
+   "twitter": "surfcardano",
+   "description": "Surf Lending is a capital-efficient pooled lending protocol enabling investors to earn interest and borrowers to obtain instant loans on Cardano",
+   "listedAt": 1753802389
+  },
+  {
+   "id": "1812",
+   "slug": "fluidtokens",
+   "name": "FluidTokens",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 2179132.236,
+   "chainTvls": {
+    "Cardano": 2179132.236
+   },
+   "change_1d": -4.4679325733641235,
+   "change_7d": 9.650848953607124,
+   "symbol": "FLDT",
+   "url": "https://app.fluidtokens.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/fluidtokens",
+   "twitter": "FluidTokens",
+   "description": "Lend and borrow using your NFTs on Cardano's fluid NFT-DeFi bridge.",
+   "listedAt": 1654771434
+  },
+  {
+   "id": "2298",
+   "slug": "coinsquare",
+   "name": "Coinsquare",
+   "chains": [
+    "Cardano",
+    "Ethereum",
+    "Ripple",
+    "Solana",
+    "Avalanche",
+    "Bitcoin",
+    "Doge",
+    "Litecoin",
+    "Cosmos"
+   ],
+   "category": "CEX",
+   "tvl": 1813282.9085166452,
+   "chainTvls": {
+    "Cardano": 1812638.8822423858
+   },
+   "change_1d": -4.415933623874807,
+   "change_7d": -11.639815575076312,
+   "symbol": "-",
+   "url": "https://coinsquare.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/coinsquare",
+   "twitter": "Coinsquare",
+   "description": "The New Coinsquare is here. Securely buy, HODL, and trade Bitcoin, Ethereum, and more on Coinsquare, Canada's home for digital currency.",
+   "listedAt": 1669033506
+  },
+  {
+   "id": "4712",
+   "slug": "splash-protocol",
+   "name": "Splash Protocol",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 1193573.222376676,
+   "chainTvls": {
+    "Cardano": 1193573.222376676
+   },
+   "change_1d": -4.256786916115914,
+   "change_7d": -12.618441428441216,
+   "symbol": "SPLASH",
+   "url": "https://www.splash.trade",
+   "logo": "https://icons.llamao.fi/icons/protocols/splash-protocol",
+   "twitter": "splashprotocol",
+   "description": "Splash is a decentralized open-source protocol for efficient market-making and trading on Cardano.",
+   "listedAt": 1717510175
+  },
+  {
+   "id": "4576",
+   "slug": "nonkyc",
+   "name": "NonKYC",
+   "chains": [
+    "Ethereum",
+    "Tron",
+    "Polygon",
+    "Avalanche",
+    "Base",
+    "Optimism",
+    "Arbitrum",
+    "Ripple",
+    "Dash",
+    "Bitcoincash",
+    "Litecoin",
+    "Algorand",
+    "Cardano",
+    "Sonic",
+    "Flare",
+    "Doge",
+    "EthereumClassic",
+    "Energi"
+   ],
+   "category": "CEX",
+   "tvl": 1139030.8168652297,
+   "chainTvls": {
+    "Cardano": 995.2307878579323
+   },
+   "change_1d": -4.618399779783616,
+   "change_7d": -9.88772576353928,
+   "symbol": "NKYC",
+   "url": "https://nonkyc.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/nonkyc",
+   "twitter": "nonkyc_exchange",
+   "description": "NonKYC Exchange. Trade with privacy at NonKYC. Exchanging Crypto. Protecting Identity",
+   "listedAt": 1715184775
+  },
+  {
+   "id": "6652",
+   "slug": "cex.io",
+   "name": "CEX.IO",
+   "chains": [
+    "Ethereum",
+    "Binance",
+    "Sui",
+    "Tron",
+    "Polkadot",
+    "Solana",
+    "Stellar",
+    "Cosmos",
+    "Ripple",
+    "Polygon",
+    "Litecoin",
+    "Bitcoin",
+    "Cardano"
+   ],
+   "category": "CEX",
+   "tvl": 1122397.7222564032,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": 19.36268436864981,
+   "change_7d": 62.096638423626246,
+   "symbol": "-",
+   "url": "http://cex.io/",
+   "logo": "https://icons.llamao.fi/icons/protocols/cex.io",
+   "twitter": "cex_io",
+   "description": "CEX.IO, established in 2013 and registered in the UK, is a trusted global cryptocurrency exchange known for its regulatory compliance, deep liquidity, and security-first approach. The platform offers a comprehensive range of services, including spot and margin trading, instant purchases, staking, and crypto card payments",
+   "listedAt": 1756916924
+  },
+  {
+   "id": "4731",
+   "slug": "rosen-bridge",
+   "name": "Rosen Bridge",
+   "chains": [
+    "Ergo",
+    "Cardano",
+    "Bitcoin",
+    "Ethereum",
+    "Binance",
+    "Doge"
+   ],
+   "category": "Bridge",
+   "tvl": 678648.4878451325,
+   "chainTvls": {
+    "Cardano": 143115.97448983951
+   },
+   "change_1d": -3.634620530074585,
+   "change_7d": -13.601245135989785,
+   "symbol": "RSN",
+   "url": "https://rosen.tech",
+   "logo": "https://icons.llamao.fi/icons/protocols/rosen-bridge",
+   "twitter": "RosenBridge_erg",
+   "description": "Rosen Bridge, an open-source protocol for cross-chain asset transfers.",
+   "listedAt": 1717680872
+  },
+  {
+   "id": "1601",
+   "slug": "wingriders",
+   "name": "WingRiders",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 603405.8704408694,
+   "chainTvls": {
+    "Cardano": 603405.8704408694
+   },
+   "change_1d": -4.872222311585375,
+   "change_7d": -11.362175929698921,
+   "symbol": "WRT",
+   "url": "https://www.wingriders.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/wingriders",
+   "twitter": "wingriderscom",
+   "description": "The DEX on Cardano. Native and fast AMM decentralized exchange platform.",
+   "listedAt": 1648841191
+  },
+  {
+   "id": "3700",
+   "slug": "cswap-dex",
+   "name": "CSWAP DEX",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 350141.2467231529,
+   "chainTvls": {
+    "Cardano": 350141.2467231529
+   },
+   "change_1d": -3.3094276335934154,
+   "change_7d": -6.361075324208841,
+   "symbol": "CSWAP",
+   "url": "https://cswap.fi",
+   "logo": "https://icons.llamao.fi/icons/protocols/cswap-dex",
+   "twitter": "CswapDEX",
+   "description": "A progressive DEX for the Cardano Ecosystem, merging next generation DEX capabilities with NFTfi",
+   "listedAt": 1698328125
+  },
+  {
+   "id": "2988",
+   "slug": "vyfinance-dex",
+   "name": "VyFinance Dex",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 341443.43263601314,
+   "chainTvls": {
+    "Cardano": 341443.43263601314
+   },
+   "change_1d": -4.602770743831272,
+   "change_7d": -10.102862348023393,
+   "symbol": "VYFI",
+   "url": "https://vyfi.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/vyfinance",
+   "twitter": "VyFiOfficial",
+   "description": "Decentralized Exchange(DEx) Engage with liquidity pools and swap between multiple Cardano assets",
+   "listedAt": 1684291153
+  },
+  {
+   "id": "1302",
+   "slug": "sundaeswap-v2",
+   "name": "SundaeSwap V2",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 306009.45810513897,
+   "chainTvls": {
+    "Cardano": 306009.45810513897
+   },
+   "change_1d": -4.0859978643594985,
+   "change_7d": -9.793343870086503,
+   "symbol": "SUNDAE",
+   "url": "https://sundae.fi/",
+   "logo": "https://icons.llamao.fi/icons/protocols/sundaeswap-v2",
+   "twitter": "SundaeSwap",
+   "description": "The first native AMM-based decentralized exchange and liquidity provision protocol on Cardano.",
+   "listedAt": 1642765130
+  },
+  {
+   "id": "1054",
+   "slug": "chainport",
+   "name": "ChainPort",
+   "chains": [
+    "Ethereum",
+    "Cardano",
+    "Binance",
+    "Polygon",
+    "Fantom"
+   ],
+   "category": "Bridge",
+   "tvl": 258170.60027132437,
+   "chainTvls": {
+    "Cardano": 77749.66690734803
+   },
+   "change_1d": 0.5025580628345239,
+   "change_7d": -6.2909076138934665,
+   "symbol": "PORTX",
+   "url": "https://app.chainport.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/chainport",
+   "twitter": "chain_port",
+   "description": "ChainPort is a next-gen blockchain secure bridge that lets you hop across various blockchains at a click ",
+   "listedAt": 1639946121
+  },
+  {
+   "id": "6957",
+   "slug": "clarity",
+   "name": "Clarity",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "DAO Service Provider",
+   "tvl": 225439.52355132578,
+   "chainTvls": {
+    "Cardano": 225439.52355132578
+   },
+   "change_1d": -4.069272611893169,
+   "change_7d": -10.520104291760603,
+   "symbol": "CLARITY",
+   "url": "https://www.clarity.community/",
+   "logo": "https://icons.llamao.fi/icons/protocols/clarity",
+   "twitter": "clarity_dao",
+   "description": "Clarity is a DAO tooling platform on Cardano.",
+   "listedAt": 1762301111
+  },
+  {
+   "id": "6590",
+   "slug": "atrium",
+   "name": "Atrium",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Farm",
+   "tvl": 189113.52540907558,
+   "chainTvls": {
+    "Cardano": 189113.52540907558
+   },
+   "change_1d": -3.6395609590787643,
+   "change_7d": -17.016744219417063,
+   "symbol": "-",
+   "url": "https://atrium.io/",
+   "logo": "https://icons.llamao.fi/icons/protocols/atrium",
+   "twitter": "atrium_lab",
+   "description": "Atrium is a distributed staking protocol on Cardano that enables users to delegate stake across multiple pools via smart contract powered staking baskets. The Diffusion basket, Cardano's first staking basket, allows simultaneous delegation to 50 community-selected stake pool operators while earning ADA rewards and ATMA tokens.",
+   "listedAt": 1755530137
+  },
+  {
+   "id": "2932",
+   "slug": "latoken",
+   "name": "Latoken",
+   "chains": [
+    "Ethereum",
+    "Binance",
+    "Solana",
+    "Polygon",
+    "Algorand",
+    "Polkadot",
+    "Tron",
+    "EOS",
+    "Optimism",
+    "Terra",
+    "Cardano",
+    "EthereumClassic",
+    "Elrond",
+    "Tezos",
+    "Cosmos",
+    "Bitcoin",
+    "Terra2",
+    "Zilliqa",
+    "Avalanche"
+   ],
+   "category": "CEX",
+   "tvl": 161942.0407066659,
+   "chainTvls": {
+    "Cardano": 6.407943816785187
+   },
+   "change_1d": -2.218062732564377,
+   "change_7d": -8.890633892337632,
+   "symbol": "-",
+   "url": "https://latoken.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/latoken",
+   "twitter": "latokens",
+   "description": "LATOKEN is a centralized cryptocurrency exchange established in 2017 and is registered in Cayman Islands. ",
+   "listedAt": 1683217837
+  },
+  {
+   "id": "5970",
+   "slug": "jpg-store",
+   "name": "JPG Store",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "NFT Marketplace",
+   "tvl": 94764.93097950585,
+   "chainTvls": {
+    "Cardano": 94764.93097950585
+   },
+   "change_1d": -4.584680386860768,
+   "change_7d": -12.07107763071312,
+   "symbol": "JPG",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/jpg-store",
+   "twitter": "jpgstoreNFT",
+   "description": "The leading Cardano NFT marketplace. Find and discover upcoming NFT drops, and buy and sell your favorite NFTs and collectibles with just a few clicks. No escrow, no delays, just connect your wallet and buy with our smart contracts",
+   "listedAt": 1743432881
+  },
+  {
+   "id": "1602",
+   "slug": "lenfi",
+   "name": "Lenfi",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 84976.03892873124,
+   "chainTvls": {
+    "Cardano": 84976.03892873124
+   },
+   "change_1d": -3.1437864989067634,
+   "change_7d": -9.289057845097872,
+   "symbol": "AADA",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/lenfi",
+   "twitter": "LenfiOfficial",
+   "description": "Open-source and decentralized Lending and Borrowing protocol.",
+   "listedAt": 1648841508
+  },
+  {
+   "id": "2238",
+   "slug": "anetabtc",
+   "name": "anetaBTC",
+   "chains": [
+    "Bitcoin",
+    "Cardano",
+    "Ergo"
+   ],
+   "category": "Bridge",
+   "tvl": 70588.96006139279,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": -3.9467035713983307,
+   "change_7d": -11.770412787226675,
+   "symbol": "-",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/anetabtc",
+   "twitter": "anetaBTC",
+   "description": "AnetaBTC is a fully on-chain, decentralized protocol that allows Bitcoin to be directly wrapped on the Ergo and Cardano blockchains. AnetaBTC enables Bitcoin holders to unlock the value of their assets in a secure and efficient environment to provide yield, without selling any Bitcoin and without any third-party custodian involvement.",
+   "listedAt": 1667056144
+  },
+  {
+   "id": "747",
+   "slug": "muesliswap",
+   "name": "MuesliSwap",
+   "chains": [
+    "Cardano",
+    "Milkomeda"
+   ],
+   "category": "Dexs",
+   "tvl": 68837.43987349921,
+   "chainTvls": {
+    "Cardano": 68837.43987349921
+   },
+   "change_1d": -3.55081941986613,
+   "change_7d": -9.013826153152053,
+   "symbol": "MILK",
+   "url": "https://muesliswap.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/muesliswap",
+   "twitter": "MuesliSwapTeam",
+   "description": "A live and operating Orderbook and AMM DEX on Cardano L1 and Milkomeda - based on the simplistic, research-driven order book protocol tailored for Cardano UTXOs.",
+   "listedAt": 1635842482
+  },
+  {
+   "id": "3547",
+   "slug": "fastex",
+   "name": "Fastex",
+   "chains": [
+    "Tron",
+    "Ethereum",
+    "Polkadot",
+    "Solana",
+    "Arbitrum",
+    "Litecoin",
+    "Ripple",
+    "Optimism",
+    "Avalanche",
+    "Binance",
+    "Aptos",
+    "Bitcoin",
+    "Cardano",
+    "Bahamut"
+   ],
+   "category": "CEX",
+   "tvl": 36867.625615822915,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": -0.48576582003269664,
+   "change_7d": -6.439145805243214,
+   "symbol": "-",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/fastex",
+   "twitter": null,
+   "description": "A Crypto Exchange.",
+   "listedAt": 1695298435
+  },
+  {
+   "id": "5304",
+   "slug": "yamfore",
+   "name": "Yamfore",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 33367.546288319994,
+   "chainTvls": {
+    "Cardano": 33367.546288319994
+   },
+   "change_1d": -3.1926368847375244,
+   "change_7d": -10.722614374457393,
+   "symbol": "CBLP",
+   "url": "https://www.yamfore.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/yamfore",
+   "twitter": "yamfore",
+   "description": "Yamfore is a decentralized, non-custodial lending and borrowing protocol built specifically for Cardano's eUTXO account model. The platform enables users to securely lend and borrow digital assets without intermediaries, leveraging smart contracts to automate transactions and manage collateral.                ",
+   "listedAt": 1730368822
+  },
+  {
+   "id": "2380",
+   "slug": "optim-finance",
+   "name": "Optim Finance",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Staking Rental",
+   "tvl": 32384.274795967063,
+   "chainTvls": {
+    "Cardano": 32384.274795967063
+   },
+   "change_1d": -4.8754778986345855,
+   "change_7d": -12.031233206219056,
+   "symbol": "O",
+   "url": "https://optim.finance",
+   "logo": "https://icons.llamao.fi/icons/protocols/optim-finance",
+   "twitter": "OptimFi",
+   "description": "Optim Finance is a suite of DeFi protocols focused on yield optimization for the Cardano blockchain. OADA is our flagship product, offering superior yields and enhanced DeFi composability.",
+   "listedAt": 1671660419
+  },
+  {
+   "id": "3451",
+   "slug": "astarter-launch-ispo",
+   "name": "Astarter Launch ISPO",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Staking Pool",
+   "tvl": 26661.04588080949,
+   "chainTvls": {
+    "Cardano": 26661.04588080949
+   },
+   "change_1d": -3.2373612187936374,
+   "change_7d": -10.136537296973287,
+   "symbol": "AA",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/astarter-launch",
+   "twitter": "AstarterDefiHub",
+   "description": "Astarter is a key DeFi infrastructure hub on Cardano that features four core applications: Launchpad(Launchpool), DEX, Money Market & Tech Service Platform, with the backing of EMURGO, a founding entity of the Cardano protocol. Astarter aims to elevate its contribution and bring broader possibilities to the Cardano ecosystem by providing fair, safe, and accessible open finance services to meet existing and future demand in accelerating DeFi apps to empower the next generation of projects built on Cardano.",
+   "listedAt": 1693279471
+  },
+  {
+   "id": "3478",
+   "slug": "astarter-amm",
+   "name": "Astarter AMM",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 18941.912123866892,
+   "chainTvls": {
+    "Cardano": 18941.912123866892
+   },
+   "change_1d": -2.928032100700136,
+   "change_7d": -9.901300046163115,
+   "symbol": "AA",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/astarter-amm",
+   "twitter": "AstarterDefiHub",
+   "description": "Astarter is a key DeFi infrastructure hub on Cardano that features four core applications: Launchpad(Launchpool), DEX, Money Market & Tech Service Platform, with the backing of EMURGO, a founding entity of the Cardano protocol. Astarter aims to elevate its contribution and bring broader possibilities to the Cardano ecosystem by providing fair, safe, and accessible open finance services to meet existing and future demand in accelerating DeFi apps to empower the next generation of projects built on Cardano.",
+   "listedAt": 1693577005
+  },
+  {
+   "id": "4946",
+   "slug": "saturn-swap",
+   "name": "Saturn Swap",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 10167.055156375016,
+   "chainTvls": {
+    "Cardano": 10167.055156375016
+   },
+   "change_1d": -3.8780960283619095,
+   "change_7d": -14.87382595064166,
+   "symbol": "SATURN",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/saturn-swap",
+   "twitter": "SaturnSwapIO",
+   "description": "Saturn Swap is a no batcher order book DEX on Cardano. Saturn Swap is the fastest DEX on the chain by several multiples due to batcher removal allowing near instant swaps",
+   "listedAt": 1722870499
+  },
+  {
+   "id": "3879",
+   "slug": "cherrylend",
+   "name": "CherryLend",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 5038.086022714937,
+   "chainTvls": {
+    "Cardano": 5038.086022714937
+   },
+   "change_1d": -3.8556514271255224,
+   "change_7d": -10.772532628345616,
+   "symbol": "CHRY",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/cherrylend",
+   "twitter": "Cherry_Lend",
+   "description": "Multiple Cardano SPO's host an Oracle code",
+   "listedAt": 1701694059
+  },
+  {
+   "id": "2381",
+   "slug": "genius-yield",
+   "name": "Genius Yield",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 4614.66209261709,
+   "chainTvls": {
+    "Cardano": 4614.66209261709
+   },
+   "change_1d": -1.1059451011447123,
+   "change_7d": -3.9498653331224034,
+   "symbol": "GENS",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/genius-yield",
+   "twitter": "GeniusyieldO",
+   "description": "Bringing the power of yield optimization to your fingertips. Less hassle, minimize risk, maximize profits.",
+   "listedAt": 1671795512
+  },
+  {
+   "id": "6128",
+   "slug": "metera-protocol",
+   "name": "Metera Protocol",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Indexes",
+   "tvl": 3058.703915903327,
+   "chainTvls": {
+    "Cardano": 3058.703915903327
+   },
+   "change_1d": -11.18851101585443,
+   "change_7d": 1.823928445929667,
+   "symbol": "METERA",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/metera-protocol",
+   "twitter": "MeteraProtocol",
+   "description": "Auto-rebalanced token indexes on the Cardano blockchain.",
+   "listedAt": 1746126325
+  },
+  {
+   "id": "6043",
+   "slug": "encoins",
+   "name": "Encoins",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Privacy",
+   "tvl": 1792.6130473730998,
+   "chainTvls": {
+    "Cardano": 1792.6130473730998
+   },
+   "change_1d": -3.330634830810965,
+   "change_7d": -24.070853353070007,
+   "symbol": "ENCS",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/encoins",
+   "twitter": "ENCOINS1",
+   "description": "ENCOINS is a decentralized private accounts and payments protocol on the Cardano blockchain.",
+   "listedAt": 1744637031
+  },
+  {
+   "id": "8362",
+   "slug": "reed",
+   "name": "reed",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "CDP",
+   "tvl": 1202.5978886878002,
+   "chainTvls": {
+    "Cardano": 1202.5978886878002
+   },
+   "change_1d": -4.033119969725746,
+   "change_7d": -11.294229575839026,
+   "symbol": "-",
+   "url": "https://reed.finance",
+   "logo": "https://icons.llamao.fi/icons/protocols/reed",
+   "twitter": "reedprotocol",
+   "description": "reed is a permissionless, immutable stablecoin protocol on Cardano — lock ADA, mint USDR. 1% one-off fee, zero interest, zero governance.",
+   "listedAt": 1785881244
+  },
+  {
+   "id": "1874",
+   "slug": "lending-pond",
+   "name": "Lending Pond",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 807.86651,
+   "chainTvls": {
+    "Cardano": 807.86651
+   },
+   "change_1d": -3.4441099568966678,
+   "change_7d": -9.474372005227252,
+   "symbol": "-",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/lending-pond",
+   "twitter": "lendingpond_ada",
+   "description": "Provide or Receive ADA through Cardano's premier P2P lending marketplace.",
+   "listedAt": 1656755511
+  },
+  {
+   "id": "6012",
+   "slug": "bodega-market",
+   "name": "Bodega Market",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Prediction Market",
+   "tvl": 671.9055347578973,
+   "chainTvls": {
+    "Cardano": 671.9055347578973
+   },
+   "change_1d": -5.345802609383682,
+   "change_7d": -10.583560769483057,
+   "symbol": "BODEGA",
+   "url": "https://www.bodegamarket.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/bodega-market",
+   "twitter": "BodegaCardano",
+   "description": "Bodega Market is Cardano's leading decentralized prediction market platform that lets users bet on events and create their own markets for secure, transparent wagering.",
+   "listedAt": 1744113522
+  },
+  {
+   "id": "3962",
+   "slug": "cerra",
+   "name": "Cerra",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 190.08305924826266,
+   "chainTvls": {
+    "Cardano": 190.08305924826266
+   },
+   "change_1d": -3.8658436240532126,
+   "change_7d": -10.531567215234872,
+   "symbol": "CERRA",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/cerra",
+   "twitter": "Cerra_io",
+   "description": "Decentralized Profit-Sharing Finance Hub on Cardano",
+   "listedAt": 1703591945
+  },
+  {
+   "id": "6171",
+   "slug": "mayz-protocol",
+   "name": "MAYZ Protocol",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Indexes",
+   "tvl": 4.700507473375797,
+   "chainTvls": {
+    "Cardano": 4.700507473375797
+   },
+   "change_1d": -4.253191369103121,
+   "change_7d": -21.61510224821987,
+   "symbol": "MAYZ",
+   "url": "https://www.mayz.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/mayz-protocol",
+   "twitter": "MAYZProtocol",
+   "description": "MAYZ is a decentralized, permissionless, and non-custodial protocol that allows the creation of Cardano native token funds managed by its community members using the $MAYZ utility token.",
+   "listedAt": 1747233546
+  },
+  {
+   "id": "4187",
+   "slug": "21.co",
+   "name": "21.co",
+   "chains": [
+    "Bitcoin",
+    "Polkadot",
+    "Ripple",
+    "Doge",
+    "Solana",
+    "Litecoin",
+    "Cardano",
+    "Binance"
+   ],
+   "category": "Bridge",
+   "tvl": 2.4237869289814964,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": -3.4257344977039565,
+   "change_7d": -7.010706554206635,
+   "symbol": "-",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/21.co",
+   "twitter": "21co__",
+   "description": "Onchain Access to Cross-Chain Liquidity",
+   "listedAt": 1709078063
+  },
+  {
+   "id": "6480",
+   "slug": "pbg",
+   "name": "PBG",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Onchain Capital Allocator",
+   "tvl": 0.6837406855929999,
+   "chainTvls": {
+    "Cardano": 0.6837406855929999
+   },
+   "change_1d": -3.988682324897013,
+   "change_7d": -99.99703515722256,
+   "symbol": "PBG",
+   "url": "https://www.pbg.io/",
+   "logo": "https://icons.llamao.fi/icons/protocols/pbg",
+   "twitter": "PBGtoken",
+   "description": "A DeFi platform on Cardano offering Decentralized Vault Portfolios (DVPs) for digital asset management, where the native PBG token represents fully backed shares of the reserve assets locked in the vault.",
+   "listedAt": 1753462453
+  },
+  {
+   "id": "1357",
+   "slug": "adax-pro",
+   "name": "ADAX Pro",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": null,
+   "chainTvls": {
+    "Cardano": null
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "ADAX",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/adax-pro",
+   "twitter": "adax_pro",
+   "description": "ADAX is an automated liquidity protocol that facilitates trades within the Cardano ecosystem in a completely decentralized and non-custodial way.",
+   "listedAt": 1643889165
+  },
+  {
+   "id": "1360",
+   "slug": "meld",
+   "name": "Meld",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "MELD",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/meld",
+   "twitter": "onMELD",
+   "description": "MELD is the first DeFi, non-custodial, banking protocol. You can securely lend & borrow both crypto and fiat currencies with ease and stake your MELD tokens for APY.",
+   "listedAt": 1644087933
+  },
+  {
+   "id": "1576",
+   "slug": "meowswapfi",
+   "name": "MeowSwapFi",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": null,
+   "chainTvls": {
+    "Cardano": null
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "MEOW",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/meowswapfi",
+   "twitter": "Meow_Swap",
+   "description": "MeowSwap combines proprietary L2 scaling technology in conjunction with our DEX to finally offer the only working trading solution fully running on Cardano.",
+   "listedAt": 1648061740
+  },
+  {
+   "id": "1617",
+   "slug": "revuto",
+   "name": "Revuto",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Services",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "REVU",
+   "url": "https://revuto.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/revuto",
+   "twitter": "get_revuto",
+   "description": "Block, Snooze, or Approve any subscription payment with Revuto Virtual Debit Cards to protect your money",
+   "listedAt": 1649179249
+  },
+  {
+   "id": "2847",
+   "slug": "world-mobile-token",
+   "name": "World Mobile Token",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Services",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "WMT",
+   "url": "https://my.worldmobile.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/world-mobile-token",
+   "twitter": "wmchain",
+   "description": "World Mobile Token (WMT) is a cryptocurrency used to power the World Mobile Network, a decentralized mobile network that provides affordable and reliable internet access to remote areas.",
+   "listedAt": 1681644928
+  },
+  {
+   "id": "3163",
+   "slug": "levvy-for-nfts",
+   "name": "Levvy for NFTs",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "NFT Lending",
+   "tvl": null,
+   "chainTvls": {
+    "Cardano": null
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "-",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/levvy-for-nfts",
+   "twitter": "levvyfinance",
+   "description": "Levvy is an innovative Peer-to-Peer NFT lending protocol that allows NFT owners to access instant liquidity from lenders at efficient market rates.",
+   "listedAt": 1687861737
+  },
+  {
+   "id": "3306",
+   "slug": "tangent-protocol",
+   "name": "Tangent Protocol",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Yield",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "TANG",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/tangent-protocol",
+   "twitter": "TangentADA",
+   "description": "Tangent is the radical Art & Finance project built on the Cardano (ADA) blockchain.",
+   "listedAt": 1690551985
+  },
+  {
+   "id": "3618",
+   "slug": "levvy-for-tokens",
+   "name": "Levvy for Tokens",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Lending",
+   "tvl": null,
+   "chainTvls": {
+    "Cardano": null
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "-",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/levvy-for-tokens",
+   "twitter": "levvyfinance",
+   "description": "Levvy for Tokens is a P2P Orderbook Fungible Lending Protocol on Cardano. Offers fixed APYs and durations with variable LTVs set by users",
+   "listedAt": 1697055242
+  },
+  {
+   "id": "3915",
+   "slug": "teddyswap",
+   "name": "TeddySwap",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": null,
+   "chainTvls": {
+    "Cardano": null
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "TEDY",
+   "url": "",
+   "logo": "https://icons.llamao.fi/icons/protocols/teddyswap",
+   "twitter": "TeddySwap",
+   "description": "TeddySwap, the coziest stablecoin DEX on Cardano, aims to revolutionize the Cardano DeFi ecosystem with a secure and efficient stablecoin trading platform. A scalable decentralized exchange and automated liquidity provision protocol for Cardano Stablecoins and Derivatives.",
+   "listedAt": 1702483584
+  },
+  {
+   "id": "3925",
+   "slug": "singularitynet-agix-staking",
+   "name": "SingularityNet AGIX Staking",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Staking Pool",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "AGIX",
+   "url": "https://staking.singularitynet.io/howitworks",
+   "logo": "https://icons.llamao.fi/icons/protocols/singularitynet-agix-staking",
+   "twitter": "SingularityNET",
+   "description": "By staking AGIX tokens, you support the operations of our blockchain network and in doing so you will be rewarded with more AGIX tokens for your contributions",
+   "listedAt": 1702689077
+  },
+  {
+   "id": "4135",
+   "slug": "iagon",
+   "name": "Iagon",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Services",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "IAG",
+   "url": "https://iagon.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/iagon",
+   "twitter": "IagonOfficial",
+   "description": "Iagon is an AI-driven shared storage and compute economy, bridging decentralization with compliance",
+   "listedAt": 1708035448
+  },
+  {
+   "id": "4845",
+   "slug": "danzo-app",
+   "name": "Danzo App",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Gaming",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "DANZO",
+   "url": "https://danzo.gg/#/arena",
+   "logo": "https://icons.llamao.fi/icons/protocols/danzo-app",
+   "twitter": "DanzoADA",
+   "description": "Danzo App is a gamified DeFi platform which includes the Danzo Arena where users can deposit tokens, borrow against holdings, and share in trading and withdrawal fees and the Danzo Casino, a one-of-a-kind degen’s paradise built on Cardano.",
+   "listedAt": 1720126575
+  },
+  {
+   "id": "5971",
+   "slug": "orcfax",
+   "name": "Orcfax",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Oracle",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "FACT",
+   "url": "https://orcfax.io/",
+   "logo": "https://icons.llamao.fi/icons/protocols/orcfax",
+   "twitter": "orcfax",
+   "description": "Orcfax provides decentralized oracle feeds on the Cardano blockchain with triangulated data collection and fully auditable logs",
+   "listedAt": 1743432887
+  },
+  {
+   "id": "6160",
+   "slug": "palm-economy",
+   "name": "Palm Economy",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Farm",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "PALM",
+   "url": "https://palmeconomy.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/palm-economy",
+   "twitter": "palmeconomy",
+   "description": "Enabling one of the first tokenized commodities platforms, aiming to empower inclusion in emerging markets.",
+   "listedAt": 1747046753
+  },
+  {
+   "id": "7407",
+   "slug": "deltadefi",
+   "name": "DeltaDeFi",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Dexs",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "-",
+   "url": "https://www.deltadefi.io",
+   "logo": "https://icons.llamao.fi/icons/protocols/deltadefi",
+   "twitter": "DeltaDeFi",
+   "description": "Hydra-based order book DEX on Cardano.",
+   "listedAt": 1771287737
+  },
+  {
+   "id": "7976",
+   "slug": "ada-harvest",
+   "name": "Ada Harvest",
+   "chains": [
+    "Cardano"
+   ],
+   "category": "Yield Aggregator",
+   "tvl": 0,
+   "chainTvls": {
+    "Cardano": 0
+   },
+   "change_1d": null,
+   "change_7d": null,
+   "symbol": "-",
+   "url": "https://ada-harvest.com",
+   "logo": "https://icons.llamao.fi/icons/protocols/ada-harvest",
+   "twitter": "ada_harvest",
+   "description": "ADA Harvest is a Cardano yield aggregator that deposits ADA into a vault and automatically reallocates across external DeFi protocols to optimize returns.",
+   "listedAt": 1780539891
+  }
+ ],
+ "chainTvl": [
+  {
+   "date": 1765497600,
+   "tvl": 189313837
+  },
+  {
+   "date": 1765584000,
+   "tvl": 185094391
+  },
+  {
+   "date": 1765670400,
+   "tvl": 184764869
+  },
+  {
+   "date": 1765756800,
+   "tvl": 181641761
+  },
+  {
+   "date": 1765843200,
+   "tvl": 180958533
+  },
+  {
+   "date": 1765929600,
+   "tvl": 179033874
+  },
+  {
+   "date": 1766016000,
+   "tvl": 171813111
+  },
+  {
+   "date": 1766102400,
+   "tvl": 166330436
+  },
+  {
+   "date": 1766188800,
+   "tvl": 175609353
+  },
+  {
+   "date": 1766275200,
+   "tvl": 177907899
+  },
+  {
+   "date": 1766361600,
+   "tvl": 178652876
+  },
+  {
+   "date": 1766448000,
+   "tvl": 179196272
+  },
+  {
+   "date": 1766534400,
+   "tvl": 173681809
+  },
+  {
+   "date": 1766620800,
+   "tvl": 170850018
+  },
+  {
+   "date": 1766707200,
+   "tvl": 168096786
+  },
+  {
+   "date": 1766793600,
+   "tvl": 171920727
+  },
+  {
+   "date": 1766880000,
+   "tvl": 179551237
+  },
+  {
+   "date": 1766966400,
+   "tvl": 179272140
+  },
+  {
+   "date": 1767052800,
+   "tvl": 172562844
+  },
+  {
+   "date": 1767139200,
+   "tvl": 174104236
+  },
+  {
+   "date": 1767225600,
+   "tvl": 169796578
+  },
+  {
+   "date": 1767312000,
+   "tvl": 177274227
+  },
+  {
+   "date": 1767398400,
+   "tvl": 189482843
+  },
+  {
+   "date": 1767484800,
+   "tvl": 188250446
+  },
+  {
+   "date": 1767571200,
+   "tvl": 192332948
+  },
+  {
+   "date": 1767657600,
+   "tvl": 196621988
+  },
+  {
+   "date": 1767744000,
+   "tvl": 193229047
+  },
+  {
+   "date": 1767830400,
+   "tvl": 185659772
+  },
+  {
+   "date": 1767916800,
+   "tvl": 182781385
+  },
+  {
+   "date": 1768003200,
+   "tvl": 181599861
+  },
+  {
+   "date": 1768089600,
+   "tvl": 180910334
+  },
+  {
+   "date": 1768176000,
+   "tvl": 181459031
+  },
+  {
+   "date": 1768262400,
+   "tvl": 178396972
+  },
+  {
+   "date": 1768348800,
+   "tvl": 190348153
+  },
+  {
+   "date": 1768435200,
+   "tvl": 188715492
+  },
+  {
+   "date": 1768521600,
+   "tvl": 181306760
+  },
+  {
+   "date": 1768608000,
+   "tvl": 182401141
+  },
+  {
+   "date": 1768694400,
+   "tvl": 181579740
+  },
+  {
+   "date": 1768780800,
+   "tvl": 167863327
+  },
+  {
+   "date": 1768867200,
+   "tvl": 172155180
+  },
+  {
+   "date": 1768953600,
+   "tvl": 166448771
+  },
+  {
+   "date": 1769040000,
+   "tvl": 169208660
+  },
+  {
+   "date": 1769126400,
+   "tvl": 164502450
+  },
+  {
+   "date": 1769212800,
+   "tvl": 163215600
+  },
+  {
+   "date": 1769299200,
+   "tvl": 165459807
+  },
+  {
+   "date": 1769385600,
+   "tvl": 158669376
+  },
+  {
+   "date": 1769472000,
+   "tvl": 161860266
+  },
+  {
+   "date": 1769558400,
+   "tvl": 162773225
+  },
+  {
+   "date": 1769644800,
+   "tvl": 162265283
+  },
+  {
+   "date": 1769731200,
+   "tvl": 151343358
+  },
+  {
+   "date": 1769817600,
+   "tvl": 145410779
+  },
+  {
+   "date": 1769904000,
+   "tvl": 135289280
+  },
+  {
+   "date": 1769990400,
+   "tvl": 133038667
+  },
+  {
+   "date": 1770076800,
+   "tvl": 137264584
+  },
+  {
+   "date": 1770163200,
+   "tvl": 136654326
+  },
+  {
+   "date": 1770249600,
+   "tvl": 133687911
+  },
+  {
+   "date": 1770336000,
+   "tvl": 114943499
+  },
+  {
+   "date": 1770422400,
+   "tvl": 130349770
+  },
+  {
+   "date": 1770508800,
+   "tvl": 129245883
+  },
+  {
+   "date": 1770595200,
+   "tvl": 129240365
+  },
+  {
+   "date": 1770681600,
+   "tvl": 128771231
+  },
+  {
+   "date": 1770768000,
+   "tvl": 125084660
+  },
+  {
+   "date": 1770854400,
+   "tvl": 122785103
+  },
+  {
+   "date": 1770940800,
+   "tvl": 125054828
+  },
+  {
+   "date": 1771027200,
+   "tvl": 129959944
+  },
+  {
+   "date": 1771113600,
+   "tvl": 138607641
+  },
+  {
+   "date": 1771200000,
+   "tvl": 133444887
+  },
+  {
+   "date": 1771286400,
+   "tvl": 134544691
+  },
+  {
+   "date": 1771372800,
+   "tvl": 132575698
+  },
+  {
+   "date": 1771459200,
+   "tvl": 131529446
+  },
+  {
+   "date": 1771545600,
+   "tvl": 132317670
+  },
+  {
+   "date": 1771632000,
+   "tvl": 134860015
+  },
+  {
+   "date": 1771718400,
+   "tvl": 132972502
+  },
+  {
+   "date": 1771804800,
+   "tvl": 129257105
+  },
+  {
+   "date": 1771891200,
+   "tvl": 122414436
+  },
+  {
+   "date": 1771977600,
+   "tvl": 120090271
+  },
+  {
+   "date": 1772064000,
+   "tvl": 132177335
+  },
+  {
+   "date": 1772150400,
+   "tvl": 127699212
+  },
+  {
+   "date": 1772236800,
+   "tvl": 140361675
+  },
+  {
+   "date": 1772323200,
+   "tvl": 142752921
+  },
+  {
+   "date": 1772409600,
+   "tvl": 140558526
+  },
+  {
+   "date": 1772496000,
+   "tvl": 140703161
+  },
+  {
+   "date": 1772582400,
+   "tvl": 136525154
+  },
+  {
+   "date": 1772668800,
+   "tvl": 139861591
+  },
+  {
+   "date": 1772755200,
+   "tvl": 137859743
+  },
+  {
+   "date": 1772841600,
+   "tvl": 138351215
+  },
+  {
+   "date": 1772928000,
+   "tvl": 132085004
+  },
+  {
+   "date": 1773014400,
+   "tvl": 130578206
+  },
+  {
+   "date": 1773100800,
+   "tvl": 135686923
+  },
+  {
+   "date": 1773187200,
+   "tvl": 143025736
+  },
+  {
+   "date": 1773273600,
+   "tvl": 141523836
+  },
+  {
+   "date": 1773360000,
+   "tvl": 143928186
+  },
+  {
+   "date": 1773446400,
+   "tvl": 141655796
+  },
+  {
+   "date": 1773532800,
+   "tvl": 137115829
+  },
+  {
+   "date": 1773619200,
+   "tvl": 138189654
+  },
+  {
+   "date": 1773705600,
+   "tvl": 146399020
+  },
+  {
+   "date": 1773792000,
+   "tvl": 148506630
+  },
+  {
+   "date": 1773878400,
+   "tvl": 140234494
+  },
+  {
+   "date": 1773964800,
+   "tvl": 138197413
+  },
+  {
+   "date": 1774051200,
+   "tvl": 137483610
+  },
+  {
+   "date": 1774137600,
+   "tvl": 134454462
+  },
+  {
+   "date": 1774224000,
+   "tvl": 133080379
+  },
+  {
+   "date": 1774310400,
+   "tvl": 137562664
+  },
+  {
+   "date": 1774396800,
+   "tvl": 139708833
+  },
+  {
+   "date": 1774483200,
+   "tvl": 141357655
+  },
+  {
+   "date": 1774569600,
+   "tvl": 137449762
+  },
+  {
+   "date": 1774656000,
+   "tvl": 132805490
+  },
+  {
+   "date": 1774742400,
+   "tvl": 134202032
+  },
+  {
+   "date": 1774828800,
+   "tvl": 132745244
+  },
+  {
+   "date": 1774915200,
+   "tvl": 132969459
+  },
+  {
+   "date": 1775001600,
+   "tvl": 135067846
+  },
+  {
+   "date": 1775088000,
+   "tvl": 136691318
+  },
+  {
+   "date": 1775174400,
+   "tvl": 131645826
+  },
+  {
+   "date": 1775260800,
+   "tvl": 133156908
+  },
+  {
+   "date": 1775347200,
+   "tvl": 133427386
+  },
+  {
+   "date": 1775433600,
+   "tvl": 135329780
+  },
+  {
+   "date": 1775520000,
+   "tvl": 132312703
+  },
+  {
+   "date": 1775606400,
+   "tvl": 138191242
+  },
+  {
+   "date": 1775692800,
+   "tvl": 136708234
+  },
+  {
+   "date": 1775779200,
+   "tvl": 137072747
+  },
+  {
+   "date": 1775865600,
+   "tvl": 137629943
+  },
+  {
+   "date": 1775952000,
+   "tvl": 136277442
+  },
+  {
+   "date": 1776038400,
+   "tvl": 131539937
+  },
+  {
+   "date": 1776124800,
+   "tvl": 135445534
+  },
+  {
+   "date": 1776211200,
+   "tvl": 131984379
+  },
+  {
+   "date": 1776297600,
+   "tvl": 133170558
+  },
+  {
+   "date": 1776384000,
+   "tvl": 138163064
+  },
+  {
+   "date": 1776470400,
+   "tvl": 137988509
+  },
+  {
+   "date": 1776556800,
+   "tvl": 135003996
+  },
+  {
+   "date": 1776643200,
+   "tvl": 132848309
+  },
+  {
+   "date": 1776729600,
+   "tvl": 134185233
+  },
+  {
+   "date": 1776816000,
+   "tvl": 134920238
+  },
+  {
+   "date": 1776902400,
+   "tvl": 134494496
+  },
+  {
+   "date": 1776988800,
+   "tvl": 135346075
+  },
+  {
+   "date": 1777075200,
+   "tvl": 134536303
+  },
+  {
+   "date": 1777161600,
+   "tvl": 134104232
+  },
+  {
+   "date": 1777248000,
+   "tvl": 133768858
+  },
+  {
+   "date": 1777334400,
+   "tvl": 131879722
+  },
+  {
+   "date": 1777420800,
+   "tvl": 131138301
+  },
+  {
+   "date": 1777507200,
+   "tvl": 130584548
+  },
+  {
+   "date": 1777593600,
+   "tvl": 129410744
+  },
+  {
+   "date": 1777680000,
+   "tvl": 128526682
+  },
+  {
+   "date": 1777766400,
+   "tvl": 129263205
+  },
+  {
+   "date": 1777852800,
+   "tvl": 128618726
+  },
+  {
+   "date": 1777939200,
+   "tvl": 128263043
+  },
+  {
+   "date": 1778025600,
+   "tvl": 133070159
+  },
+  {
+   "date": 1778112000,
+   "tvl": 134723513
+  },
+  {
+   "date": 1778198400,
+   "tvl": 132781863
+  },
+  {
+   "date": 1778284800,
+   "tvl": 136631555
+  },
+  {
+   "date": 1778371200,
+   "tvl": 135854476
+  },
+  {
+   "date": 1778457600,
+   "tvl": 139360102
+  },
+  {
+   "date": 1778544000,
+   "tvl": 140157114
+  },
+  {
+   "date": 1778630400,
+   "tvl": 137053768
+  },
+  {
+   "date": 1778716800,
+   "tvl": 134418274
+  },
+  {
+   "date": 1778803200,
+   "tvl": 136923253
+  },
+  {
+   "date": 1778889600,
+   "tvl": 142075467
+  },
+  {
+   "date": 1778976000,
+   "tvl": 131214619
+  },
+  {
+   "date": 1779062400,
+   "tvl": 130135412
+  },
+  {
+   "date": 1779148800,
+   "tvl": 129756070
+  },
+  {
+   "date": 1779235200,
+   "tvl": 127464780
+  },
+  {
+   "date": 1779321600,
+   "tvl": 128144796
+  },
+  {
+   "date": 1779408000,
+   "tvl": 127784435
+  },
+  {
+   "date": 1779494400,
+   "tvl": 126631345
+  },
+  {
+   "date": 1779580800,
+   "tvl": 128204667
+  },
+  {
+   "date": 1779667200,
+   "tvl": 126636204
+  },
+  {
+   "date": 1779753600,
+   "tvl": 126958138
+  },
+  {
+   "date": 1779840000,
+   "tvl": 127268984
+  },
+  {
+   "date": 1779926400,
+   "tvl": 127507860
+  },
+  {
+   "date": 1780012800,
+   "tvl": 126869976
+  },
+  {
+   "date": 1780099200,
+   "tvl": 126056060
+  },
+  {
+   "date": 1780185600,
+   "tvl": 128196390
+  },
+  {
+   "date": 1780272000,
+   "tvl": 128232787
+  },
+  {
+   "date": 1780358400,
+   "tvl": 126744899
+  },
+  {
+   "date": 1780444800,
+   "tvl": 121064037
+  },
+  {
+   "date": 1780531200,
+   "tvl": 118383412
+  },
+  {
+   "date": 1780617600,
+   "tvl": 102822936
+  },
+  {
+   "date": 1780704000,
+   "tvl": 90720587
+  },
+  {
+   "date": 1780790400,
+   "tvl": 90599548
+  },
+  {
+   "date": 1780876800,
+   "tvl": 92749897
+  },
+  {
+   "date": 1780963200,
+   "tvl": 93400604
+  },
+  {
+   "date": 1781049600,
+   "tvl": 92352144
+  },
+  {
+   "date": 1781136000,
+   "tvl": 91229372
+  },
+  {
+   "date": 1781222400,
+   "tvl": 94769544
+  },
+  {
+   "date": 1781308800,
+   "tvl": 95288477
+  },
+  {
+   "date": 1781395200,
+   "tvl": 94577790
+  },
+  {
+   "date": 1781481600,
+   "tvl": 98347562
+  },
+  {
+   "date": 1781568000,
+   "tvl": 95744110
+  },
+  {
+   "date": 1781654400,
+   "tvl": 93319628
+  },
+  {
+   "date": 1781740800,
+   "tvl": 91675300
+  },
+  {
+   "date": 1781827200,
+   "tvl": 84619910
+  },
+  {
+   "date": 1781913600,
+   "tvl": 89836709
+  },
+  {
+   "date": 1782000000,
+   "tvl": 90470017
+  },
+  {
+   "date": 1782086400,
+   "tvl": 89797291
+  },
+  {
+   "date": 1782172800,
+   "tvl": 87671832
+  },
+  {
+   "date": 1782259200,
+   "tvl": 85135539
+  },
+  {
+   "date": 1782345600,
+   "tvl": 84105715
+  },
+  {
+   "date": 1782432000,
+   "tvl": 82975826
+  },
+  {
+   "date": 1782518400,
+   "tvl": 82923951
+  },
+  {
+   "date": 1782604800,
+   "tvl": 82229446
+  },
+  {
+   "date": 1782691200,
+   "tvl": 81588422
+  },
+  {
+   "date": 1782777600,
+   "tvl": 81597669
+  },
+  {
+   "date": 1782864000,
+   "tvl": 73017091
+  },
+  {
+   "date": 1782950400,
+   "tvl": 75677303
+  },
+  {
+   "date": 1783036800,
+   "tvl": 78160063
+  },
+  {
+   "date": 1783123200,
+   "tvl": 85451585
+  },
+  {
+   "date": 1783209600,
+   "tvl": 89841723
+  },
+  {
+   "date": 1783296000,
+   "tvl": 87885718
+  },
+  {
+   "date": 1783382400,
+   "tvl": 86829249
+  },
+  {
+   "date": 1783468800,
+   "tvl": 83510614
+  },
+  {
+   "date": 1783555200,
+   "tvl": 77999169
+  },
+  {
+   "date": 1783641600,
+   "tvl": 72081121
+  },
+  {
+   "date": 1783728000,
+   "tvl": 72345292
+  },
+  {
+   "date": 1783814400,
+   "tvl": 71622133
+  },
+  {
+   "date": 1783900800,
+   "tvl": 70869606
+  },
+  {
+   "date": 1783987200,
+   "tvl": 69536744
+  },
+  {
+   "date": 1784073600,
+   "tvl": 71438406
+  },
+  {
+   "date": 1784160000,
+   "tvl": 71482610
+  },
+  {
+   "date": 1784246400,
+   "tvl": 70136997
+  },
+  {
+   "date": 1784332800,
+   "tvl": 71587038
+  },
+  {
+   "date": 1784419200,
+   "tvl": 70310387
+  },
+  {
+   "date": 1784505600,
+   "tvl": 70801353
+  },
+  {
+   "date": 1784592000,
+   "tvl": 67937268
+  },
+  {
+   "date": 1784678400,
+   "tvl": 68550070
+  },
+  {
+   "date": 1784764800,
+   "tvl": 68526353
+  },
+  {
+   "date": 1784851200,
+   "tvl": 66192925
+  },
+  {
+   "date": 1784937600,
+   "tvl": 61065639
+  },
+  {
+   "date": 1785024000,
+   "tvl": 61350984
+  },
+  {
+   "date": 1785110400,
+   "tvl": 61491323
+  },
+  {
+   "date": 1785196800,
+   "tvl": 59226419
+  },
+  {
+   "date": 1785283200,
+   "tvl": 60701489
+  },
+  {
+   "date": 1785369600,
+   "tvl": 60462758
+  },
+  {
+   "date": 1785456000,
+   "tvl": 62665367
+  },
+  {
+   "date": 1785542400,
+   "tvl": 62600197
+  },
+  {
+   "date": 1785628800,
+   "tvl": 63946493
+  },
+  {
+   "date": 1785715200,
+   "tvl": 67492629
+  },
+  {
+   "date": 1785801600,
+   "tvl": 68882934
+  },
+  {
+   "date": 1785888000,
+   "tvl": 68520541
+  },
+  {
+   "date": 1785974400,
+   "tvl": 68014861
+  },
+  {
+   "date": 1786060800,
+   "tvl": 70099615
+  },
+  {
+   "date": 1786147200,
+   "tvl": 69696891
+  },
+  {
+   "date": 1786233600,
+   "tvl": 69710366
+  },
+  {
+   "date": 1786320000,
+   "tvl": 65652528
+  },
+  {
+   "date": 1786406400,
+   "tvl": 64029903
+  },
+  {
+   "date": 1786492800,
+   "tvl": 63262232
+  },
+  {
+   "date": 1786579200,
+   "tvl": 62069856
+  },
+  {
+   "date": 1786665600,
+   "tvl": 62048291
+  },
+  {
+   "date": 1786752000,
+   "tvl": 61564541
+  },
+  {
+   "date": 1786838400,
+   "tvl": 60775817
+  },
+  {
+   "date": 1786924800,
+   "tvl": 60046338
+  },
+  {
+   "date": 1787011200,
+   "tvl": 60121125
+  },
+  {
+   "date": 1787097600,
+   "tvl": 60201784
+  },
+  {
+   "date": 1787184000,
+   "tvl": 50048491
+  },
+  {
+   "date": 1787270400,
+   "tvl": 53037368
+  },
+  {
+   "date": 1787356800,
+   "tvl": 57180471
+  },
+  {
+   "date": 1787443200,
+   "tvl": 56472141
+  },
+  {
+   "date": 1787529600,
+   "tvl": 56296896
+  },
+  {
+   "date": 1787616000,
+   "tvl": 54927787
+  },
+  {
+   "date": 1787702400,
+   "tvl": 53021007
+  },
+  {
+   "date": 1787788800,
+   "tvl": 53606595
+  },
+  {
+   "date": 1787875200,
+   "tvl": 52766820
+  },
+  {
+   "date": 1787961600,
+   "tvl": 53243902
+  },
+  {
+   "date": 1788048000,
+   "tvl": 53062816
+  },
+  {
+   "date": 1788134400,
+   "tvl": 51713730
+  },
+  {
+   "date": 1788220800,
+   "tvl": 57175676
+  },
+  {
+   "date": 1788307200,
+   "tvl": 56545116
+  },
+  {
+   "date": 1788393600,
+   "tvl": 58962439
+  },
+  {
+   "date": 1788480000,
+   "tvl": 62200727
+  },
+  {
+   "date": 1788566400,
+   "tvl": 58628361
+  },
+  {
+   "date": 1788652800,
+   "tvl": 60259108
+  },
+  {
+   "date": 1788739200,
+   "tvl": 61210378
+  },
+  {
+   "date": 1788825600,
+   "tvl": 60369098
+  },
+  {
+   "date": 1788912000,
+   "tvl": 59169892
+  },
+  {
+   "date": 1788998400,
+   "tvl": 56899386
+  },
+  {
+   "date": 1789084800,
+   "tvl": 55029220
+  },
+  {
+   "date": 1789171200,
+   "tvl": 55317490
+  },
+  {
+   "date": 1789257600,
+   "tvl": 58532388
+  },
+  {
+   "date": 1789344000,
+   "tvl": 56365085
+  },
+  {
+   "date": 1789430400,
+   "tvl": 57078130
+  },
+  {
+   "date": 1789516800,
+   "tvl": 54307162
+  },
+  {
+   "date": 1789603200,
+   "tvl": 54642594
+  },
+  {
+   "date": 1789689600,
+   "tvl": 56130681
+  },
+  {
+   "date": 1789776000,
+   "tvl": 61414745
+  },
+  {
+   "date": 1789862400,
+   "tvl": 61615656
+  },
+  {
+   "date": 1789948800,
+   "tvl": 61484781
+  },
+  {
+   "date": 1790035200,
+   "tvl": 64859466
+  },
+  {
+   "date": 1790121600,
+   "tvl": 66879417
+  },
+  {
+   "date": 1790208000,
+   "tvl": 63343674
+  },
+  {
+   "date": 1790294400,
+   "tvl": 66578607
+  },
+  {
+   "date": 1790380800,
+   "tvl": 68450577
+  },
+  {
+   "date": 1790467200,
+   "tvl": 67822820
+  },
+  {
+   "date": 1790553600,
+   "tvl": 67832616
+  },
+  {
+   "date": 1790640000,
+   "tvl": 65839452
+  },
+  {
+   "date": 1790726400,
+   "tvl": 65933047
+  },
+  {
+   "date": 1790812800,
+   "tvl": 66922777
+  },
+  {
+   "date": 1790899200,
+   "tvl": 66580076
+  },
+  {
+   "date": 1790985600,
+   "tvl": 66328997
+  },
+  {
+   "date": 1791072000,
+   "tvl": 66351023
+  },
+  {
+   "date": 1791158400,
+   "tvl": 68806030
+  },
+  {
+   "date": 1791244800,
+   "tvl": 72646234
+  },
+  {
+   "date": 1791331200,
+   "tvl": 73900409
+  },
+  {
+   "date": 1791417600,
+   "tvl": 71360781
+  },
+  {
+   "date": 1791504000,
+   "tvl": 65862758
+  },
+  {
+   "date": 1791590400,
+   "tvl": 68816346
+  },
+  {
+   "date": 1791676800,
+   "tvl": 70003469
+  },
+  {
+   "date": 1791763200,
+   "tvl": 70467433
+  },
+  {
+   "date": 1791849600,
+   "tvl": 65506226
+  },
+  {
+   "date": 1791936000,
+   "tvl": 67196547
+  },
+  {
+   "date": 1792022400,
+   "tvl": 65367839
+  },
+  {
+   "date": 1792108800,
+   "tvl": 65209099
+  },
+  {
+   "date": 1792195200,
+   "tvl": 64413915
+  },
+  {
+   "date": 1792281600,
+   "tvl": 62907700
+  },
+  {
+   "date": 1792368000,
+   "tvl": 62935759
+  },
+  {
+   "date": 1792454400,
+   "tvl": 61661625
+  },
+  {
+   "date": 1792540800,
+   "tvl": 63485449
+  },
+  {
+   "date": 1792627200,
+   "tvl": 63570900
+  },
+  {
+   "date": 1792713600,
+   "tvl": 60247435
+  },
+  {
+   "date": 1792800000,
+   "tvl": 59552633
+  },
+  {
+   "date": 1792886400,
+   "tvl": 58904798
+  },
+  {
+   "date": 1792972800,
+   "tvl": 57709346
+  },
+  {
+   "date": 1793059200,
+   "tvl": 58373255
+  },
+  {
+   "date": 1793145600,
+   "tvl": 58523881
+  },
+  {
+   "date": 1793232000,
+   "tvl": 57979276
+  },
+  {
+   "date": 1793318400,
+   "tvl": 53835333
+  },
+  {
+   "date": 1793404800,
+   "tvl": 55115392
+  },
+  {
+   "date": 1793491200,
+   "tvl": 54330107
+  },
+  {
+   "date": 1793577600,
+   "tvl": 53918432
+  },
+  {
+   "date": 1793664000,
+   "tvl": 52921357
+  },
+  {
+   "date": 1793750400,
+   "tvl": 52490066
+  },
+  {
+   "date": 1793836800,
+   "tvl": 54497160
+  },
+  {
+   "date": 1793923200,
+   "tvl": 51275945
+  },
+  {
+   "date": 1794009600,
+   "tvl": 51392379
+  },
+  {
+   "date": 1794096000,
+   "tvl": 50740625
+  },
+  {
+   "date": 1794182400,
+   "tvl": 49576812
+  },
+  {
+   "date": 1794268800,
+   "tvl": 49886084
+  },
+  {
+   "date": 1794355200,
+   "tvl": 49479906
+  },
+  {
+   "date": 1794441600,
+   "tvl": 49929273
+  },
+  {
+   "date": 1794528000,
+   "tvl": 49390637
+  },
+  {
+   "date": 1794614400,
+   "tvl": 48827764
+  },
+  {
+   "date": 1794700800,
+   "tvl": 44787328
+  },
+  {
+   "date": 1794787200,
+   "tvl": 46441973
+  },
+  {
+   "date": 1794873600,
+   "tvl": 46067091
+  },
+  {
+   "date": 1794960000,
+   "tvl": 45753862
+  },
+  {
+   "date": 1795046400,
+   "tvl": 44799122
+  },
+  {
+   "date": 1795132800,
+   "tvl": 44773464
+  },
+  {
+   "date": 1795219200,
+   "tvl": 42229365
+  },
+  {
+   "date": 1795305600,
+   "tvl": 42790930
+  },
+  {
+   "date": 1795392000,
+   "tvl": 43205512
+  },
+  {
+   "date": 1795478400,
+   "tvl": 44025042
+  },
+  {
+   "date": 1795564800,
+   "tvl": 43020410
+  },
+  {
+   "date": 1795651200,
+   "tvl": 44079972
+  },
+  {
+   "date": 1795737600,
+   "tvl": 44529509
+  },
+  {
+   "date": 1795824000,
+   "tvl": 44431817
+  },
+  {
+   "date": 1795910400,
+   "tvl": 44212078
+  },
+  {
+   "date": 1795996800,
+   "tvl": 43965239
+  },
+  {
+   "date": 1796083200,
+   "tvl": 44224678
+  },
+  {
+   "date": 1796169600,
+   "tvl": 44598076
+  },
+  {
+   "date": 1796256000,
+   "tvl": 43966192
+  },
+  {
+   "date": 1796342400,
+   "tvl": 42879533
+  },
+  {
+   "date": 1796428800,
+   "tvl": 37567402
+  },
+  {
+   "date": 1796515200,
+   "tvl": 38142828
+  },
+  {
+   "date": 1796601600,
+   "tvl": 39496878
+  },
+  {
+   "date": 1796688000,
+   "tvl": 40273694
+  },
+  {
+   "date": 1796774400,
+   "tvl": 39210918
+  },
+  {
+   "date": 1796860800,
+   "tvl": 39206023
+  },
+  {
+   "date": 1796947200,
+   "tvl": 37373307
+  }
+ ],
+ "yields": {
+  "status": "success",
+  "data": [
+   {
+    "chain": "Cardano",
+    "pool": "a8bdee89-d592-4ac5-812d-d016f08ee389",
+    "project": "indigo",
+    "symbol": "IUSD",
+    "tvlUsd": 1817363,
+    "apy": 0,
+    "apyBase": null,
+    "apyReward": 0,
+    "apyMean30d": 0,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "ADA",
+     "INDY"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "3f86eb49-a1fd-4236-ab2d-d90f9afc8f27",
+    "project": "minswap-dex",
+    "symbol": "ADA-NIGHT",
+    "tvlUsd": 1347464,
+    "apy": 21.57,
+    "apyBase": 21.09,
+    "apyReward": 0.48,
+    "apyMean30d": 42.67582,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "79e042b5-e55d-4a4e-b0b0-6661a570470b",
+    "project": "liqwid",
+    "symbol": "ADA",
+    "tvlUsd": 1132484,
+    "apy": 4.1431,
+    "apyBase": 4.1431,
+    "apyReward": 0,
+    "apyMean30d": 2.99569,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "25a7770b-4a3e-4e47-a215-06e2a7854c27",
+    "project": "minswap-dex",
+    "symbol": "ADA-MIN",
+    "tvlUsd": 793210,
+    "apy": 5.09,
+    "apyBase": 4.44,
+    "apyReward": 0.65,
+    "apyMean30d": 4.66642,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "d66c9dc4-6ce4-41ba-b446-edb89e19cce6",
+    "project": "minswap-dex",
+    "symbol": "ADA-USDM",
+    "tvlUsd": 606985,
+    "apy": 47.34,
+    "apyBase": 41.48,
+    "apyReward": 5.86,
+    "apyMean30d": 35.77837,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "f40020a4-d465-489b-b6ab-d2a0d6cda763",
+    "project": "minswap-dex",
+    "symbol": "ADA-USDA",
+    "tvlUsd": 552524,
+    "apy": 31.34,
+    "apyBase": 16.55,
+    "apyReward": 14.79,
+    "apyMean30d": 31.36345,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "d7a2badf-9a75-4b90-9396-1e7c293cb454",
+    "project": "minswap-dex",
+    "symbol": "ADA-SNEK",
+    "tvlUsd": 489539,
+    "apy": 20.53,
+    "apyBase": 19.87,
+    "apyReward": 0.66,
+    "apyMean30d": 22.8999,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "e2878872-1e39-4017-9393-42dab886bb68",
+    "project": "indigo",
+    "symbol": "IBTC",
+    "tvlUsd": 478205,
+    "apy": 0,
+    "apyBase": null,
+    "apyReward": 0,
+    "apyMean30d": 0,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "ADA",
+     "INDY"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "754b876f-e961-4af6-9f84-223e38c59293",
+    "project": "liqwid",
+    "symbol": "NIGHT",
+    "tvlUsd": 441307,
+    "apy": 0.00013,
+    "apyBase": 0.00013,
+    "apyReward": 0,
+    "apyMean30d": 0.00576,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "0691b2fecca1ac4f53cb6dfb00b7013e561d1f34403b957cbb5af1fa4e49474854",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "dec4ed30-5969-4c36-804c-637ec8976856",
+    "project": "minswap-dex",
+    "symbol": "NIGHT-SNEK",
+    "tvlUsd": 394825,
+    "apy": 39.09,
+    "apyBase": 17.33,
+    "apyReward": 21.76,
+    "apyMean30d": 38.56185,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "b6406ba6-70a5-4b6b-b776-bd16983faf1d",
+    "project": "minswap-dex",
+    "symbol": "ADA-STRIKE",
+    "tvlUsd": 348767,
+    "apy": 27.88,
+    "apyBase": 24.38,
+    "apyReward": 3.5,
+    "apyMean30d": 27.02517,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "d314f243-a440-4a4c-83f5-4da7e67c629a",
+    "project": "minswap-dex",
+    "symbol": "ADA-FLDT",
+    "tvlUsd": 337770,
+    "apy": 29.33,
+    "apyBase": 1.51,
+    "apyReward": 27.82,
+    "apyMean30d": 26.79599,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "FLDT",
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "8530cb49-d146-4c95-8ab2-a41021b879c8",
+    "project": "minswap-dex",
+    "symbol": "ADA-ASCEND",
+    "tvlUsd": 312726,
+    "apy": 57.12,
+    "apyBase": 22.01,
+    "apyReward": 35.11,
+    "apyMean30d": 70.04322,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "ASCEND",
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "ce3021c9-af52-46b0-a61a-3e92acdfd79b",
+    "project": "liqwid",
+    "symbol": "USDM",
+    "tvlUsd": 280579,
+    "apy": 11.45247,
+    "apyBase": 11.45247,
+    "apyReward": 0,
+    "apyMean30d": 33.13448,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "c48cbb3d5e57ed56e276bc45f99ab39abe94e6cd7ac39fb402da47ad0014df105553444d",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "d3f4c4e2-d14e-4772-8d77-25ed257a148c",
+    "project": "minswap-dex",
+    "symbol": "NIGHT-USDCX",
+    "tvlUsd": 212895,
+    "apy": 33.47,
+    "apyBase": 31.84,
+    "apyReward": 1.63,
+    "apyMean30d": 33.53751,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "2af83856-f565-5be0-b817-0c7857e9e596",
+    "project": "minswap-dex",
+    "symbol": "MIN-USDM",
+    "tvlUsd": 167356,
+    "apy": 35.8,
+    "apyBase": 6.13,
+    "apyReward": 29.67,
+    "apyMean30d": 67.63026,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "e61a3dce-2b12-40c1-b095-506898864a2e",
+    "project": "minswap-dex",
+    "symbol": "ADA-RISE",
+    "tvlUsd": 146045,
+    "apy": 4.58,
+    "apyBase": 1.91,
+    "apyReward": 2.67,
+    "apyMean30d": 4.5823,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "cc5f9296-3e23-59cd-b498-25fc5e62fd5e",
+    "project": "liqwid",
+    "symbol": "USDRF",
+    "tvlUsd": 134732,
+    "apy": 2.00223,
+    "apyBase": 2.00223,
+    "apyReward": 0,
+    "apyMean30d": 6.50593,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae55534472",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "926cd961-45ad-40d7-9876-6f0fe19d8fa3",
+    "project": "minswap-dex",
+    "symbol": "ADA-IAG",
+    "tvlUsd": 131327,
+    "apy": 29.87,
+    "apyBase": 28.75,
+    "apyReward": 1.12,
+    "apyMean30d": 20.35749,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "823c81ea-67bd-4c14-8c1b-98c6e95b898a",
+    "project": "minswap-dex",
+    "symbol": "ADA-HOSKY",
+    "tvlUsd": 125389,
+    "apy": 11.42,
+    "apyBase": 2.93,
+    "apyReward": 8.49,
+    "apyMean30d": 11.19991,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "HOSKY",
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "9a6ef9c4-9583-5961-a20a-5b0cf38fbde2",
+    "project": "liqwid",
+    "symbol": "SUSDRF-USDCX",
+    "tvlUsd": 124620,
+    "apy": 0.51556,
+    "apyBase": 0.51556,
+    "apyReward": 0,
+    "apyMean30d": 2.23216,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "multi",
+    "poolMeta": null,
+    "rewardTokens": [
+     "1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e345553444378",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "af811c95-f061-4695-a4d4-2fecdea7b043",
+    "project": "minswap-dex",
+    "symbol": "ADA-IUSD",
+    "tvlUsd": 120575,
+    "apy": 38.32,
+    "apyBase": 37.15,
+    "apyReward": 1.17,
+    "apyMean30d": 24.30379,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "20aa3b87-23d4-4b89-b48a-2db831806f98",
+    "project": "minswap-dex",
+    "symbol": "ADA-DJED",
+    "tvlUsd": 119522,
+    "apy": 23.23,
+    "apyBase": 22.17,
+    "apyReward": 1.06,
+    "apyMean30d": 19.64712,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "bad2416e-ec45-53ce-af36-576511827c71",
+    "project": "minswap-dex",
+    "symbol": "ADA-USDCX",
+    "tvlUsd": 112580,
+    "apy": 38.04,
+    "apyBase": 31.83,
+    "apyReward": 6.21,
+    "apyMean30d": 56.5062,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "6cbd5e14-c010-4d58-84af-bbea56885717",
+    "project": "minswap-dex",
+    "symbol": "ADA-NVL",
+    "tvlUsd": 100708,
+    "apy": 6.7,
+    "apyBase": 5.94,
+    "apyReward": 0.76,
+    "apyMean30d": 4.35632,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "d9487f87-4356-4523-bf4a-0e60b13002d2",
+    "project": "indigo",
+    "symbol": "IETH",
+    "tvlUsd": 98841,
+    "apy": 0,
+    "apyBase": null,
+    "apyReward": 0,
+    "apyMean30d": 0,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "ADA",
+     "INDY"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "b704969c-da84-5c3e-b68d-99f30fc17554",
+    "project": "minswap-dex",
+    "symbol": "ADA-SURF",
+    "tvlUsd": 98725,
+    "apy": 17.66,
+    "apyBase": 16.46,
+    "apyReward": 1.2,
+    "apyMean30d": 15.20368,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "4bcf36a4-be29-45f8-bab7-f723ccfc79d0",
+    "project": "minswap-dex",
+    "symbol": "ADA-FET",
+    "tvlUsd": 84830,
+    "apy": 4.66,
+    "apyBase": 3.05,
+    "apyReward": 1.61,
+    "apyMean30d": 2.58449,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "67dccb2c-0950-488c-a65b-036fee4abf9f",
+    "project": "minswap-dex",
+    "symbol": "ADA-STUFF",
+    "tvlUsd": 84431,
+    "apy": 2.47,
+    "apyBase": 1.1,
+    "apyReward": 1.37,
+    "apyMean30d": 4.50724,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "0678b8d8-3792-44c2-9af2-5071f3421e8c",
+    "project": "minswap-dex",
+    "symbol": "NIGHT-MIN",
+    "tvlUsd": 76668,
+    "apy": 11.29,
+    "apyBase": 9.49,
+    "apyReward": 1.8,
+    "apyMean30d": 16.42261,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "f34441d6-e9a7-457e-a4e5-77f9d554178c",
+    "project": "minswap-dex",
+    "symbol": "ADA-INDY",
+    "tvlUsd": 64888,
+    "apy": 5.81,
+    "apyBase": 3.73,
+    "apyReward": 2.08,
+    "apyMean30d": 7.93821,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "517adad1-55e2-45a9-99fd-fbb75bc78ef6",
+    "project": "minswap-dex",
+    "symbol": "ADA-WMTX",
+    "tvlUsd": 63756,
+    "apy": 5.77,
+    "apyBase": 4.38,
+    "apyReward": 1.39,
+    "apyMean30d": 6.98749,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "1b452a0b-6a59-4517-a484-0b4415eb8bad",
+    "project": "minswap-dex",
+    "symbol": "ADA-LQ",
+    "tvlUsd": 62182,
+    "apy": 50.89,
+    "apyBase": 48.78,
+    "apyReward": 2.11,
+    "apyMean30d": 10.86544,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "a8aea5e1-d9a1-420a-8695-9b0565a09737",
+    "project": "minswap-dex",
+    "symbol": "ADA-IBTC",
+    "tvlUsd": 58011,
+    "apy": 12.16,
+    "apyBase": 11.09,
+    "apyReward": 1.07,
+    "apyMean30d": 5.86243,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "47099eb8-491b-5b45-96f2-5729e88b1c03",
+    "project": "liqwid",
+    "symbol": "SUSDRF",
+    "tvlUsd": 46307,
+    "apy": 0,
+    "apyBase": 0,
+    "apyReward": 0,
+    "apyMean30d": 0,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "7d9e4a0ee1a3f5d5ff8159ea91a83310cf2795ee7a87170c7aea05ae7355534472",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "cfc26b75-b7cc-4189-8b70-febdac3ce26a",
+    "project": "minswap-dex",
+    "symbol": "ADA-RSERG",
+    "tvlUsd": 37924,
+    "apy": 19.23,
+    "apyBase": 16.81,
+    "apyReward": 2.42,
+    "apyMean30d": 39.82899,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "1c8ed26d-7821-448f-99e5-e1fc3905eaea",
+    "project": "minswap-dex",
+    "symbol": "DJED-IUSD",
+    "tvlUsd": 36755,
+    "apy": 2.01,
+    "apyBase": 0.91,
+    "apyReward": 1.1,
+    "apyMean30d": 1.83901,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "multi",
+    "poolMeta": "Stableswap",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "d7a3a4ef-9989-454e-b9ad-30a4ac8a8302",
+    "project": "minswap-dex",
+    "symbol": "ADA-COCK",
+    "tvlUsd": 35876,
+    "apy": 49.13,
+    "apyBase": 8.4,
+    "apyReward": 40.73,
+    "apyMean30d": 61.00352,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "COCK"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "01a4ec51-d08a-5192-a255-f2c1b010d69f",
+    "project": "minswap-dex",
+    "symbol": "USDC-DJED",
+    "tvlUsd": 35347,
+    "apy": 1.05,
+    "apyBase": 0.17,
+    "apyReward": 0.88,
+    "apyMean30d": 1.38235,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "multi",
+    "poolMeta": "Stableswap",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "652db127-c17b-4ebb-a133-38becb741151",
+    "project": "minswap-dex",
+    "symbol": "USDCX-USDM",
+    "tvlUsd": 31616,
+    "apy": 15.29,
+    "apyBase": 13.57,
+    "apyReward": 1.72,
+    "apyMean30d": 11.54001,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "a922645f-37f3-4494-b889-fb7a2db4b1ce",
+    "project": "minswap-dex",
+    "symbol": "ADA-BODEGA",
+    "tvlUsd": 27014,
+    "apy": 21.62,
+    "apyBase": 5.13,
+    "apyReward": 16.49,
+    "apyMean30d": 34.4129,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "be47e85b-6c1f-4ece-ad70-8eb8f11ca873",
+    "project": "minswap-dex",
+    "symbol": "ADA-NTX",
+    "tvlUsd": 26888,
+    "apy": 7.08,
+    "apyBase": 0,
+    "apyReward": 7.08,
+    "apyMean30d": 6.99091,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "3696b838-d169-4d95-9b87-a84405b51725",
+    "project": "minswap-dex",
+    "symbol": "NIGHT-USDM",
+    "tvlUsd": 22279,
+    "apy": 26.34,
+    "apyBase": 22.16,
+    "apyReward": 4.18,
+    "apyMean30d": 27.86685,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "2dddcbd7-49e6-46af-af30-ba7dfa2e0e39",
+    "project": "liqwid",
+    "symbol": "IAG",
+    "tvlUsd": 20586,
+    "apy": 0.00057,
+    "apyBase": 0.00057,
+    "apyReward": 0,
+    "apyMean30d": 0.00098,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "5d16cc1a177b5d9ba9cfa9793b07e60f1fb70fea1f8aef064415d114494147",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "141d116a-b7b6-4898-8acf-6e5888fad0e0",
+    "project": "liqwid",
+    "symbol": "IUSD",
+    "tvlUsd": 17436,
+    "apy": 17.65017,
+    "apyBase": 17.65017,
+    "apyReward": 0,
+    "apyMean30d": 21.09145,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b6988069555344",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "e15556dc-87e1-41df-bd9a-edc2837f3be2",
+    "project": "minswap-dex",
+    "symbol": "ADA-SHEN",
+    "tvlUsd": 15821,
+    "apy": 18.34,
+    "apyBase": 13.96,
+    "apyReward": 4.38,
+    "apyMean30d": 64.79767,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "a79325bd-5166-4e75-ac26-8ca9f3ab82fc",
+    "project": "minswap-dex",
+    "symbol": "ADA-PALM",
+    "tvlUsd": 14443,
+    "apy": 10.28,
+    "apyBase": 1.59,
+    "apyReward": 8.69,
+    "apyMean30d": 8.89523,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "c1530b78-1136-4f17-9510-d0b13135954c",
+    "project": "liqwid",
+    "symbol": "ERG",
+    "tvlUsd": 10808,
+    "apy": 0,
+    "apyBase": 0,
+    "apyReward": 0,
+    "apyMean30d": 0.12061,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "04b95368393c821f180deee8229fbd941baaf9bd748ebcdbf7adbb147273455247",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "173630ab-0331-475e-b989-418b664e8587",
+    "project": "indigo",
+    "symbol": "ISOL",
+    "tvlUsd": 10623,
+    "apy": 0,
+    "apyBase": null,
+    "apyReward": 0,
+    "apyMean30d": 0,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "ADA",
+     "INDY"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "7afd2902-5244-4fb6-8169-3d52ac93e0a7",
+    "project": "minswap-dex",
+    "symbol": "ADA-BOS",
+    "tvlUsd": 10051,
+    "apy": 22.98,
+    "apyBase": 0.32,
+    "apyReward": 22.66,
+    "apyMean30d": 24.06574,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": "V2",
+    "rewardTokens": [
+     "MIN"
+    ],
+    "outlier": true
+   },
+   {
+    "chain": "Cardano",
+    "pool": "2db9a40e-5768-4b5e-a5f4-66a8d83eafa9",
+    "project": "liqwid",
+    "symbol": "USDCX-USDM-SUNDAE-LP-STABLESWAP",
+    "tvlUsd": 9207,
+    "apy": 0.67182,
+    "apyBase": 0.67182,
+    "apyReward": 0,
+    "apyMean30d": 3.54921,
+    "stablecoin": false,
+    "ilRisk": "yes",
+    "exposure": "multi",
+    "poolMeta": null,
+    "rewardTokens": [
+     "4de79a0c17180030bff4c36825cb6e99caa007bc632f789561a26d560014df10d7c7a7db47ab71ef07f0aa65e6b0bcf9409977c183e85fe6f0a5feb6",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "72e9e5b3-10d6-4a81-acf7-96351aa9c6a2",
+    "project": "liqwid",
+    "symbol": "SNEK",
+    "tvlUsd": 5309,
+    "apy": 1.52464,
+    "apyBase": 1.52464,
+    "apyReward": 0,
+    "apyMean30d": 0.57536,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "279c909f348e533da5808898f87f9a14bb2c3dfbbacccd631d927a3f534e454b",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "3be8b109-72dd-4f40-beba-73a5968fcb17",
+    "project": "liqwid",
+    "symbol": "MIN",
+    "tvlUsd": 4148,
+    "apy": 1.2243,
+    "apyBase": 1.2243,
+    "apyReward": 0,
+    "apyMean30d": 1.01036,
+    "stablecoin": false,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "29d222ce763455e3d7a09a665ce554f00ac89d2e99a1a83d267170c64d494e",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "fa66f3f5-24ba-4929-8549-9b811b68ef48",
+    "project": "liqwid",
+    "symbol": "USDA",
+    "tvlUsd": 1004,
+    "apy": 110.00985,
+    "apyBase": 110.00985,
+    "apyReward": 0,
+    "apyMean30d": 34.28164,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "fe7c786ab321f41c654ef6c1af7b3250a613c24e4213e0425a7ae45655534441",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "50304af3-571e-46dc-8fbc-f9f5872acedf",
+    "project": "liqwid",
+    "symbol": "USDCX",
+    "tvlUsd": 139,
+    "apy": 34.34341,
+    "apyBase": 34.34341,
+    "apyReward": 0,
+    "apyMean30d": 22.25827,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "1f3aec8bfe7ea4fe14c5f121e2a92e301afe414147860d557cac7e345553444378",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "d658d4e9-15b5-490c-8307-c3f2160b6da8",
+    "project": "liqwid",
+    "symbol": "USDT",
+    "tvlUsd": 77,
+    "apy": 35.50934,
+    "apyBase": 35.50934,
+    "apyReward": 0,
+    "apyMean30d": 31.41936,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff93555534454",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "91e98a60-fd73-4e6c-bde8-77eb67310e97",
+    "project": "liqwid",
+    "symbol": "USDC",
+    "tvlUsd": 21,
+    "apy": 128.94512,
+    "apyBase": 128.94512,
+    "apyReward": 0,
+    "apyMean30d": 92.17632,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff93555534443",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   },
+   {
+    "chain": "Cardano",
+    "pool": "4a0746b8-61f7-40b2-9378-80e902aec4f9",
+    "project": "liqwid",
+    "symbol": "DJED",
+    "tvlUsd": 11,
+    "apy": 95.88716,
+    "apyBase": 95.88716,
+    "apyReward": 0,
+    "apyMean30d": 30.27684,
+    "stablecoin": true,
+    "ilRisk": "no",
+    "exposure": "single",
+    "poolMeta": null,
+    "rewardTokens": [
+     "8db269c3ec630e06ae29f74bc39edd1f87c819f1056206e879a1cd61446a65644d6963726f555344",
+     "da8c30857834c6ae7203935b89278c532b3995245295456f993e1d244c51"
+    ],
+    "outlier": false
+   }
+  ]
+ }
+}

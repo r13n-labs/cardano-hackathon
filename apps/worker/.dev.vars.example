@@ -1,0 +1,11 @@
+# Copy to apps/worker/.dev.vars (git-ignored) for local development.
+
+# Model access for the assistant. Only free OpenRouter models are accepted; without a key, chat reports itself
+# unavailable and everything else keeps working.
+OPENROUTER_API_KEY=
+
+# Optional: a Koios API token for higher rate limits on balance reads. The public tier works without one.
+KOIOS_API_TOKEN=
+
+# Optional: point balance reads at a local Yaci devnet (set CARDANO_NETWORK=devnet as well).
+# DEVNET_INDEXER_URL=http://localhost:8080/api/v1

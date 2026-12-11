@@ -1,0 +1,28 @@
+{
+  "name": "harness",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @harness/web dev",
+    "build": "turbo run build --filter=./apps/* --filter=./packages/*",
+    "typecheck": "turbo run typecheck --filter=./apps/* --filter=./packages/*",
+    "test": "turbo run test --filter=./apps/* --filter=./packages/*",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "knip": "knip",
+    "audit": "pnpm audit --audit-level high",
+    "check": "biome ci . && turbo run typecheck test build --filter=./apps/* --filter=./packages/* && knip && pnpm audit --audit-level high",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "knip": "catalog:",
+    "lefthook": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:"
+  }
+}

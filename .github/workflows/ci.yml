@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LEFTHOOK: "0"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  app:
+    name: App (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome ci .
+      - run: pnpm --filter @harness/worker types:check
+      - run: pnpm turbo run typecheck test build --filter=./apps/* --filter=./packages/*
+      - run: pnpm knip
+      - run: pnpm audit --audit-level high
+      - run: pnpm --filter @harness/web exec wrangler deploy --dry-run
+
+  protocol:
+    name: Protocol (Aiken validators, off-chain)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install Aiken
+        run: |
+          npm install -g @aiken-lang/aikup
+          aikup install v1.1.24
+          echo "$HOME/.aiken/bin" >> "$GITHUB_PATH"
+      - name: Build and test validators
+        working-directory: on-chain
+        run: |
+          aiken build
+          cp -f plutus.json ../blueprint/plutus.json
+          aiken check
+      - run: pnpm install --frozen-lockfile
+      # The devnet integration test needs a local Yaci DevKit and runs with `just test` on a developer machine.
+      - run: pnpm --filter @harness/off-chain test
