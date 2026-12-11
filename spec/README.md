@@ -21,5 +21,8 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
+- [`protocol.md`](protocol.md): the protocol we are building (DEX and
+  Liqwid integrations, agent vault on the ContractsLibrary smart wallet,
+  arbitrage demo). Draft for team review.
 - [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
   generated project. Replace it with your own protocol's spec.
