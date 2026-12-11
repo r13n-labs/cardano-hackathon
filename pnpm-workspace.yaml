@@ -17,6 +17,8 @@ allowBuilds:
   workerd: true
   # Optional native speed-up pulled in by Mesh via @cardano-sdk; chacha falls back to pure JS.
   chacha-native: false
+  # Pulled in by a Pi provider SDK; its install script is not needed at runtime.
+  protobufjs: false
 
 # One exact version per dependency across the workspace: the newest release that is at least a day old.
 catalog:

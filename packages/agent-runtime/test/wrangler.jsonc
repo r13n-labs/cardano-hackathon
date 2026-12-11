@@ -1,0 +1,6 @@
+// Test-only Worker configuration, matching the application Worker's runtime flags.
+{
+  "name": "harness-agent-runtime-test",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"]
+}
