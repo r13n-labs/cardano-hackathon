@@ -5,6 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./address": "./src/address.ts",
     "./amount": "./src/amount.ts",
     "./asset": "./src/asset.ts",
     "./errors": "./src/errors.ts",
