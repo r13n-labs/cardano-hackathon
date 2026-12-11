@@ -69,7 +69,7 @@ export function ProtocolPage() {
                   href={protocol.url}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="inline-flex w-fit items-center gap-1.5 text-primary hover:underline"
+                  className="inline-flex w-fit items-center gap-1.5 text-link hover:underline"
                 >
                   {new URL(protocol.url).hostname}
                   <ExternalLinkIcon className="size-3.5" />

@@ -9,8 +9,8 @@ const THEME_VARIABLES = {
   '--border-radius': 'var(--radius)',
 } as CSSProperties;
 
-/** Toasts in the app theme. The app is dark-first, so the theme defaults to dark; callers may override it. */
-function Toaster({ theme = 'dark', ...props }: ToasterProps) {
+/** Toasts in the app theme, which is light paper; callers may override it. */
+function Toaster({ theme = 'light', ...props }: ToasterProps) {
   return (
     <Sonner
       theme={theme}

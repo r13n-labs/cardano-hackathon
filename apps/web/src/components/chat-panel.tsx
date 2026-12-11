@@ -1,7 +1,6 @@
-import { Badge } from '@ch/ui/components/badge';
 import { Button } from '@ch/ui/components/button';
 import { cn } from 'cn';
-import { ArrowUpIcon, CheckIcon, LoaderIcon, RotateCcwIcon, SquareIcon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, ArrowUpIcon, LoaderIcon, LockIcon, RotateCcwIcon, SquareIcon } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { type ChatMessage, TOOL_LABELS, useChat } from '../lib/chat.ts';
@@ -31,33 +30,35 @@ export function ChatPanel({ className }: { className?: string }) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (!draft.trim() || busy) return;
     const text = draft;
     setDraft('');
     void send(text);
   }
 
   return (
-    <div className={cn('flex min-h-0 flex-col', className)}>
-      <div className="flex-1 overflow-y-auto px-1">
+    <div className={cn('flex min-h-0 flex-col gap-3', className)}>
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {messages.length === 0 ? (
-          <div className="flex flex-col gap-3 py-6">
-            <p className="text-sm text-muted-foreground">
-              Ask about Cardano protocols, yields or a wallet's balances. Answers use live research data and say how
-              fresh it is. This assistant is read-only and cannot move funds.
+          <div className="flex flex-col gap-2 pb-2">
+            <p className="mb-3 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
+              Ask about Cardano protocols, yields or a wallet's balances. Answers use the app's research data and say
+              how fresh it is. The assistant is read-only and cannot move funds.
             </p>
             {suggestions.map((suggestion) => (
-              <Button
+              <button
                 key={suggestion}
-                variant="outline"
-                className="h-auto justify-start py-2 text-left whitespace-normal"
+                type="button"
                 onClick={() => void send(suggestion)}
+                className="group/suggestion flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-left text-sm transition-[transform,background-color,border-color] duration-150 ease-out hover:-translate-y-px hover:border-[#1b1a1733] hover:bg-[#fbfaf6] active:translate-y-0"
               >
-                {suggestion}
-              </Button>
+                <span className="min-w-0 break-words">{suggestion}</span>
+                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover/suggestion:text-link" />
+              </button>
             ))}
           </div>
         ) : (
-          <div className="flex flex-col gap-4 py-4">
+          <div className="flex flex-col gap-4 pb-2">
             {messages.map((message) => (
               <Message key={message.id} message={message} />
             ))}
@@ -65,33 +66,45 @@ export function ChatPanel({ className }: { className?: string }) {
           </div>
         )}
       </div>
-      <form onSubmit={submit} className="flex items-end gap-2 border-t pt-3">
-        <textarea
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) submit(event);
-          }}
-          rows={2}
-          maxLength={2_000}
-          placeholder="Ask about Cardano DeFi…"
-          aria-label="Message"
-          className="min-h-10 flex-1 resize-none rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-        />
-        {busy ? (
-          <Button type="button" size="icon" variant="secondary" aria-label="Stop" onClick={() => void stop()}>
-            <SquareIcon />
-          </Button>
-        ) : (
-          <Button type="submit" size="icon" aria-label="Send" disabled={!draft.trim()}>
-            <ArrowUpIcon />
-          </Button>
-        )}
-        {messages.length > 0 && !busy ? (
-          <Button type="button" size="icon" variant="ghost" aria-label="New conversation" onClick={reset}>
-            <RotateCcwIcon />
-          </Button>
-        ) : null}
+      <form
+        onSubmit={submit}
+        className="flex flex-col gap-2 rounded-2xl bg-card p-3 ring-1 ring-border transition-shadow focus-within:ring-[#1b1a1740]"
+      >
+        <div className="flex items-center gap-2">
+          <span className="tag h-6">
+            <LockIcon className="size-3" />
+            Read-only
+          </span>
+          {messages.length > 0 && !busy ? (
+            <Button type="button" size="xs" variant="ghost" className="ml-auto text-muted-foreground" onClick={reset}>
+              <RotateCcwIcon />
+              New conversation
+            </Button>
+          ) : null}
+        </div>
+        <div className="flex items-end gap-2">
+          <textarea
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) submit(event);
+            }}
+            rows={2}
+            maxLength={2_000}
+            placeholder="Ask about Cardano DeFi"
+            aria-label="Message"
+            className="min-h-11 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
+          />
+          {busy ? (
+            <Button type="button" size="icon-lg" variant="secondary" aria-label="Stop" onClick={() => void stop()}>
+              <SquareIcon />
+            </Button>
+          ) : (
+            <Button type="submit" size="icon-lg" aria-label="Send" disabled={!draft.trim()}>
+              <ArrowUpIcon />
+            </Button>
+          )}
+        </div>
       </form>
     </div>
   );
@@ -100,33 +113,49 @@ export function ChatPanel({ className }: { className?: string }) {
 function Message({ message }: { message: ChatMessage }) {
   if (message.role === 'user') {
     return (
-      <div className="ml-8 self-end rounded-xl bg-primary/15 px-3 py-2 text-sm whitespace-pre-wrap">{message.text}</div>
+      <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-primary-foreground">
+        {message.text}
+      </div>
     );
   }
   return (
-    <div className="mr-4 flex flex-col gap-2">
+    <div className="mr-auto flex w-full max-w-[min(100%,72ch)] flex-col gap-3 rounded-2xl rounded-bl-md bg-card px-5 py-4 ring-1 ring-border">
       {message.tools.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-1.5">
           {message.tools.map((tool) => (
-            <Badge key={tool.id} variant="outline" className="gap-1 font-normal text-muted-foreground">
-              {tool.status === 'running' ? (
-                <LoaderIcon className="size-3 animate-spin" />
-              ) : tool.status === 'done' ? (
-                <CheckIcon className="size-3 text-positive" />
-              ) : (
-                <XIcon className="size-3 text-destructive" />
-              )}
+            <li
+              key={tool.id}
+              className="inline-flex h-6 items-center gap-2 rounded-md border bg-background/60 px-2 text-xs text-muted-foreground"
+            >
+              <span
+                className={cn(
+                  'size-1.5 shrink-0',
+                  tool.status === 'running' ? 'bg-warning-dot' : tool.status === 'done' ? 'bg-positive' : 'bg-negative',
+                )}
+              />
               {TOOL_LABELS[tool.name] ?? tool.name}
-            </Badge>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : null}
       {message.text ? <div className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</div> : null}
-      {message.status === 'streaming' && !message.text ? (
-        <LoaderIcon className="size-4 animate-spin text-muted-foreground" aria-label="Thinking" />
-      ) : null}
-      {message.status === 'stopped' ? <p className="text-xs text-muted-foreground">Stopped.</p> : null}
+      {message.status === 'streaming' && !message.text ? <Thinking /> : null}
+      {message.status === 'stopped' ? <p className="text-xs text-muted-foreground">Stopped</p> : null}
       {message.status === 'error' ? <p className="text-sm text-destructive">{message.error}</p> : null}
     </div>
+  );
+}
+
+function Thinking() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setSeconds((value) => value + 1), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+      <LoaderIcon className="size-3.5 animate-spin" />
+      Thinking {seconds} sec
+    </p>
   );
 }

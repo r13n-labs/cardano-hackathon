@@ -37,7 +37,7 @@ catalog:
   "@contracts-library/meshjs": 0.2.0
   "@earendil-works/pi-agent-core": 1.9.0
   "@earendil-works/pi-ai": 1.9.0
-  "@fontsource-variable/chivo": 5.3.1
+  "@fontsource/jersey-10": 5.3.1
   "@fontsource-variable/chivo-mono": 5.3.1
   "@meshsdk/core": 2.0.1
   "@tailwindcss/vite": 4.3.5

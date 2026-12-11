@@ -1,20 +1,11 @@
-import { Card, CardContent } from '@ch/ui/components/card';
-
 import { PageHeader } from '../components/app-shell.tsx';
 import { ChatPanel } from '../components/chat-panel.tsx';
 
 export function ChatPage() {
   return (
-    <>
-      <PageHeader
-        title="Assistant"
-        description="Ask about Cardano protocols, yields and balances. Answers cite how fresh their data is."
-      />
-      <Card className="h-[calc(100svh-12rem)]">
-        <CardContent className="flex h-full min-h-0 flex-col">
-          <ChatPanel className="flex-1" />
-        </CardContent>
-      </Card>
-    </>
+    <div className="mx-auto w-full max-w-[880px]">
+      <PageHeader title="Assistant" />
+      <ChatPanel className="enter-2 min-h-[60svh] md:h-[calc(100svh-14rem)] md:min-h-0" />
+    </div>
   );
 }

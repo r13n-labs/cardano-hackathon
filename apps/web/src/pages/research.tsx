@@ -1,16 +1,15 @@
 import type { ProtocolRow } from '@ch/data/defillama';
-import { Card, CardContent } from '@ch/ui/components/card';
 import { Input } from '@ch/ui/components/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
-import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
-import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
+import { CategoryChip, Change, ProtocolName, ShareBar } from '../components/data-cells.tsx';
 import { FreshnessBadge } from '../components/freshness-badge.tsx';
 import { ErrorNotice, LoadingRows, selectClass } from '../components/states.tsx';
-import { changeTone, formatPct, formatUsd } from '../lib/format.ts';
+import { formatUsd } from '../lib/format.ts';
 import { useProtocols } from '../lib/queries.ts';
 
 type SortKey = 'name' | 'cardanoTvlUsd' | 'change1dPct' | 'change7dPct';
@@ -35,6 +34,18 @@ export function ResearchPage() {
     );
     return filtered.sort((a, b) => compare(a, b, sort.key) * (sort.descending ? -1 : 1));
   }, [protocols.data, query, category, sort]);
+  const totalUsd = useMemo(
+    () => (protocols.data?.rows ?? []).reduce((sum, row) => sum + (row.cardanoTvlUsd ?? 0), 0),
+    [protocols.data],
+  );
+  const leaderSlug = useMemo(
+    () =>
+      (protocols.data?.rows ?? []).reduce<ProtocolRow | null>(
+        (best, row) => ((row.cardanoTvlUsd ?? 0) > (best?.cardanoTvlUsd ?? 0) ? row : best),
+        null,
+      )?.slug,
+    [protocols.data],
+  );
 
   return (
     <>
@@ -45,14 +56,17 @@ export function ResearchPage() {
           protocols.data ? <FreshnessBadge freshness={protocols.data.freshness} source={protocols.data.source} /> : null
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search protocols"
-          aria-label="Search protocols"
-          className="w-56"
-        />
+      <div className="enter-2 mb-4 flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-64">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search protocols"
+            aria-label="Search protocols"
+            className="pl-9"
+          />
+        </div>
         <select
           value={category}
           onChange={(event) => setCategory(event.target.value)}
@@ -68,71 +82,91 @@ export function ResearchPage() {
         </select>
       </div>
       {protocols.isError ? <ErrorNotice error={protocols.error} onRetry={() => void protocols.refetch()} /> : null}
-      <Card>
-        <CardContent>
-          {protocols.isPending ? (
+      <section className="enter-3 overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+        <header className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2 text-xs text-muted-foreground">
+          <span>
+            {rows.length} of {protocols.data?.rows.length ?? 0} protocols
+          </span>
+          <span>Sorted by {COLUMNS.find((column) => column.key === sort.key)?.label.toLowerCase()}</span>
+        </header>
+        {protocols.isPending ? (
+          <div className="px-5 pb-5">
             <LoadingRows rows={10} />
-          ) : (
-            <Table>
-              <TableHeader>
+          </div>
+        ) : (
+          <Table className="[&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5">
+            <TableHeader>
+              <TableRow>
+                {COLUMNS.map((column) => (
+                  <TableHead
+                    key={column.key}
+                    className={cn(column.numeric && 'text-right')}
+                    aria-sort={sort.key === column.key ? (sort.descending ? 'descending' : 'ascending') : undefined}
+                  >
+                    <button
+                      type="button"
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1 rounded-md transition-colors hover:text-foreground',
+                        sort.key === column.key && 'text-foreground',
+                      )}
+                      onClick={() =>
+                        setSort((current) => ({
+                          key: column.key,
+                          descending: current.key === column.key ? !current.descending : column.numeric,
+                        }))
+                      }
+                    >
+                      {column.label}
+                      {sort.key === column.key ? (
+                        sort.descending ? (
+                          <ArrowDownIcon className="size-3" />
+                        ) : (
+                          <ArrowUpIcon className="size-3" />
+                        )
+                      ) : null}
+                    </button>
+                  </TableHead>
+                ))}
+                <TableHead className="hidden w-36 lg:table-cell">Share</TableHead>
+                <TableHead className="hidden md:table-cell">Category</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
                 <TableRow>
-                  {COLUMNS.map((column) => (
-                    <TableHead key={column.key} className={cn(column.numeric && 'text-right')}>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 hover:text-foreground"
-                        onClick={() =>
-                          setSort((current) => ({
-                            key: column.key,
-                            descending: current.key === column.key ? !current.descending : column.numeric,
-                          }))
-                        }
-                      >
-                        {column.label}
-                        {sort.key === column.key ? (
-                          sort.descending ? (
-                            <ArrowDownIcon className="size-3" />
-                          ) : (
-                            <ArrowUpIcon className="size-3" />
-                          )
-                        ) : null}
-                      </button>
-                    </TableHead>
-                  ))}
-                  <TableHead>Category</TableHead>
+                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                    No protocols match these filters.
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                      No protocols match these filters.
+              ) : (
+                rows.map((row) => (
+                  <TableRow key={row.slug}>
+                    <TableCell>
+                      <ProtocolName slug={row.slug} name={row.name} logoUrl={row.logoUrl} />
+                    </TableCell>
+                    <TableCell className="text-right">{formatUsd(row.cardanoTvlUsd)}</TableCell>
+                    <TableCell className="text-right">
+                      <Change value={row.change1dPct} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Change value={row.change7dPct} />
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      <ShareBar
+                        share={totalUsd ? ((row.cardanoTvlUsd ?? 0) / totalUsd) * 100 : 0}
+                        lead={row.slug === leaderSlug}
+                      />
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <CategoryChip category={row.category} />
                     </TableCell>
                   </TableRow>
-                ) : (
-                  rows.map((row) => (
-                    <TableRow key={row.slug}>
-                      <TableCell>
-                        <Link to="/research/$slug" params={{ slug: row.slug }} className="font-medium hover:underline">
-                          {row.name}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-right">{formatUsd(row.cardanoTvlUsd)}</TableCell>
-                      <TableCell className={cn('text-right', changeTone(row.change1dPct))}>
-                        {formatPct(row.change1dPct)}
-                      </TableCell>
-                      <TableCell className={cn('text-right', changeTone(row.change7dPct))}>
-                        {formatPct(row.change7dPct)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{row.category ?? '—'}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        )}
+      </section>
     </>
   );
 }

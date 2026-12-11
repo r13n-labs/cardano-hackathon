@@ -19,7 +19,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
   return (
     <div
       role="alert"
-      className="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm"
+      className="flex items-center gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm"
     >
       <AlertTriangleIcon className="size-4 shrink-0 text-destructive" />
       <span className="flex-1">{message}</span>
@@ -33,5 +33,5 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
 }
 
 export const selectClass =
-  'h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring ' +
-  'focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30';
+  'h-9 rounded-[10px] border border-input bg-card px-3 text-sm outline-none transition-colors duration-150 ' +
+  'hover:border-[#1b1a1740] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25';

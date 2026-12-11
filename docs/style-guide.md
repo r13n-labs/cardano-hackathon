@@ -1,57 +1,66 @@
 # Style guide
 
-The look is a night instrument: Cardano's blue taken from deep ink up to electric cobalt, drawn with hairlines and plates. The chrome stays quiet so the one bright element on each screen reads at once.
+The look is a drafting table. Paper panels lie on a charcoal frame, everything is set in ink-black mono type, and one orange signal colour marks what matters. The frame and sidebar are the dark instrument; the work happens on paper. Each screen keeps its colour and motion for one moment (the vault drawing on the overview), and the chrome around it stays quiet.
 
 ## Principles
 
-1. **One bright element per screen.** The overview's plate stack and the TVL chart carry the colour and light. Navigation, buttons, tables and labels stay in the ink ramp.
-2. **One accent.** Cobalt marks the primary action, the selection and the data that matters. Nothing else is blue.
-3. **Hairlines, not shadows.** On dark surfaces, depth is a surface step and a 9% white border. Shadows are for floating layers only.
-4. **Say what is true.** Every figure shows its source and age; every illustration shows an idea of the product (the plate stack is the vault's rules).
+1. **Paper for work, frame for navigation.** Content always sits on paper (`background`, `card`). Only the sidebar and the frame are dark.
+2. **One signal.** Orange (`primary`) fills the primary action, the active nav item, the leading bar in a ranking and the agent in the drawing. Nothing else is orange.
+3. **Ink, not colour, carries data.** Lines, bars and tables are ink and khaki. Green and red mean only up and down; amber means stale data.
+4. **Show the real thing.** Protocols show their own logos; every figure says where it came from and how old it is; the drawing shows the vault's actual rules.
 
 ## Colour
 
-Tokens live in `packages/ui/src/styles/globals.css` as OKLCH variables and are exposed to Tailwind (`bg-card`, `text-muted-foreground`, `border-border`).
+Tokens are CSS variables in `packages/ui/src/styles/globals.css`, exposed to Tailwind (`bg-card`, `text-muted-foreground`, `text-link`, `bg-frame`).
 
-| Role | Dark | Use |
+| Token | Value | Use |
 | --- | --- | --- |
-| `background` | ink 14% | page |
-| `sidebar` | ink 11.5% | the darkest surface |
-| `card` | ink 17.5% | panels |
-| `secondary` / `muted` | ink 21–23% | raised rows, inputs |
-| `border` | white 9% | every hairline |
-| `foreground` | 95% | primary text |
-| `muted-foreground` | 70% | secondary text and meta |
-| `primary` | cobalt | the primary action, selection, key figure |
-| `positive` / `negative` / `warning` | green / red / amber | meaning only: change, error, stale data |
+| `frame` | `#131312` | page frame behind the panels |
+| `sidebar` | `#1e1e1c` | navigation panel |
+| `background` | `#ebe7dd` | the paper panel |
+| `card` | `#f5f2ea` | raised paper: cards, inputs, buttons |
+| `secondary` | `#e2ddd0` | pressed paper: hover rows, bar tracks |
+| `khaki` | `#c9bea3` | mid tone in charts and the drawing |
+| `foreground` | `#1b1a17` | ink: text, lines, bars |
+| `muted-foreground` | `#66625a` | secondary text and labels |
+| `border` | ink at 10% | every hairline |
+| `primary` | `#ff6a13` | signal fill; text on it is ink |
+| `link` | `#b23f06` | orange as text on paper (passes 4.5:1) |
+| `positive`, `negative` | `#136c34`, `#b42318` | change up, change down |
+| `warning`, `warning-dot` | `#8a5a00`, `#f0a020` | stale data |
 
-The Cardano brand blue `#0033ad` is the dark end of the accent range. Light theme tokens exist for print and screenshots; the app ships dark.
-
-Rules: no gradients on chrome; the one allowed gradient is `.lit-ground` (black to cobalt, one hue) behind the hero plate. No glow, gradient text, or coloured shadows.
+Every text colour reaches 4.5:1 on the paper it sits on. Signal orange is never used for text on paper; use `link`. No gradients, glows or coloured shadows.
 
 ## Type
 
 | Face | Use |
 | --- | --- |
-| **Chivo** (variable) | all text; it is the face Cardano's own site uses |
-| **Chivo Mono** (variable) | figures in tags, labels, eyebrows, code, addresses |
+| **Chivo Mono** (variable) | all interface text, tables and figures. It is the mono cut of Chivo, the face cardano.org is set in |
+| **Jersey 10** | the wordmark only |
 
-Scale: hero 48–60 / 1.02, weight 500, tracking −0.03em; page title 28–36, tracking −0.02em; body 14–15; meta and tags 12 mono. Small text is never tracked tighter than 0. Two weights (400, 500); numbers use tabular figures.
-
-## Signature details
-
-- **Status tag** (`.tag`): mono label with a square dot, as in `NETWORK ■ PREPROD`. Dot colour follows `data-tone` (`warn`, `off`).
-- **Plate frame** (`.frame`): a hairline box with cobalt corner ticks, for the hero and key panels only.
-- **Plate stack** (`PlateStack`): the vault as stacked rule plates, drawn in SVG.
+Scale: hero 32–40 / 1.08, weight 500, tracking −0.035em; page title 28–32; card titles 15; body 14; labels and meta 12–13; drawing callouts 11 uppercase. Figures use tabular and slashed-zero glyphs. Small text is never tracked tighter than 0.
 
 ## Layout and spacing
 
-4px grid. Sidebar 224, page padding 24, content capped at 1152. Cards 16–24 padding, radius 8–12 (`--radius` 0.5rem; nested radius = outer − padding). Rows 36 tall. Sections 24–32 apart.
+4px grid. The frame has 8px padding and 8px gaps between the sidebar (240) and the paper panel. The panel header is 64px with a hairline under it, and content is capped at 1200 with 32px side padding. Cards have a 16px radius and 20px padding; controls and buttons 10px; tags and chips 6px. Navigation rows are 44px tall.
+
+## Signature details
+
+- **Status tag** (`.tag`): a small paper chip with a square dot, as on an instrument panel (`Preprod`, `Stale · 6 h ago`). `data-tone` sets the dot: `warn` or `signal`.
+- **Drafting paper** (`.paper-grid`): a faint 24px grid, used only behind the drawing.
+- **Readout strip**: the overview's key figures share one panel split by hairlines, not separate cards.
+- **Share bars**: 4px ink bars on a paper track; the leading row is orange.
+
+## The vault drawing (WebGL)
+
+`apps/web/src/components/vault-scene.tsx` renders the overview's one moment: a coin (the vault's funds) inside three rule rings, with the agent orbiting between them. It is raymarched in a WebGL2 fragment shader and shaded with an 8×8 ordered dither in three inks (ink, khaki, paper), at 2 CSS pixels per rendered pixel, so it reads as print. Mono callouts follow the rings through leader lines. When the agent reaches the outer ring (the daily limit), that ring and its callout turn orange.
+
+It pauses when off screen or in a hidden tab, and has a pause button. It starts paused under `prefers-reduced-motion`, and falls back to a still SVG without WebGL2. Keep it to one WebGL context per page.
 
 ## Motion
 
-One easing, `cubic-bezier(0.22, 1, 0.36, 1)`; 120–180 ms for hover and press, 300–500 ms for entrances. Only colour, background, border, opacity and transform animate. Nothing loops except live indicators.
+One easing, `cubic-bezier(0.22, 1, 0.36, 1)` (`--ease`). Buttons lift 1px on hover and press to 0.98 (150ms). Rows change colour on hover. Each page enters once with a 10px rise, in up to three steps (`.enter`, `.enter-2`, `.enter-3`). Only transform, opacity and colours animate. Spinners appear only while a request is running.
 
-## Components
+## Components and copy
 
-Built on shadcn with Base UI (`packages/ui`). Add components with `pnpm exec shadcn add <name>` from that package, then run Biome. Copy and labels: sentence case, no exclamation marks, no emoji, changes say what they compare to ("−4.7% vs yesterday").
+The components are shadcn on Base UI in `packages/ui`. Add one with `pnpm exec shadcn add <name>` in that package, then restyle it with the tokens above. Copy is in sentence case with no exclamation marks or emoji. Changes say what they compare to ("−4.67% vs yesterday"), and short labels end without a full stop.

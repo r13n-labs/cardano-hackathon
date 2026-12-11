@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cardano Hackathon">
-  <rect width="64" height="64" rx="14" fill="#0f1720"/>
-  <path d="M32 10 49 17v13c0 11-7.2 19.2-17 23-9.8-3.8-17-12-17-23V17z" fill="none" stroke="#5fd4c8" stroke-width="3.5" stroke-linejoin="round"/>
-  <circle cx="32" cy="30" r="5" fill="#5fd4c8"/>
-  <path d="M32 35v9M26 30h-6M44 30h-6" stroke="#5fd4c8" stroke-width="3" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><title>Cardano Hackathon</title><rect width="32" height="32" rx="8" fill="#131312"/><rect x="6" y="6" width="20" height="20" rx="5" fill="none" stroke="#ff6a13" stroke-width="2.2"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.5" fill="#ff6a13"/><rect x="20.5" y="9.5" width="2.2" height="2.2" fill="#ff6a13"/></svg>

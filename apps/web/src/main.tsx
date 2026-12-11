@@ -1,5 +1,5 @@
-import '@fontsource-variable/chivo';
 import '@fontsource-variable/chivo-mono';
+import '@fontsource/jersey-10';
 import './styles.css';
 
 import { Toaster } from '@ch/ui/components/sonner';
