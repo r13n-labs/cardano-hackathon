@@ -2,7 +2,7 @@
   "name": "@ch/off-chain",
   "version": "0.0.0",
   "private": true,
-  "description": "Off-chain GiftCard + contracts-library Settings bindings for cardano-hackathon — importable as a library",
+  "description": "Off-chain GiftCard + contracts-library Settings bindings for cardano-hackathon \u2014 importable as a library",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -36,6 +36,7 @@
     "dotenv": "catalog:"
   },
   "devDependencies": {
+    "@ch/adapters": "workspace:*",
     "@types/node": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

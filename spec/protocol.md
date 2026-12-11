@@ -4,13 +4,13 @@ Status: draft for team review, 2026-12-11. Nothing here is built yet.
 
 ## 1. Scope
 
-1. Integrate SundaeSwap V3 and/or Minswap V2, with a candlestick chart UI for swapping.
+1. Integrate Minswap V2 and SundaeSwap V4, with a candlestick chart UI for swapping.
 2. Lending through Liqwid.
 3. Tabs: Trade, Earn, Vault, Automations.
 4. Chat bot in the UI.
 5. A smart-wallet vault: Cardano contracts that limit what the bot can do.
 6. Demo: an arbitrage monitor between Sundae and Minswap, executed through the
-   vault (our own two demo pools if the DEXes don't work on preprod).
+   vault.
 
 Postponed: DefiLlama-style research tab.
 
@@ -18,12 +18,21 @@ Postponed: DefiLlama-style research tab.
 
 | What | Network | Why |
 | --- | --- | --- |
-| Our contracts (vault, rules, demo pools) | preprod | Hackathon rules |
+| Our contracts (vault, rules) | preprod | Hackathon rules |
 | Swaps and orders the app executes | preprod | Free test funds, judges can try it |
 | Prices, candlesticks, pool and lending data, yields, arb monitor feed | mainnet, read-only | Real numbers. Keyless public APIs, no wallet |
 | Liqwid | mainnet data for now | Liqwid has no preprod deployment (only Preview). How we demo lending execution is decided later |
 
 Every number in the UI says which network it comes from.
+
+DEXes on preprod (checked 2026-12-11 against chain activity via Koios):
+
+| DEX | Preprod | Use |
+| --- | --- | --- |
+| Minswap V2 | Live, batches every few hours | Execution |
+| SundaeSwap V4 | Live, batches within the hour | Execution |
+| Dano Finance (CLMM) | Pools exist, direct swaps, no batcher | Stretch |
+| SundaeSwap V3, Splash, WingRiders, Saturn, MuesliSwap | No working batcher or no deployment | Not used |
 
 ## 3. Actors
 
@@ -32,50 +41,68 @@ Every number in the UI says which network it comes from.
 | Owner | The user. Trades manually from their wallet, creates and controls their vault. |
 | Agent | The bot's key. A vault member that can spend, but only when every rule script approves. |
 | DEX batchers | Minswap and Sundae operators that execute orders sent to their order addresses. |
-| Team | Runs the agent service and the demo pools. Has no power over any vault. |
+| Team | Runs the agent service and seeds the ADA/tUSD demo pools on Minswap and Sundae. Has no power over any vault. |
 
 ## 4. On-chain components
 
 ### 4.1 Agent vault (ContractsLibrary smart wallet)
 
-One vault per owner, built from the library's `smart_wallet`:
+One vault per owner, built from the library's `smart_wallet`
+(code: `off-chain/src/vault.ts`):
 
 - **Admin = the owner's key.** Only the owner creates the vault, changes its
   rules (`UpdatePermissions`) or closes it (`Close`, which returns everything).
 - **Members = {owner, agent}, threshold 1**, read from a ContractsLibrary
   Settings UTxO, as the smart wallet requires. Either key can sign a spend.
-- **Every spend runs all rule scripts** (withdraw-0 scripts in the vault's
+- **Every spend runs both rule scripts** (withdraw-0 scripts in the vault's
   `spenders` map). The agent cannot skip one or change them.
 
-Rule scripts, all from the library unless marked:
-
-| Rule | Library script | Demo setting |
+| Rule | Script | Demo setting |
 | --- | --- | --- |
-| Where funds may go | `payment_staking_allow_list` | Minswap V2 order script, Sundae V3 order script, our demo pools, the owner's address |
-| DEX orders pay back to the vault | `recipient_datum_check` | Payouts to a DEX order address must carry a datum whose receiver field equals the vault address (`constr` check with `equals` on that field, `anything` on the rest) |
-| Daily limit | `lovelace_spending_period_limit` | e.g. 500 ADA per 24 h |
-| Fee cap | `fee_cap` | e.g. 1 ADA per transaction |
-| Which tokens | `asset_allow_list` | ADA, tUSD, and the demo pair's tokens |
+| Where funds go, DEX orders | our `vault_guard` (4.2) | Allowed: Minswap V2 and Sundae V4 order scripts, the owner |
+| Daily limit | library `lovelace_spending_period_limit` | e.g. 500 ADA per 24 h |
 
-To verify on day 1:
-- The exact Minswap and Sundae order datum layouts, so the receiver-field check
-  is right. If the library check can't express it, we write our own rule
-  script (`dex_order_check`) for that one check.
-- The library is a pre-release (v0.x, unaudited), and its versions must be
-  pinned together: the scaffold's Aiken lib is at v0.1.0 and the npm package at
-  0.2.0.
+Left out on purpose: the library's `payment_staking_allow_list` checks every
+output including the signer's change, so allowing the agent's change address
+would let it pay itself. `vault_guard` replaces it. `fee_cap` and
+`asset_allow_list` add nothing `vault_guard` does not already enforce, and the
+vault plus four rule scripts exceed the 16 KB transaction limit.
 
-### 4.2 Demo pools (only if needed)
+The library is a pre-release (v0.x, unaudited). Its Aiken lib and npm package
+are pinned together at v0.2.0.
 
-Fallback if Minswap or Sundae orders don't fill on preprod (batchers not
-running). Two minimal constant-product pools of our own, "Venue A" and
-"Venue B", same pair, no batcher: a swap is one transaction against the pool.
+### 4.2 `vault_guard` (our rule script)
 
-- Pool datum: the two assets plus the fee. Reserves are the pool UTxO's value.
-- Pool NFT (one-shot mint) marks the real pool.
-- Swap: the constant product with fee does not decrease, the continuing output
-  goes back to the same address with the NFT, and the datum is unchanged.
-- Liquidity: only the team key adds or removes it (no LP tokens, demo only).
+`on-chain/validators/vault_guard.ak`, a withdraw-0 script built on the
+library's `withdrawal` helpers. On every vault spend:
+
+- **Value** (`lib/vault_guard_logic.ak`): outputs to an allowed credential or
+  back to the vault are free; all other outputs together may only carry what
+  came from outside the vault (the agent's inputs, minted tokens) minus the
+  fee. So the agent gets back at most what it put in and pays every fee
+  itself. No deposits, proposals or donations (hidden outflows).
+- **Minswap V2 orders** (`lib/minswap_order_check.ak`): the inline datum is a
+  Minswap order; result and refund go to the inbox with no extra datum; the
+  canceller is the owner's key signature; the batcher fee is capped.
+- **SundaeSwap V4 orders** (`lib/sundae_order_check.ak`): the inline datum is
+  a Sundae order; the destination is a fixed address at the inbox (never
+  `Self`); the owner is the owner's key signature alone; the service budget
+  is capped.
+
+Not yet checked: minimum received against the pool price (slippage). The
+agent can still trade at a bad price, but the result always comes back to
+the vault.
+
+Parameters: vault credential and NFT name, allowed credentials, owner key,
+inbox credential, Minswap and Sundae order script hashes, max batcher fee.
+
+### 4.2b `vault_inbox` (our spend script)
+
+`on-chain/validators/vault_inbox.ak`. The vault can only use value in its one
+NFT-bearing UTxO; anything else sent to its address is stuck. So DEX results
+and refunds go to this inbox, and anyone may sweep it, but only into the
+vault: the vault's NFT-bearing output must grow by at least everything taken
+from the inbox (`lib/vault_inbox_logic.ak`).
 
 ### 4.3 tUSD (demo token)
 
@@ -85,21 +112,22 @@ second asset.
 ## 5. Invariants (each gets an attack test)
 
 1. The agent can only send funds to allowed destinations.
-2. A DEX order placed from the vault always pays its output back to the vault.
-3. The agent cannot spend more than the daily limit, or pay more than the fee cap.
-4. The agent cannot move tokens outside the allow list.
+2. A DEX order placed from the vault always pays its output and refund to
+   the vault's inbox, and only the owner can cancel it.
+3. The agent cannot spend more than the daily limit, and never pays a fee
+   with vault funds.
+4. Inbox funds can only move into the vault.
 5. The agent cannot change rules, add members, or close the vault.
 6. The owner can always close the vault and get everything back.
 7. With a stolen agent key, the worst case is bounded by the rules: trades
    within the limit, outputs back to the vault.
-8. Demo pools: the constant product never decreases, and only the real pool
-   (with the NFT) counts.
+8. Funds never land at the vault's address outside its NFT UTxO (they would
+   be stuck).
 
 ## 6. Off-chain
 
 - **Adapters** with one interface (quote, build swap, build limit order,
-  cancel) for Minswap V2 (official SDK), Sundae V3 (official SDK) and the
-  demo pools. Each adapter builds either a wallet transaction (owner signs)
+  cancel) for Minswap V2 and Sundae V4 (official SDKs). Each adapter builds either a wallet transaction (owner signs)
   or a vault transaction (agent signs).
 - **Data:** mainnet prices and candlesticks from Minswap and Sundae, Liqwid
   markets (supply and borrow APY, utilization), and pool and lending yields.
@@ -140,19 +168,18 @@ second asset.
 
 ## 9. Build order
 
-1. Day-1 checks: do Minswap and Sundae orders fill on preprod; order datum layouts.
-2. Vault + rules + attack tests, deployed to preprod.
-3. Minswap adapter (wallet and vault).
-4. Monitor + automation from the vault (demo pools if needed).
+1. Vault + `vault_guard` + `vault_inbox` + attack tests (done), then deploy to preprod.
+2. Minswap adapter (wallet and vault).
+3. Sundae adapter.
+4. Monitor + automation from the vault.
 5. Frontend tabs, then chat bot.
 6. Mainnet data: candlesticks, Liqwid, yields.
-7. Sundae adapter, limit orders.
+7. Limit orders, Dano Finance (stretch).
 
-Cut first if late: limit orders, then the Sundae adapter.
+Cut first if late: Dano, then limit orders.
 
 ## 10. Open questions
 
 1. Product name.
 2. How to demo lending execution (Liqwid Preview, mainnet, or data only).
-3. Whether Minswap and Sundae work on preprod (day-1 check), which decides
-   whether the demo pools are needed.
+3. Which lending protocol, if any, runs on preprod.
