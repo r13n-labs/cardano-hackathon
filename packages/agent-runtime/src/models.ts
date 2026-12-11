@@ -10,10 +10,10 @@ import {
 } from '@earendil-works/pi-ai';
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 /** One scripted model reply for tests: plain text, or a single tool call. */
-export type ScriptStep = { text: string } | { toolCall: { name: string; args: { [key: string]: Json } } };
+export type ScriptStep = { text: string } | { toolCall: { name: string; args: { [key: string]: JsonValue } } };
 
 export type ModelChoice =
   | { provider: 'openrouter'; modelId: string; apiKey: string }

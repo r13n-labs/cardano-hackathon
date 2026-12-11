@@ -1,0 +1,13 @@
+// Test-only Worker configuration: a local D1 database for the jobs tests.
+{
+  "name": "harness-jobs-test",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "harness-jobs-test",
+      "database_id": "00000000-0000-4000-8000-000000000000"
+    }
+  ]
+}
