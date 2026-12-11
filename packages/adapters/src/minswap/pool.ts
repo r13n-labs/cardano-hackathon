@@ -10,6 +10,9 @@ export const MINSWAP_V2_PREPROD = {
   lpPolicyId: 'd6aae2059baee188f74917493cf7637e679cd219bdfbbf4dcbeb1d0b',
 } as const;
 
+/** "MSP": the pool authentication token that marks the real pool UTxO. */
+const POOL_MARKER_NAME = '4d5350';
+
 export interface AssetClass {
   policyId: string;
   assetNameHex: string;
@@ -27,26 +30,34 @@ export interface MinswapPool {
   /** Trading fee charged on the input side, in basis points of 10,000 (the datum stores it directly). */
   feeABps: bigint;
   feeBBps: bigint;
+  /** The LP asset an order names to address this pool: the Minswap-policy token that is not the pool marker. */
+  lpAsset: AssetClass;
 }
 
 const KoiosUtxo = z.object({
   tx_hash: z.string(),
   tx_index: z.number().int(),
   inline_datum: z.object({ value: PlutusJsonSchema }).nullable(),
+  asset_list: z.array(z.object({ policy_id: z.string(), asset_name: z.string() })),
 });
 
 /** Reads a pool UTxO as Koios returns it. Throws a DatumError when the datum is not a Minswap V2 pool. */
 export function parsePoolUtxo(input: unknown): MinswapPool {
   const utxo = KoiosUtxo.parse(input);
   if (!utxo.inline_datum) throw new DatumError('Pool UTxO has no inline datum.');
-  return parsePoolDatum(utxo.inline_datum.value, `${utxo.tx_hash}#${utxo.tx_index}`);
+  const pool = parsePoolDatum(utxo.inline_datum.value, `${utxo.tx_hash}#${utxo.tx_index}`);
+  const lp = utxo.asset_list.find(
+    (asset) => asset.policy_id === MINSWAP_V2_PREPROD.lpPolicyId && asset.asset_name !== POOL_MARKER_NAME,
+  );
+  if (!lp) throw new DatumError('Pool UTxO carries no LP asset.');
+  return { ...pool, lpAsset: { policyId: lp.policy_id, assetNameHex: lp.asset_name } };
 }
 
 /**
  * Pool datum, 10 fields: batching stake credential, asset A, asset B, total liquidity, reserve A, reserve B,
  * base fee A, base fee B, optional fee sharing, dynamic-fee flag.
  */
-export function parsePoolDatum(datum: PlutusJson, utxo: string): MinswapPool {
+export function parsePoolDatum(datum: PlutusJson, utxo: string): Omit<MinswapPool, 'lpAsset'> {
   const fields = asConstr(datum, 0, 10, 'Minswap pool datum');
   return {
     venue: 'minswap-v2',

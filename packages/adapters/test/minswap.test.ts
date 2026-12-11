@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { gapBps, minimumReceived, quoteExactIn, spotPrice } from '../src/amm.ts';
+import {
+  encodeSwapExactIn,
+  orderAddress,
+  orderValue,
+  receiverFromAddress,
+  type SwapExactInParams,
+} from '../src/minswap/build.ts';
 import { decodeOrderDatum, STEP_NAMES } from '../src/minswap/order.ts';
-import { isAda, parsePoolUtxo } from '../src/minswap/pool.ts';
-import { PlutusJsonSchema } from '../src/plutus-json.ts';
+import { isAda, MINSWAP_V2_PREPROD, parsePoolUtxo } from '../src/minswap/pool.ts';
+import { type PlutusJson, PlutusJsonSchema } from '../src/plutus-json.ts';
 import orders from './fixtures/minswap-orders.json' with { type: 'json' };
 import pools from './fixtures/minswap-pools.json' with { type: 'json' };
 
@@ -79,3 +86,74 @@ describe('constant-product quotes', () => {
     expect(gapBps(spotPrice(100n, 100n), spotPrice(99n, 100n))).toBe(-100n);
   });
 });
+
+describe('Minswap V2 order builder', () => {
+  const swaps = orders.filter((entry) => entry.stepConstructor === 0);
+
+  // Re-encode every real swap order found on preprod and require the identical datum: the strongest check
+  // that the batchers will accept what we build.
+  it('encodes swap orders exactly like the ones batchers already fill', () => {
+    expect(swaps.length).toBeGreaterThan(0);
+    for (const { utxo } of swaps) {
+      const original = PlutusJsonSchema.parse(utxo.inline_datum?.value);
+      const decoded = decodeSwapForTest(original);
+      expect(normalize(encodeSwapExactIn(decoded))).toEqual(normalize(original));
+    }
+  });
+
+  it('puts the order at the script with the sender stake key and funds it for fee and deposit', () => {
+    const stake = '83ec96719dc0591034b78e472d6f477446261fec4bc517fa4d047f02';
+    const address = orderAddress(stake, 'preprod');
+    expect(address.startsWith('addr_test1z')).toBe(true);
+    const receiver = receiverFromAddress(address);
+    expect(receiver.paymentCredential).toEqual({ kind: 'script', hash: MINSWAP_V2_PREPROD.orderScriptHash });
+    expect(receiver.stakeCredential).toEqual({ kind: 'key', hash: stake });
+    expect(orderValue({ unit: 'lovelace', quantity: 10_000_000n })).toEqual([
+      { unit: 'lovelace', quantity: 14_000_000n },
+    ]);
+    expect(orderValue({ unit: 'abc', quantity: 5n })).toEqual([
+      { unit: 'lovelace', quantity: 4_000_000n },
+      { unit: 'abc', quantity: 5n },
+    ]);
+  });
+
+  it('refuses malformed inputs', () => {
+    expect(() => orderAddress('zz', 'preprod')).toThrow();
+    expect(() => orderAddress(null, 'mainnet')).toThrow();
+    expect(() => receiverFromAddress('stake_test1uqevw2xnsc0pvn9t9r9c7qryfqfeerchgrlm3ea2nefr9hqp8n5xl')).toThrow();
+  });
+});
+
+function normalize(data: PlutusJson): unknown {
+  if ('int' in data) return { int: BigInt(data.int).toString() };
+  if ('list' in data) return { list: data.list.map(normalize) };
+  if ('fields' in data) return { constructor: data.constructor, fields: data.fields.map(normalize) };
+  return data;
+}
+
+/** Rebuilds the builder's input from a decoded real order, so the encoder is checked against the original bytes. */
+function decodeSwapForTest(datum: PlutusJson): SwapExactInParams {
+  const order = decodeOrderDatum(datum);
+  const fields = (datum as { fields: PlutusJson[] }).fields;
+  const step = (fields[6] as { fields: PlutusJson[] }).fields;
+  const direction = (step[0] as { constructor: number }).constructor === 1 ? 'a_to_b' : 'b_to_a';
+  const amount = ((step[1] as { fields: PlutusJson[] }).fields[0] as { int: number | string }).int;
+  const minimum = (step[2] as { int: number | string }).int;
+  const killable = (step[3] as { constructor: number }).constructor;
+  const expiry = fields[8] as { constructor: number; fields: PlutusJson[] };
+  const expiryList = expiry.constructor === 0 ? (expiry.fields[0] as { list: { int: number | string }[] }).list : null;
+  return {
+    owner: order.canceller.hash,
+    successReceiver: order.successReceiver,
+    refundReceiver: order.refundReceiver,
+    lpAsset: order.lpAsset,
+    direction,
+    amountIn: BigInt(amount),
+    minimumReceived: BigInt(minimum),
+    onUnmet: killable === 1 ? 'kill' : 'pending',
+    maxBatcherFee: order.maxBatcherFee,
+    ...(expiryList?.[0] && expiryList[1]
+      ? { expiry: { atMs: BigInt(expiryList[0].int), cancellationTipLovelace: BigInt(expiryList[1].int) } }
+      : {}),
+  };
+}

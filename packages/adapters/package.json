@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./amm": "./src/amm.ts",
+    "./minswap/build": "./src/minswap/build.ts",
     "./minswap/order": "./src/minswap/order.ts",
     "./minswap/pool": "./src/minswap/pool.ts",
     "./plutus-json": "./src/plutus-json.ts"
@@ -15,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ch/domain": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {

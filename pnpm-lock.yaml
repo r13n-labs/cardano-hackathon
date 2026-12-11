@@ -485,6 +485,9 @@ importers:
 
   packages/adapters:
     dependencies:
+      '@ch/domain':
+        specifier: workspace:*
+        version: link:../domain
       zod:
         specifier: 'catalog:'
         version: 4.6.7
