@@ -18,7 +18,7 @@ export function ProtocolPage() {
 
   return (
     <>
-      <Button variant="ghost" size="sm" className="mb-3" render={<Link to="/research" />}>
+      <Button variant="ghost" size="sm" className="mb-3" nativeButton={false} render={<Link to="/research" />}>
         <ArrowLeftIcon />
         All protocols
       </Button>

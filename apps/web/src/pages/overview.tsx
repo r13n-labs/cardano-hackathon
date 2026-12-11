@@ -38,11 +38,11 @@ export function OverviewPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button size="lg" render={<Link to="/chat" />}>
+            <Button size="lg" nativeButton={false} render={<Link to="/chat" />}>
               Ask the assistant
               <ArrowRightIcon />
             </Button>
-            <Button size="lg" variant="outline" render={<Link to="/research" />}>
+            <Button size="lg" variant="outline" nativeButton={false} render={<Link to="/research" />}>
               Browse protocols
             </Button>
           </div>
@@ -126,7 +126,7 @@ export function OverviewPage() {
       <section className="rounded-2xl bg-card ring-1 ring-border">
         <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
           <h2 className="text-[15px]">Largest protocols</h2>
-          <Button size="sm" variant="ghost" render={<Link to="/research" />}>
+          <Button size="sm" variant="ghost" nativeButton={false} render={<Link to="/research" />}>
             All protocols
             <ArrowRightIcon />
           </Button>
