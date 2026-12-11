@@ -1,8 +1,8 @@
-import { createBlockfrostReader } from '@harness/cardano/blockfrost';
-import { ChainReadError, type ChainReader, type HoldingsTarget } from '@harness/cardano/chain';
-import { createKoiosReader } from '@harness/cardano/koios';
-import { AppError } from '@harness/domain/errors';
-import { looksLikeAddress, looksLikeStakeAddress } from '@harness/domain/network';
+import { createBlockfrostReader } from '@ch/cardano/blockfrost';
+import { ChainReadError, type ChainReader, type HoldingsTarget } from '@ch/cardano/chain';
+import { createKoiosReader } from '@ch/cardano/koios';
+import { AppError } from '@ch/domain/errors';
+import { looksLikeAddress, looksLikeStakeAddress } from '@ch/domain/network';
 
 import type { Config } from './config.ts';
 

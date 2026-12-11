@@ -1,4 +1,4 @@
-import type { ChainTvlPoint } from '@harness/data/defillama';
+import type { ChainTvlPoint } from '@ch/data/defillama';
 import { AreaSeries, ColorType, createChart } from 'lightweight-charts';
 import { useEffect, useRef } from 'react';
 

@@ -1,7 +1,7 @@
-import type { ProtocolRow } from '@harness/data/defillama';
-import { Card, CardContent } from '@harness/ui/components/card';
-import { Input } from '@harness/ui/components/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@harness/ui/components/table';
+import type { ProtocolRow } from '@ch/data/defillama';
+import { Card, CardContent } from '@ch/ui/components/card';
+import { Input } from '@ch/ui/components/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';

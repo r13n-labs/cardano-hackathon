@@ -1,5 +1,5 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@harness/ui/components/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@harness/ui/components/table';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ch/ui/components/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
 import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 

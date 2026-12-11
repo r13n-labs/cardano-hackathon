@@ -1,5 +1,5 @@
 {
-  "name": "harness",
+  "name": "cardano-hackathon",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.29.0",
@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "pnpm --filter @harness/web dev",
+    "dev": "pnpm --filter @ch/web dev",
     "build": "turbo run build --filter=./apps/* --filter=./packages/*",
     "typecheck": "turbo run typecheck --filter=./apps/* --filter=./packages/*",
     "test": "turbo run test --filter=./apps/* --filter=./packages/*",

@@ -1,4 +1,4 @@
-import { addressFromHex } from '@harness/domain/address';
+import { addressFromHex } from '@ch/domain/address';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 /** The parts of the CIP-30 API this app reads. Everything a wallet returns is treated as untrusted input. */
@@ -43,7 +43,7 @@ interface WalletContextValue {
   refreshWallets(): void;
 }
 
-const STORAGE_KEY = 'harness.wallet';
+const STORAGE_KEY = 'ch.wallet';
 const ICON = /^data:image\/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 const WalletContext = createContext<WalletContextValue | null>(null);

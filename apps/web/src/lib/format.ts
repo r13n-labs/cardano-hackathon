@@ -1,4 +1,4 @@
-import { ADA_DECIMALS, formatRawAmount, rawFromText } from '@harness/domain/amount';
+import { ADA_DECIMALS, formatRawAmount, rawFromText } from '@ch/domain/amount';
 
 const compactUsd = new Intl.NumberFormat('en-US', {
   style: 'currency',

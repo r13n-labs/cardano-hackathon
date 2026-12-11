@@ -1,4 +1,4 @@
-import { AppError } from '@harness/domain/errors';
+import { AppError } from '@ch/domain/errors';
 import { Hono } from 'hono';
 import { z } from 'zod';
 

@@ -1,7 +1,7 @@
-import type { YieldRow } from '@harness/data/defillama';
-import { Badge } from '@harness/ui/components/badge';
-import { Card, CardContent } from '@harness/ui/components/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@harness/ui/components/table';
+import type { YieldRow } from '@ch/data/defillama';
+import { Badge } from '@ch/ui/components/badge';
+import { Card, CardContent } from '@ch/ui/components/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
 import { useMemo, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';

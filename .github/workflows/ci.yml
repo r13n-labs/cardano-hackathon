@@ -30,11 +30,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec biome ci .
-      - run: pnpm --filter @harness/worker types:check
+      - run: pnpm --filter @ch/worker types:check
       - run: pnpm turbo run typecheck test build --filter=./apps/* --filter=./packages/*
       - run: pnpm knip
       - run: pnpm audit --audit-level high
-      - run: pnpm --filter @harness/web exec wrangler deploy --dry-run
+      - run: pnpm --filter @ch/web exec wrangler deploy --dry-run
 
   protocol:
     name: Protocol (Aiken validators, off-chain)
@@ -60,4 +60,4 @@ jobs:
           aiken check
       - run: pnpm install --frozen-lockfile
       # The devnet integration test needs a local Yaci DevKit and runs with `just test` on a developer machine.
-      - run: pnpm --filter @harness/off-chain test
+      - run: pnpm --filter @ch/off-chain test

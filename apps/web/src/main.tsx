@@ -4,8 +4,8 @@ import '@fontsource/geist/600.css';
 import '@fontsource/geist-mono/400.css';
 import './styles.css';
 
-import { Toaster } from '@harness/ui/components/sonner';
-import { TooltipProvider } from '@harness/ui/components/tooltip';
+import { Toaster } from '@ch/ui/components/sonner';
+import { TooltipProvider } from '@ch/ui/components/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';

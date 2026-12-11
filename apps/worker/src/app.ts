@@ -1,4 +1,4 @@
-import { AppError } from '@harness/domain/errors';
+import { AppError } from '@ch/domain/errors';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
 
@@ -35,7 +35,7 @@ export function createApp() {
         () => 'ok' as const,
         () => 'unavailable' as const,
       );
-    return c.json({ ok: database === 'ok', service: 'harness', network: config.network, database });
+    return c.json({ ok: database === 'ok', service: 'cardano-hackathon', network: config.network, database });
   });
 
   app.route('/research', createResearchRoutes());

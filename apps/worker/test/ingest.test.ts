@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { jobs, outbox } from '@harness/jobs/schema';
+import { jobs, outbox } from '@ch/jobs/schema';
 import { drizzle } from 'drizzle-orm/d1';
 import { beforeEach, describe, expect, it } from 'vitest';
 

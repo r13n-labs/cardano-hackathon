@@ -1,5 +1,5 @@
 {
-  "name": "@harness/off-chain",
+  "name": "@ch/off-chain",
   "version": "0.0.0",
   "private": true,
   "description": "Off-chain GiftCard + contracts-library Settings bindings for cardano-hackathon — importable as a library",

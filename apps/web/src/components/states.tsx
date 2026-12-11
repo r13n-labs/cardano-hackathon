@@ -1,5 +1,5 @@
-import { Button } from '@harness/ui/components/button';
-import { Skeleton } from '@harness/ui/components/skeleton';
+import { Button } from '@ch/ui/components/button';
+import { Skeleton } from '@ch/ui/components/skeleton';
 import { AlertTriangleIcon } from 'lucide-react';
 
 import { ApiError } from '../lib/api.ts';

@@ -1,5 +1,5 @@
-import { Badge } from '@harness/ui/components/badge';
-import { Button } from '@harness/ui/components/button';
+import { Badge } from '@ch/ui/components/badge';
+import { Button } from '@ch/ui/components/button';
 import { cn } from 'cn';
 import { ArrowUpIcon, CheckIcon, LoaderIcon, RotateCcwIcon, SquareIcon, XIcon } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';

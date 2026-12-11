@@ -1,5 +1,5 @@
-import type { ChainTvlPoint, ProtocolRow } from '@harness/data/defillama';
-import { AppError } from '@harness/domain/errors';
+import type { ChainTvlPoint, ProtocolRow } from '@ch/data/defillama';
+import { AppError } from '@ch/domain/errors';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
 

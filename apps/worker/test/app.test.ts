@@ -8,7 +8,7 @@ import { dataSnapshots } from '../src/db/schema.ts';
 import { categorySummary, tvlSummary } from '../src/research/routes.ts';
 import { saveSnapshot } from '../src/research/store.ts';
 
-const ORIGIN = 'https://harness.test';
+const ORIGIN = 'https://ch.test';
 const db = drizzle(env.DB);
 
 function get(path: string): Promise<Response> {
@@ -23,7 +23,12 @@ describe('health and errors', () => {
   it('reports the network and a working database', async () => {
     const response = await get('/api/health');
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, service: 'harness', network: 'preprod', database: 'ok' });
+    expect(await response.json()).toEqual({
+      ok: true,
+      service: 'cardano-hackathon',
+      network: 'preprod',
+      database: 'ok',
+    });
     expect(response.headers.get('x-request-id')).toBeTruthy();
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
   });

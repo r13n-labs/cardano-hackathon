@@ -5,9 +5,9 @@ import {
   parseProtocols,
   parseYields,
   type YieldRow,
-} from '@harness/data/defillama';
-import type { Snapshot } from '@harness/data/source';
-import type { Db } from '@harness/jobs/jobs';
+} from '@ch/data/defillama';
+import type { Snapshot } from '@ch/data/source';
+import type { Db } from '@ch/jobs/jobs';
 import { and, desc, eq, notInArray } from 'drizzle-orm';
 
 import bundled from '../../../../research/data/cardano-defillama.json' with { type: 'json' };

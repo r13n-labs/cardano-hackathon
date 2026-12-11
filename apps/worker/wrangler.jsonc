@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "harness",
+  "name": "cardano-hackathon",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -38,7 +38,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "harness-preprod",
+      "database_name": "ch-preprod",
       "database_id": "00000000-0000-4000-8000-000000000001",
       "migrations_dir": "migrations"
     }
@@ -65,7 +65,7 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "harness-mainnet",
+          "database_name": "ch-mainnet",
           "database_id": "00000000-0000-4000-8000-000000000002",
           "migrations_dir": "migrations"
         }

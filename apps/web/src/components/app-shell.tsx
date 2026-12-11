@@ -1,13 +1,6 @@
-import { Badge } from '@harness/ui/components/badge';
-import { Button } from '@harness/ui/components/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@harness/ui/components/sheet';
+import { Badge } from '@ch/ui/components/badge';
+import { Button } from '@ch/ui/components/button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import {
   ActivityIcon,
@@ -40,7 +33,7 @@ export function AppShell() {
       <aside className="sticky top-0 hidden h-svh w-56 shrink-0 flex-col border-r bg-sidebar px-3 py-4 md:flex">
         <Link to="/" className="mb-6 flex items-center gap-2 px-2 font-semibold tracking-tight">
           <ActivityIcon className="size-5 text-primary" />
-          Harness
+          Cardano Hackathon
         </Link>
         <nav className="flex flex-col gap-1" aria-label="Main">
           {NAV.map((item) => (

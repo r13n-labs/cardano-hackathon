@@ -1,6 +1,6 @@
-# Harness: an AI harness for Cardano DeFi
+# Cardano Hackathon: an AI assistant and agent vault for Cardano DeFi
 
-Harness is a workspace for researching and, later, acting on Cardano DeFi. It brings protocol research, yields, wallet
+This app is a workspace for researching and, later, acting on Cardano DeFi. It brings protocol research, yields, wallet
 balances and an assistant into one place, and is built so the assistant can watch markets around the clock without
 ever holding your keys.
 
@@ -48,7 +48,7 @@ flowchart LR
 | `packages/cardano` | Chain readers: Koios for preprod and mainnet, Blockfrost-compatible for the local Yaci devnet | Anywhere |
 | `packages/jobs` | Durable job claims in D1: leases fenced on the attempt, and an outbox written in the same transaction | Workers |
 | `packages/agent-runtime` | The bounded agent: an exact tool registry, per-turn tool and time budgets, free models only | Workers |
-| `packages/ui` | shadcn components on Base UI with the Harness theme | Browser |
+| `packages/ui` | shadcn components on Base UI with the app theme | Browser |
 | `on-chain/`, `off-chain/`, `devnet/`, `blueprint/`, `spec/` | The Cardano protocol from cardano-init: Aiken validators, MeshJS transactions, Yaci devnet | Cardano |
 | `research/data` | A dated DefiLlama snapshot served until live ingestion has run | — |
 
@@ -73,7 +73,7 @@ Requirements: Node 26 (see `.nvmrc`) and pnpm 12.
 ```bash
 npm install -g pnpm@12.29.0
 pnpm install
-pnpm --filter @harness/worker db:migrate:local   # create the local D1 database
+pnpm --filter @ch/worker db:migrate:local   # create the local D1 database
 cp apps/worker/.dev.vars.example apps/worker/.dev.vars
 pnpm dev                                         # one dev server: the web app and the Worker
 ```
@@ -95,11 +95,11 @@ pnpm format       # Biome, with fixes
 just test         # the protocol: Aiken validators, off-chain tests and the devnet integration test
 ```
 
-Run one package's tests with `pnpm --filter @harness/worker test` (or `@harness/domain`, `@harness/jobs`, …).
+Run one package's tests with `pnpm --filter @ch/worker test` (or `@ch/domain`, `@ch/jobs`, …).
 
-After changing the Worker's `wrangler.jsonc`, regenerate its types with `pnpm --filter @harness/worker types`. After
+After changing the Worker's `wrangler.jsonc`, regenerate its types with `pnpm --filter @ch/worker types`. After
 changing a table in `apps/worker/src/db/schema.ts` or `packages/jobs/src/schema.ts`, generate a migration with
-`pnpm --filter @harness/worker db:generate` and commit it with the schema change.
+`pnpm --filter @ch/worker db:generate` and commit it with the schema change.
 
 ### Configuration
 

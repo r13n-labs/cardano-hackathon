@@ -1,5 +1,5 @@
-import type { JsonValue, ModelChoice, ScriptStep } from '@harness/agent-runtime/models';
-import { type CardanoNetwork, CardanoNetworkSchema } from '@harness/domain/network';
+import type { JsonValue, ModelChoice, ScriptStep } from '@ch/agent-runtime/models';
+import { type CardanoNetwork, CardanoNetworkSchema } from '@ch/domain/network';
 import { z } from 'zod';
 
 export interface Config {

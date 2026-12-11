@@ -7,7 +7,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Harness theme: a dark research desk. Ink surfaces, a cool signal-teal accent for interactive state,
+ * App theme: a dark research desk. Ink surfaces, a cool signal-teal accent for interactive state,
  * and warm amber reserved for warnings and stale data. Numbers use tabular figures throughout.
  */
 :root {

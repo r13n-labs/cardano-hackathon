@@ -1,7 +1,7 @@
-import type { Holdings } from '@harness/cardano/chain';
-import type { ChainTvlPoint, ProtocolRow, YieldRow } from '@harness/data/defillama';
-import type { SourceRef } from '@harness/data/source';
-import type { CardanoNetwork } from '@harness/domain/network';
+import type { Holdings } from '@ch/cardano/chain';
+import type { ChainTvlPoint, ProtocolRow, YieldRow } from '@ch/data/defillama';
+import type { SourceRef } from '@ch/data/source';
+import type { CardanoNetwork } from '@ch/domain/network';
 
 export interface Freshness {
   origin: 'live' | 'bundled';

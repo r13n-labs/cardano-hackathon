@@ -1,5 +1,5 @@
-import { cardanoProtocolsSubset, cardanoYieldsSubset, chainTvlSubset, DEFILLAMA_URLS } from '@harness/data/defillama';
-import { claim, complete, type Db, enqueue, fail } from '@harness/jobs/jobs';
+import { cardanoProtocolsSubset, cardanoYieldsSubset, chainTvlSubset, DEFILLAMA_URLS } from '@ch/data/defillama';
+import { claim, complete, type Db, enqueue, fail } from '@ch/jobs/jobs';
 
 import { RESEARCH_DATASETS } from '../db/schema.ts';
 import { type Dataset, saveSnapshot } from './store.ts';

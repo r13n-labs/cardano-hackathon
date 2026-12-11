@@ -335,24 +335,24 @@ importers:
 
   apps/web:
     dependencies:
+      '@ch/cardano':
+        specifier: workspace:*
+        version: link:../../packages/cardano
+      '@ch/data':
+        specifier: workspace:*
+        version: link:../../packages/data
+      '@ch/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@ch/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@fontsource/geist':
         specifier: 'catalog:'
         version: 5.3.1
       '@fontsource/geist-mono':
         specifier: 'catalog:'
         version: 5.3.1
-      '@harness/cardano':
-        specifier: workspace:*
-        version: link:../../packages/cardano
-      '@harness/data':
-        specifier: workspace:*
-        version: link:../../packages/data
-      '@harness/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@harness/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -408,24 +408,24 @@ importers:
 
   apps/worker:
     dependencies:
+      '@ch/agent-runtime':
+        specifier: workspace:*
+        version: link:../../packages/agent-runtime
+      '@ch/cardano':
+        specifier: workspace:*
+        version: link:../../packages/cardano
+      '@ch/data':
+        specifier: workspace:*
+        version: link:../../packages/data
+      '@ch/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@ch/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
       '@earendil-works/pi-agent-core':
         specifier: 'catalog:'
         version: 1.9.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.13.1)(ws@8.23.2)(zod@4.6.7)
-      '@harness/agent-runtime':
-        specifier: workspace:*
-        version: link:../../packages/agent-runtime
-      '@harness/cardano':
-        specifier: workspace:*
-        version: link:../../packages/cardano
-      '@harness/data':
-        specifier: workspace:*
-        version: link:../../packages/data
-      '@harness/domain':
-        specifier: workspace:*
-        version: link:../../packages/domain
-      '@harness/jobs':
-        specifier: workspace:*
-        version: link:../../packages/jobs
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@cloudflare/workers-types@5.20261208.1)(@opentelemetry/api@1.9.1)
@@ -513,7 +513,7 @@ importers:
 
   packages/cardano:
     dependencies:
-      '@harness/domain':
+      '@ch/domain':
         specifier: workspace:*
         version: link:../domain
       zod:

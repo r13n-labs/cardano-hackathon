@@ -1,6 +1,6 @@
-import { Badge } from '@harness/ui/components/badge';
-import { Button } from '@harness/ui/components/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@harness/ui/components/card';
+import { Badge } from '@ch/ui/components/badge';
+import { Button } from '@ch/ui/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ch/ui/components/card';
 import { Link, useParams } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { ArrowLeftIcon, ExternalLinkIcon } from 'lucide-react';

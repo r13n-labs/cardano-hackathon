@@ -1,11 +1,11 @@
 import { env, exports } from 'cloudflare:workers';
-import type { PublicAgentEvent } from '@harness/agent-runtime/events';
+import type { PublicAgentEvent } from '@ch/agent-runtime/events';
 import { describe, expect, it } from 'vitest';
 
 import { createApp } from '../src/app.ts';
 import { ConfigError, decodeAgentConfig } from '../src/config.ts';
 
-const ORIGIN = 'https://harness.test';
+const ORIGIN = 'https://ch.test';
 
 async function newConversation(): Promise<string> {
   const response = await exports.default.fetch(`${ORIGIN}/api/agent/conversations`, { method: 'POST' });

@@ -1,4 +1,4 @@
-import { Card, CardContent } from '@harness/ui/components/card';
+import { Card, CardContent } from '@ch/ui/components/card';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { ChatPanel } from '../components/chat-panel.tsx';

@@ -1,4 +1,4 @@
-@import "@harness/ui/globals.css";
+@import "@ch/ui/globals.css";
 
 /* App files that use Tailwind classes. */
 @source ".";

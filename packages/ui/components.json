@@ -12,10 +12,10 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@harness/ui/components",
-    "utils": "@harness/ui/lib/utils",
-    "hooks": "@harness/ui/hooks",
-    "lib": "@harness/ui/lib",
-    "ui": "@harness/ui/components"
+    "components": "@ch/ui/components",
+    "utils": "@ch/ui/lib/utils",
+    "hooks": "@ch/ui/hooks",
+    "lib": "@ch/ui/lib",
+    "ui": "@ch/ui/components"
   }
 }

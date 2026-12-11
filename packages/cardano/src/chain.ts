@@ -1,5 +1,5 @@
-import { parseAssetUnit } from '@harness/domain/asset';
-import type { CardanoNetwork } from '@harness/domain/network';
+import { parseAssetUnit } from '@ch/domain/asset';
+import type { CardanoNetwork } from '@ch/domain/network';
 
 export interface ChainTip {
   slot: number;

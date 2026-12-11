@@ -1,6 +1,6 @@
-import type { SourceRef } from '@harness/data/source';
-import { Badge } from '@harness/ui/components/badge';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@harness/ui/components/tooltip';
+import type { SourceRef } from '@ch/data/source';
+import { Badge } from '@ch/ui/components/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ch/ui/components/tooltip';
 import { cn } from 'cn';
 
 import type { Freshness } from '../lib/api.ts';

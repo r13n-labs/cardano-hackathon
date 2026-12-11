@@ -1,7 +1,7 @@
-import { Button } from '@harness/ui/components/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@harness/ui/components/card';
-import { Input } from '@harness/ui/components/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@harness/ui/components/table';
+import { Button } from '@ch/ui/components/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ch/ui/components/card';
+import { Input } from '@ch/ui/components/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
 import { type FormEvent, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';

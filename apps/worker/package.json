@@ -1,5 +1,5 @@
 {
-  "name": "@harness/worker",
+  "name": "@ch/worker",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,11 +14,11 @@
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "catalog:",
-    "@harness/agent-runtime": "workspace:*",
-    "@harness/cardano": "workspace:*",
-    "@harness/data": "workspace:*",
-    "@harness/domain": "workspace:*",
-    "@harness/jobs": "workspace:*",
+    "@ch/agent-runtime": "workspace:*",
+    "@ch/cardano": "workspace:*",
+    "@ch/data": "workspace:*",
+    "@ch/domain": "workspace:*",
+    "@ch/jobs": "workspace:*",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "typebox": "catalog:",

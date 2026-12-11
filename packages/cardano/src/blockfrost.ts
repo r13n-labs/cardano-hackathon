@@ -1,5 +1,5 @@
-import { assetNameText, LOVELACE } from '@harness/domain/asset';
-import type { CardanoNetwork } from '@harness/domain/network';
+import { assetNameText, LOVELACE } from '@ch/domain/asset';
+import type { CardanoNetwork } from '@ch/domain/network';
 import { z } from 'zod';
 
 import {

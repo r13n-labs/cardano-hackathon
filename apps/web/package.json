@@ -1,5 +1,5 @@
 {
-  "name": "@harness/web",
+  "name": "@ch/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -13,10 +13,10 @@
   "dependencies": {
     "@fontsource/geist": "catalog:",
     "@fontsource/geist-mono": "catalog:",
-    "@harness/cardano": "workspace:*",
-    "@harness/data": "workspace:*",
-    "@harness/domain": "workspace:*",
-    "@harness/ui": "workspace:*",
+    "@ch/cardano": "workspace:*",
+    "@ch/data": "workspace:*",
+    "@ch/domain": "workspace:*",
+    "@ch/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "cn": "catalog:",

@@ -1,15 +1,8 @@
-import { resolveWalletNetwork } from '@harness/domain/network';
-import { Badge } from '@harness/ui/components/badge';
-import { Button } from '@harness/ui/components/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@harness/ui/components/sheet';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@harness/ui/components/tooltip';
+import { resolveWalletNetwork } from '@ch/domain/network';
+import { Badge } from '@ch/ui/components/badge';
+import { Button } from '@ch/ui/components/button';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ch/ui/components/tooltip';
 import { LogOutIcon, WalletIcon } from 'lucide-react';
 import { useState } from 'react';
 
