@@ -135,9 +135,20 @@ second asset.
 - **Agent service:** holds the agent key, builds vault transactions, runs a
   local copy of the rules before submitting (so it fails fast, but the chain
   is what enforces them).
-- **Monitor:** watches price gaps between venues, evaluates automations, and
-  executes from the vault when a trigger fires. Logs every check and action
-  for the UI.
+- **Keeper** (`off-chain/src/keeper/`, `just -f off-chain/Justfile keeper`):
+  every tick (default 20 s) it sweeps the vault's inbox, reads the Minswap and
+  Sundae pools, and checks each arbitrage rule (min gap, trade size,
+  slippage, min profit, cooldown). When a rule fires it buys the token where
+  it is cheap and sells the same amount where it is dear: two orders paid
+  from the vault in one transaction, signed by the agent, so the vault's
+  on-chain rules apply. Every check, trade and sweep is logged.
+  HTTP API on port 8790 for the web app and the chat assistant:
+  `GET /status`, `GET|POST /rules`, `PATCH|DELETE /rules/:id`,
+  `GET /activity`, and `POST /demo/push` (moves a fake pool's price).
+  Prices are fake until the live pool readers land (preprod); for the demo
+  we create our own ADA/tUSD pools on both DEXes and push one pool's price
+  to open the gap. Sundae V4 orders still need their real `config_token` and
+  `constraints` before they are scooped on preprod.
 - **Chat bot:** OpenRouter model with fixed tools: market data, yields, quote,
   swap, limit order, cancel, create automation. In Wallet mode it shows a
   review card and the user signs. In Vault mode the agent executes within the

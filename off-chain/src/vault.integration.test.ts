@@ -1,11 +1,5 @@
-import { existsSync } from "node:fs";
-
-import { config as loadDotenv } from "dotenv";
 import { encodeSwapExactIn, orderAddress, orderValue } from "@ch/adapters/minswap/build";
 import {
-  type BuiltTx,
-  deserializeAddress,
-  MeshWallet,
   mConStr0,
   output,
   scriptAddress,
@@ -16,8 +10,8 @@ import {
 } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
-import { hasBundledBlueprint } from "./chain.js";
-import { resolveNetwork, waitForTx } from "./node.js";
+import { resolveNetwork } from "./node.js";
+import { ADA, adminUrl, canRun, indexerUrl, lovelace, newWallet, RULE_REJECTED, submit } from "./testing.js";
 import {
   AgentVault,
   createVault,
@@ -30,65 +24,6 @@ import {
 // a vault with the agent as co-signer, the agent pays an allowed address, and
 // every way of breaking the rules is rejected. Skips without a devnet or a
 // built blueprint, like contract.integration.test.ts.
-
-for (const path of ["../.env", ".env.local", ".env"]) {
-  if (existsSync(path)) loadDotenv({ path, override: false });
-}
-
-const indexerUrl = (process.env.INDEXER_URL ?? "").trim();
-const adminUrl = (process.env.YACI_ADMIN_URL ?? "http://localhost:10000").trim();
-const canRun = indexerUrl !== "" && hasBundledBlueprint();
-
-const ADA = 1_000_000;
-const lovelace = (ada: number) => [{ unit: "lovelace", quantity: String(ada * ADA) }];
-/** How a vault rule (a withdraw-0 script) rejecting a spend surfaces. */
-const RULE_REJECTED = /withdrawal: script evaluation failed/;
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Fund from the devnet faucet, retrying: the faucet refuses a top-up while
- * another is in flight.
- */
-async function topup(provider: YaciProvider, address: string, ada: string): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await provider.addressTopup(address, ada);
-      return;
-    } catch (error) {
-      if (attempt >= 10) throw error;
-      await wait(2000);
-    }
-  }
-}
-
-async function newWallet(provider: YaciProvider, fund: boolean) {
-  const brewed = MeshWallet.brew();
-  const words = Array.isArray(brewed) ? brewed : String(brewed).split(" ");
-  const wallet = new MeshWallet({
-    networkId: 0,
-    fetcher: provider,
-    submitter: provider,
-    key: { type: "mnemonic", words },
-  });
-  await wallet.init();
-  const address = await wallet.getChangeAddress();
-  if (fund) {
-    await topup(provider, address, "10");
-    await topup(provider, address, "1000");
-    for (let i = 0; i < 60 && (await provider.fetchAddressUTxOs(address)).length < 2; i++) {
-      await wait(1000);
-    }
-  }
-  const keyHash = deserializeAddress(address).pubKeyHash;
-  return { wallet, address, keyHash, words };
-}
-
-async function submit(provider: YaciProvider, built: BuiltTx): Promise<string> {
-  await built.sign();
-  await built.submit();
-  await waitForTx(provider, built.txHash);
-  return built.txHash;
-}
 
 (canRun ? describe : describe.skip)("Agent vault on a Yaci devnet", () => {
   it("lets the agent pay allowed addresses only, within the daily limit", async () => {

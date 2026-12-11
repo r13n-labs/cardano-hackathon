@@ -1,4 +1,5 @@
 import {
+  applyParamsToScript,
   type BuiltTx,
   mConStr0,
   mint,
@@ -20,8 +21,13 @@ export const TUSD_NAME_HEX = stringToHex("tUSD");
 /** tUSD has 6 decimals: 1 tUSD = 1,000,000 units. */
 export const TUSD_UNIT = 1_000_000n;
 
+/**
+ * The tUSD minting policy. `applyParamsToScript` with no parameters gives the
+ * double-CBOR form Mesh mints with, so the policy id computed here is the one
+ * the tokens actually get (the blueprint's single-CBOR form hashes differently).
+ */
 export function tusdScript(): PlutusScript {
-  return { code: validatorCode("tusd.mint"), version: "V3" };
+  return { code: applyParamsToScript(validatorCode("tusd.mint"), [], "Mesh"), version: "V3" };
 }
 
 /** The full asset unit (policy id + hex name) of tUSD. */

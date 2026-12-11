@@ -43,3 +43,6 @@ off-chain/.env
 # OS
 .DS_Store
 Thumbs.db
+
+# Keeper runtime state (rules + activity)
+off-chain/keeper-state.json

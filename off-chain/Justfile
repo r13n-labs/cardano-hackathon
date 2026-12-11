@@ -59,5 +59,11 @@ close: _install
 mint-tusd amount="10000": _install
     pnpm exec tsx src/cli.ts mint-tusd {{amount}}
 
+# Run the keeper: watches the two pools, trades from the vault as the agent,
+# serves its API on KEEPER_PORT (default 8790). Needs vault.json and
+# AGENT_MNEMONIC. Prices are fake until the live pool readers land.
+keeper: _install
+    pnpm exec tsx src/keeper/main.ts
+
 clean:
     @rm -rf node_modules dist
