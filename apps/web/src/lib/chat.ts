@@ -11,7 +11,7 @@ type AgentEvent =
   | { type: 'interrupted'; reason: 'stopped' | 'lost' }
   | { type: 'error'; code: string; message: string };
 
-export interface ToolActivity {
+interface ToolActivity {
   id: string;
   name: string;
   status: 'running' | 'done' | 'failed';

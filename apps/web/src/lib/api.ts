@@ -17,7 +17,7 @@ export interface Health {
   database: string;
 }
 
-export interface CategorySummary {
+interface CategorySummary {
   category: string;
   protocolCount: number;
   cardanoTvlUsd: number;

@@ -1,5 +1,15 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["research/**"],
-  "ignoreWorkspaces": ["off-chain"]
+  "ignore": ["devnet/**"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/collect-research.mjs"]
+    },
+    "apps/web": {
+      "ignoreDependencies": ["tailwindcss"]
+    },
+    "packages/ui": {
+      "ignoreDependencies": ["shadcn"]
+    }
+  }
 }

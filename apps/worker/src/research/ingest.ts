@@ -4,7 +4,7 @@ import { claim, complete, type Db, enqueue, fail } from '@harness/jobs/jobs';
 import { RESEARCH_DATASETS } from '../db/schema.ts';
 import { type Dataset, saveSnapshot } from './store.ts';
 
-export const INGEST_KIND = 'research.ingest';
+const INGEST_KIND = 'research.ingest';
 
 /** Ingestion runs once per window per dataset; the dedupe key makes extra cron ticks no-ops. */
 const WINDOW_MS = 15 * 60_000;

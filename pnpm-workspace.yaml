@@ -10,6 +10,11 @@ trustPolicy: no-downgrade
 blockExoticSubdeps: true
 strictDepBuilds: true
 
+# Mesh's UTxO RPC provider pins undici 5 through @connectrpc/connect-node, which has high-severity advisories
+# (TLS validation bypass, WebSocket denial of service). Raise only that edge to a patched 6.x release.
+overrides:
+  "@connectrpc/connect-node>undici": 6.29.2
+
 # Dependency install scripts run only when listed here.
 allowBuilds:
   esbuild: true
@@ -35,8 +40,6 @@ catalog:
   "@fontsource/geist": 5.3.1
   "@fontsource/geist-mono": 5.3.1
   "@meshsdk/core": 2.0.1
-  "@meshsdk/transaction": 2.0.1
-  "@meshsdk/wallet": 2.0.1
   "@tailwindcss/vite": 4.3.5
   "@tanstack/react-query": 5.108.7
   "@tanstack/react-router": 1.171.0

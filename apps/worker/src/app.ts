@@ -45,7 +45,7 @@ export function createApp() {
 }
 
 /** The error envelope every endpoint uses. Only AppError messages reach the client; anything else is generic. */
-export function errorResponse(error: unknown, requestId: string | undefined): Response {
+function errorResponse(error: unknown, requestId: string | undefined): Response {
   let appError: AppError;
   if (error instanceof AppError) {
     appError = error;
