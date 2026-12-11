@@ -1,0 +1,75 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "harness",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "upload_source_maps": true,
+  "preview_urls": false,
+  // One tick a minute: research ingestion is enqueued once per 15-minute window, one job per tick.
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "CARDANO_NETWORK": "preprod",
+    "PI_PROVIDER": "openrouter",
+    "PI_MODEL_ID": "openrouter/free",
+    "AGENT_GUEST_TURNS_PER_15_MIN": "5",
+    "AGENT_MAX_ACTIVE_RUNS": "4"
+  },
+  "secrets": {
+    "required": ["OPENROUTER_API_KEY"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "CONVERSATIONS", "class_name": "ConversationAgent" },
+      { "name": "ADMISSION", "class_name": "AgentAdmission" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ConversationAgent", "AgentAdmission"] }],
+  // Placeholder ids for local development. Create real databases before deploying.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "harness-preprod",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "mainnet": {
+      "preview_urls": false,
+      "vars": {
+        "CARDANO_NETWORK": "mainnet",
+        "PI_PROVIDER": "openrouter",
+        "PI_MODEL_ID": "openrouter/free",
+        "AGENT_GUEST_TURNS_PER_15_MIN": "5",
+        "AGENT_MAX_ACTIVE_RUNS": "4"
+      },
+      "triggers": {
+        "crons": ["* * * * *"]
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "CONVERSATIONS", "class_name": "ConversationAgent" },
+          { "name": "ADMISSION", "class_name": "AgentAdmission" }
+        ]
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "harness-mainnet",
+          "database_id": "00000000-0000-4000-8000-000000000002",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

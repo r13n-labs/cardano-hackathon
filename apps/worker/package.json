@@ -1,0 +1,35 @@
+{
+  "name": "@harness/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc && tsc -p tsconfig.node.json",
+    "test": "vitest run",
+    "types": "wrangler types",
+    "types:check": "wrangler types --check",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "catalog:",
+    "@harness/agent-runtime": "workspace:*",
+    "@harness/cardano": "workspace:*",
+    "@harness/data": "workspace:*",
+    "@harness/domain": "workspace:*",
+    "@harness/jobs": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "hono": "catalog:",
+    "typebox": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:",
+    "@types/node": "catalog:",
+    "drizzle-kit": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "wrangler": "catalog:"
+  }
+}
