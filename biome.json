@@ -46,7 +46,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "performance": {
         "noBarrelFile": "error",
         "noReExportAll": "error"
