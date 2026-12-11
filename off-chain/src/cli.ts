@@ -1,249 +1,199 @@
-import { getBundledValidators, hasBundledBlueprint } from "./contract.js";
+import { deserializeAddress, type MeshWallet } from "@meshsdk/core";
+
+import { hasBundledBlueprint } from "./chain.js";
 import {
-  createGiftCardContractFromEnv,
+  type ChainEnv,
+  createProvider,
   createWalletFromEnv,
-  DEPLOYMENT_FILE,
-  type GiftCardEnv,
-  loadDeployment,
   loadEnv,
+  loadVault,
   resolveNetwork,
-  saveDeployment,
-  topupOnDevnet,
+  saveVault,
+  VAULT_FILE,
   waitForTx,
-  waitUntil,
 } from "./node.js";
-import { launchSettings } from "./settings.js";
+import {
+  AgentVault,
+  createVault,
+  launchVaultSettings,
+  MINSWAP_V2_PREPROD_ORDER_SCRIPT,
+  readPeriodState,
+  SUNDAE_V4_PREPROD_ORDER_SCRIPT,
+} from "./vault.js";
+import { mintTusd, tusdAssetUnit } from "./tusd.js";
 
-// Runnable entry point for `just dev` / `npm start` and the Settings and gift
-// card commands. It submits real transactions when the blueprint is bundled and
-// the required environment variables are present, and degrades to guidance
-// otherwise. The blueprint is bundled from ../blueprint/plutus.json before this
-// runs (the npm "pre" hooks call scripts/bundle-blueprint.mjs).
+// Command-line driver for the agent vault. It submits real transactions when
+// the blueprint is bundled and the environment is set (see .env.example), and
+// prints guidance otherwise.
 //
-//   npm start                                 # status: blueprint + env + settings
-//   npx tsx src/cli.ts settings-init [delayMs] # launch the Settings instance
-//   npx tsx src/cli.ts pause | unpause         # propose + apply the pause flag
-//   npx tsx src/cli.ts create <name> <lovelace>
-//   npx tsx src/cli.ts redeem <createTxHash>
+//   pnpm start                              status: blueprint, env, vault
+//   tsx src/cli.ts agent                    the agent wallet's address and key hash
+//   tsx src/cli.ts vault-create <agent> <dailyLimitAda>
+//   tsx src/cli.ts deposit <ada>
+//   tsx src/cli.ts sweep                    move the inbox into the vault
+//   tsx src/cli.ts close                    owner takes everything back
+//   tsx src/cli.ts mint-tusd <amount>       demo stablecoin, up to 10,000 per tx
 
-async function printStatus(): Promise<void> {
+const ADA = 1_000_000;
+
+function requireEnv(): ChainEnv {
   if (!hasBundledBlueprint()) {
-    console.log("No blueprint bundled.");
-    console.log(
-      "Build the on-chain component first:  just -f ../on-chain/Justfile build",
-    );
-    return;
-  }
-
-  const { giftCard, redeem } = getBundledValidators();
-  console.log("Bundled on-chain blueprint:");
-  console.log(`  gift_card (mint):  ${giftCard.length} hex chars`);
-  console.log(`  redeem    (spend): ${redeem.length} hex chars`);
-  console.log("");
-
-  const env = loadEnv();
-  if (!env.ok) {
-    console.log("To submit transactions, set the following (see .env.example):");
-    for (const key of env.missing) console.log(`  - ${key}`);
-    return;
-  }
-
-  const deployment = loadDeployment();
-  if (deployment === null) {
-    console.log("Environment ready. No Settings instance yet; launch one with:");
-    console.log("  npx tsx src/cli.ts settings-init");
-    return;
-  }
-  const { settings } = await createGiftCardContractFromEnv({ env: env.env, deployment });
-  try {
-    const state = await settings.read();
-    console.log(`Settings: pause_protocol = ${state.paused}`);
-    if (state.pending) {
-      const at = new Date(state.pending.applyAfter).toISOString();
-      console.log(`  pending: pause_protocol = ${state.pending.paused} (apply after ${at})`);
-    }
-  } catch (err) {
-    console.log(err instanceof Error ? err.message : String(err));
-  }
-}
-
-function requireEnv(): GiftCardEnv {
-  if (!hasBundledBlueprint()) {
-    throw new Error(
-      "No blueprint bundled. Build on-chain first: " +
-        "just -f ../on-chain/Justfile build",
-    );
+    throw new Error("No blueprint bundled. Build on-chain first: just build-on-chain");
   }
   const env = loadEnv();
   if (!env.ok) {
-    throw new Error(
-      `Missing required configuration: ${env.missing.join(", ")}. ` +
-        "See .env.example.",
-    );
+    throw new Error(`Missing configuration: ${env.missing.join(", ")}. See .env.example.`);
   }
   return env.env;
 }
 
-async function connect() {
-  const env = requireEnv();
-  const deployment = loadDeployment();
-  if (deployment === null) {
-    throw new Error(
-      `No Settings instance (${DEPLOYMENT_FILE} missing). Launch one first: ` +
-        "npx tsx src/cli.ts settings-init",
-    );
-  }
-  return createGiftCardContractFromEnv({ env, deployment });
+/** The owner's wallet, the agent's (when AGENT_MNEMONIC is set), and the network, on one provider. */
+async function connect(env: ChainEnv) {
+  const provider = createProvider(env.provider);
+  const owner = await createWalletFromEnv(env, env.mnemonic, provider);
+  const agent = env.agentMnemonic
+    ? await createWalletFromEnv(env, env.agentMnemonic, provider)
+    : undefined;
+  const network = await resolveNetwork(env, provider);
+  return { provider, owner: owner.wallet, agent: agent?.wallet, network };
 }
 
-async function settingsInit(applyDelay: number): Promise<void> {
-  const env = requireEnv();
-  const { wallet, provider } = await createWalletFromEnv(env);
+function keyHashOf(address: string): string {
+  const { pubKeyHash } = deserializeAddress(address);
+  if (!pubKeyHash) throw new Error(`${address} has no payment key`);
+  return pubKeyHash;
+}
 
-  // On a local devnet, top the wallet up from the faucet so a fresh wallet has
-  // funds + collateral. Amount is in ADA. No-op (and not needed) on Blockfrost.
-  const address = await wallet.getChangeAddress();
-  if (await topupOnDevnet(provider, address, "10000")) {
-    console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
-  }
+function explorer(env: ChainEnv, txHash: string): string {
+  return env.provider.kind === "yaci"
+    ? txHash
+    : `https://${env.network === "mainnet" ? "" : `${env.network}.`}cardanoscan.io/transaction/${txHash}`;
+}
 
-  const { built, deployment } = await launchSettings({
-    provider,
-    wallet,
-    network: await resolveNetwork(env, provider),
-    applyDelay,
-  });
+async function send(
+  env: ChainEnv,
+  provider: Awaited<ReturnType<typeof connect>>["provider"],
+  label: string,
+  built: { sign(): Promise<unknown>; submit(): Promise<unknown>; txHash: string },
+) {
   await built.sign();
   await built.submit();
-  const { txHash } = built;
-  await waitForTx(provider, txHash, address);
-  saveDeployment(deployment);
-
-  console.log("Settings launched with pause_protocol = false.");
-  console.log(`  tx: ${txHash}`);
-  console.log(`  saved to ${DEPLOYMENT_FILE}; gift cards are bound to it.`);
+  console.log(`${label}: ${explorer(env, built.txHash)}`);
+  await waitForTx(provider, built.txHash);
 }
 
-async function setPaused(paused: boolean): Promise<void> {
-  const { settings, provider, wallet } = await connect();
-  const address = await wallet.getChangeAddress();
+function requireVault() {
+  const deployment = loadVault();
+  if (deployment === null) {
+    throw new Error(`No ${VAULT_FILE}. Create a vault first: just vault-create <agent> <dailyLimitAda>`);
+  }
+  return deployment;
+}
 
-  // The settings validator rejects a proposal that doesn't change the value.
-  const state = await settings.read();
-  if (state.paused === paused && state.pending === null) {
-    console.log(`Already pause_protocol = ${paused}; nothing to do.`);
+async function status(): Promise<void> {
+  if (!hasBundledBlueprint()) {
+    console.log("No blueprint bundled. Build on-chain first: just build-on-chain");
     return;
   }
-
-  let applyAfter: number;
-  if (state.pending?.paused === paused) {
-    applyAfter = state.pending.applyAfter;
-    console.log(`pause_protocol = ${paused} is already proposed; applying it.`);
-  } else {
-    const proposal = await settings.proposePaused(paused);
-    await proposal.built.sign();
-    await proposal.built.submit();
-    const proposeTx = proposal.built.txHash;
-    console.log(`Proposed pause_protocol = ${paused}.`);
-    console.log(`  tx: ${proposeTx}`);
-    await waitForTx(provider, proposeTx, address);
-    applyAfter = proposal.applyAfter;
+  const env = loadEnv();
+  if (!env.ok) {
+    console.log("To submit transactions, set (see .env.example):");
+    for (const key of env.missing) console.log(`  - ${key}`);
+    return;
   }
-
-  console.log(`Waiting until ${new Date(applyAfter).toISOString()} to apply it…`);
-  await waitUntil(provider, applyAfter);
-
-  const apply = await settings.apply();
-  await apply.sign();
-  await apply.submit();
-  const applyTx = apply.txHash;
-  await waitForTx(provider, applyTx, address);
-  console.log(`Applied: pause_protocol = ${paused}.`);
-  console.log(`  tx: ${applyTx}`);
-}
-
-async function create(tokenName: string, lovelace: string): Promise<void> {
-  const { contract, wallet, provider } = await connect();
-
-  const address = await wallet.getChangeAddress();
-  const topped = await topupOnDevnet(provider, address, "10000"); // 10,000 ADA
-  if (topped) console.log(`Funded ${address.slice(0, 20)}… from the devnet faucet.`);
-
-  const built = await contract.createGiftCard(tokenName, { lovelace: BigInt(lovelace) });
-  await built.sign(); // the wallet signs
-  await built.submit();
-  const { txHash } = built;
-  await waitForTx(provider, txHash, address);
-
-  console.log(`Gift card "${tokenName}" created.`);
-  console.log(`  tx: ${txHash}`);
-  console.log("Redeem it with:");
-  console.log(`  npx tsx src/cli.ts redeem ${txHash}`);
-}
-
-async function redeem(createTxHash: string): Promise<void> {
-  const { contract, provider, wallet } = await connect();
-
-  const giftCardUtxo = await contract.getGiftCardUtxo(createTxHash);
-  if (giftCardUtxo === undefined) {
-    throw new Error(
-      `No gift-card UTxO (output with an inline datum) found in tx ${createTxHash}.`,
-    );
+  const deployment = loadVault();
+  if (deployment === null) {
+    console.log("Environment ready. No vault yet: just vault-create <agent> <dailyLimitAda>");
+    return;
   }
-
-  const built = await contract.redeemGiftCard(giftCardUtxo);
-  await built.sign();
-  await built.submit();
-  const { txHash } = built;
-  await waitForTx(provider, txHash, await wallet.getChangeAddress());
-
-  console.log("Gift card redeemed; assets released to your wallet.");
-  console.log(`  tx: ${txHash}`);
+  const { provider, owner, network } = await connect(env.env);
+  const vault = new AgentVault({ provider, wallet: owner, network }, deployment);
+  const utxo = await vault.fetch();
+  const lovelace = Number(utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? 0);
+  const spent = readPeriodState(utxo, vault.periodLimitHash);
+  const inbox = await vault.fetchInbox();
+  console.log(`Vault:   ${vault.scripts.address}`);
+  console.log(`Balance: ${lovelace / ADA} ADA (+${utxo.output.amount.length - 2} other assets)`);
+  console.log(`Spent this period: ${spent.accSpend / ADA} / ${deployment.rules.dailyLimitLovelace / ADA} ADA`);
+  console.log(`Inbox:   ${vault.scripts.inboxAddress} (${inbox.length} waiting)`);
 }
 
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
+  if (command === undefined || command === "status") return status();
+
+  const env = requireEnv();
+  const { provider, owner, agent, network } = await connect(env);
+  const ownerInput = { provider, wallet: owner, network };
+  const agentWallet = (): MeshWallet => {
+    if (agent === undefined) throw new Error("Set AGENT_MNEMONIC for the agent's wallet.");
+    return agent;
+  };
 
   switch (command) {
-    case undefined:
-    case "status":
-      await printStatus();
-      break;
-    case "settings-init": {
-      const delay = Number(args[0] ?? "0");
-      if (!Number.isSafeInteger(delay) || delay < 0) {
-        throw new Error("usage: settings-init [applyDelayMs]");
-      }
-      await settingsInit(delay);
-      break;
+    case "agent": {
+      const address = await agentWallet().getChangeAddress();
+      console.log(`Agent address:  ${address}`);
+      console.log(`Agent key hash: ${keyHashOf(address)}`);
+      return;
     }
-    case "pause":
-      await setPaused(true);
-      break;
-    case "unpause":
-      await setPaused(false);
-      break;
-    case "create":
-      if (args.length < 2) {
-        throw new Error("usage: create <tokenName> <lovelace>");
-      }
-      await create(args[0]!, args[1]!);
-      break;
-    case "redeem":
-      if (args.length < 1) {
-        throw new Error("usage: redeem <createTxHash>");
-      }
-      await redeem(args[0]!);
-      break;
+    case "vault-create": {
+      const [agentArg, limitArg] = args;
+      if (!agentArg || !limitArg) throw new Error("usage: vault-create <agent address or key hash> <dailyLimitAda>");
+      const agentKeyHash = agentArg.startsWith("addr") ? keyHashOf(agentArg) : agentArg;
+      const ownerAddress = await owner.getChangeAddress();
+      const settings = await launchVaultSettings({ ...ownerInput, agentKeyHash });
+      await send(env, provider, "Member list published", settings.built);
+      const created = await createVault({
+        ...ownerInput,
+        settingsSeed: settings.settingsSeed,
+        agentKeyHash,
+        rules: {
+          allowed: [
+            { kind: "key", hash: keyHashOf(ownerAddress) },
+            { kind: "script", hash: MINSWAP_V2_PREPROD_ORDER_SCRIPT },
+            { kind: "script", hash: SUNDAE_V4_PREPROD_ORDER_SCRIPT },
+          ],
+          dailyLimitLovelace: Number(limitArg) * ADA,
+        },
+      });
+      await send(env, provider, "Vault created", created.built);
+      saveVault(created.deployment);
+      console.log(`Saved ${VAULT_FILE}.`);
+      return;
+    }
+    case "deposit": {
+      const [ada] = args;
+      if (!ada) throw new Error("usage: deposit <ada>");
+      const vault = new AgentVault(ownerInput, requireVault());
+      await send(env, provider, "Deposited", await vault.deposit([{ unit: "lovelace", quantity: String(Number(ada) * ADA) }]));
+      return;
+    }
+    case "sweep": {
+      const vault = new AgentVault({ ...ownerInput, wallet: agent ?? owner }, requireVault());
+      const built = await vault.sweepInbox();
+      if (built === null) console.log("Inbox is empty.");
+      else await send(env, provider, "Inbox swept into the vault", built);
+      return;
+    }
+    case "close": {
+      const vault = new AgentVault(ownerInput, requireVault());
+      await send(env, provider, "Vault closed, funds returned to the owner", await vault.close());
+      return;
+    }
+    case "mint-tusd": {
+      const amount = BigInt(args[0] ?? "10000");
+      await send(env, provider, `Minted ${amount} tUSD (${tusdAssetUnit()})`, await mintTusd({ ...ownerInput, amount }));
+      return;
+    }
     default:
       throw new Error(
-        `Unknown command "${command}". ` +
-          "Use: status | settings-init | pause | unpause | create | redeem",
+        `Unknown command "${command}". Commands: status, agent, vault-create, deposit, sweep, close, mint-tusd.`,
       );
   }
 }
 
 main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
+  console.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
 });

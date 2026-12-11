@@ -16,7 +16,7 @@ import {
 } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
-import { hasBundledBlueprint } from "./contract.js";
+import { hasBundledBlueprint } from "./chain.js";
 import { resolveNetwork, waitForTx } from "./node.js";
 import {
   AgentVault,
@@ -46,8 +46,8 @@ const RULE_REJECTED = /withdrawal: script evaluation failed/;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Fund from the devnet faucet, retrying: the gift-card test runs alongside
- * this one, and the faucet refuses a top-up while another is in flight.
+ * Fund from the devnet faucet, retrying: the faucet refuses a top-up while
+ * another is in flight.
  */
 async function topup(provider: YaciProvider, address: string, ada: string): Promise<void> {
   for (let attempt = 1; ; attempt++) {

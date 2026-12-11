@@ -9,14 +9,14 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { GiftCardContract } from "./contract.js";
-import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
+import { chainTime } from "./chain.js";
+import type { VaultDeployment } from "./vault.js";
 
-// Node-only helpers: reading configuration from the environment, persisting the
-// Settings deployment, and wiring up a provider + wallet. Importing this in a
+// Node-only helpers: reading configuration from the environment, persisting a
+// vault deployment, and wiring up a provider + wallet. Importing this in a
 // browser bundle would pull in `node:fs` (via dotenv); frontends import the
-// package root ("." → ./contract + ./settings), which already carries the
-// bundled blueprint, and build their own BrowserWallet.
+// package root ("." → ./chain + ./vault), which already carries the bundled
+// blueprint, and build their own BrowserWallet.
 
 const NETWORK_IDS = { preview: 0, preprod: 0, mainnet: 1 } as const;
 export type Network = keyof typeof NETWORK_IDS;
@@ -40,15 +40,18 @@ export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost"; url: string };
 
-export type GiftCardEnv = {
+export type ChainEnv = {
   network: Network;
   networkId: 0 | 1;
   provider: ProviderConfig;
+  /** The owner's wallet (MNEMONIC). */
   mnemonic: string[];
+  /** The agent's wallet (AGENT_MNEMONIC), when set. */
+  agentMnemonic?: string[];
 };
 
 export type EnvResult =
-  | { ok: true; env: GiftCardEnv }
+  | { ok: true; env: ChainEnv }
   | { ok: false; missing: string[] };
 
 /**
@@ -95,6 +98,7 @@ export function loadEnv(
   if (!mnemonicRaw.trim()) missing.push("MNEMONIC");
   if (missing.length > 0) return { ok: false, missing };
 
+  const agentRaw = (process.env.AGENT_MNEMONIC ?? "").trim();
   return {
     ok: true,
     env: {
@@ -102,6 +106,7 @@ export function loadEnv(
       networkId: NETWORK_IDS[network],
       provider,
       mnemonic: mnemonicRaw.trim().split(/\s+/),
+      ...(agentRaw ? { agentMnemonic: agentRaw.split(/\s+/) } : {}),
     },
   };
 }
@@ -126,7 +131,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
  * the latest block's time and slot.
  */
 export async function resolveNetwork(
-  env: GiftCardEnv,
+  env: ChainEnv,
   provider: ChainProvider,
 ): Promise<NetworkInput> {
   if (env.provider.kind !== "yaci") return env.network;
@@ -158,21 +163,18 @@ export async function resolveNetwork(
 }
 
 /**
- * Where the Settings deployment is persisted. It names public chain data (a
- * seed UTxO and a key hash), so committing it is safe; it is per network, and
- * a reset devnet needs a fresh `just settings-init`.
+ * Where a vault deployment is persisted. It names public chain data (seed
+ * UTxOs, key hashes, rules), so committing it is safe; it is per network, and
+ * a reset devnet needs a fresh `just vault-create`.
  */
-export const DEPLOYMENT_FILE = "settings.json";
+export const VAULT_FILE = "vault.json";
 
-export function loadDeployment(path = DEPLOYMENT_FILE): SettingsDeployment | null {
+export function loadVault(path = VAULT_FILE): VaultDeployment | null {
   if (!existsSync(path)) return null;
-  return JSON.parse(readFileSync(path, "utf-8")) as SettingsDeployment;
+  return JSON.parse(readFileSync(path, "utf-8")) as VaultDeployment;
 }
 
-export function saveDeployment(
-  deployment: SettingsDeployment,
-  path = DEPLOYMENT_FILE,
-): void {
+export function saveVault(deployment: VaultDeployment, path = VAULT_FILE): void {
   writeFileSync(path, `${JSON.stringify(deployment, null, 2)}\n`);
 }
 
@@ -180,7 +182,11 @@ export function saveDeployment(
  * Wire up a provider (Yaci devnet or Demeter, per the environment) and a
  * mnemonic-backed MeshWallet. The wallet is initialized and ready to use.
  */
-export async function createWalletFromEnv(env: GiftCardEnv): Promise<{
+export async function createWalletFromEnv(
+  env: ChainEnv,
+  words: string[] = env.mnemonic,
+  shared?: ChainProvider,
+): Promise<{
   wallet: MeshWallet;
   provider: ChainProvider;
 }> {
@@ -188,44 +194,15 @@ export async function createWalletFromEnv(env: GiftCardEnv): Promise<{
   // MeshWallet reads its UTxOs through the provider's shared cache (kept for
   // 10 s), and a submit clears that cache, so the next build sees the UTxOs
   // the last one spent as gone.
-  const provider = createProvider(env.provider);
+  const provider = shared ?? createProvider(env.provider);
   const wallet = new MeshWallet({
     networkId: env.networkId,
     fetcher: provider,
     submitter: provider,
-    key: { type: "mnemonic", words: env.mnemonic },
+    key: { type: "mnemonic", words },
   });
   await wallet.init();
   return { wallet, provider };
-}
-
-/**
- * Wire up the provider, the wallet, the Settings instance in `deployment`, and
- * a GiftCardContract gated by it. Backend convenience; a frontend constructs
- * ProtocolSettings / GiftCardContract directly with its own wallet.
- */
-export async function createGiftCardContractFromEnv(options: {
-  env: GiftCardEnv;
-  deployment: SettingsDeployment;
-}): Promise<{
-  contract: GiftCardContract;
-  settings: ProtocolSettings;
-  wallet: MeshWallet;
-  provider: ChainProvider;
-}> {
-  const { env, deployment } = options;
-  const { wallet, provider } = await createWalletFromEnv(env);
-  const network = await resolveNetwork(env, provider);
-
-  const settings = new ProtocolSettings({ provider, wallet, network, deployment });
-  const contract = new GiftCardContract({
-    provider,
-    network,
-    wallet,
-    settings: settings.ref,
-  });
-
-  return { contract, settings, wallet, provider };
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

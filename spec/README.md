@@ -9,7 +9,7 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Conventions
 
-- One document per protocol or feature (e.g. `giftcard.md`). Add new ones next
+- One document per protocol or feature (e.g. `protocol.md`). Add new ones next
   to it and list them below.
 - Each document describes **actors**, **assets**, **validators** (parameters,
   datum, redeemer, and the rules they enforce), **transactions** (inputs,
@@ -21,8 +21,6 @@ against: if the code and the spec disagree, one of them is wrong.
 
 ## Documents
 
-- [`protocol.md`](protocol.md): the protocol we are building (DEX and
-  Liqwid integrations, agent vault on the ContractsLibrary smart wallet,
-  arbitrage demo). Draft for team review.
-- [`giftcard.md`](giftcard.md): the gift-card example protocol shipped with the
-  generated project. Replace it with your own protocol's spec.
+- [`protocol.md`](protocol.md): the protocol we are building: the agent vault
+  (ContractsLibrary smart wallet + our `vault_guard` and `vault_inbox`), DEX
+  and lending integrations, and the arbitrage demo.

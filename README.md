@@ -138,18 +138,19 @@ just clean
 - **Devnet (`devnet/`, Yaci DevKit).** `just test-integration` starts a throwaway chain, runs the integration tests
   against it and tears it down. `just -f devnet/Justfile dev` keeps one running and writes its connection details to
   `.env`.
-- **ContractsLibrary (beta).** The current example, a gift card, is gated by a ContractsLibrary **Settings**
-  instance: while its `pause_protocol` flag is set, no gift card can be redeemed. The library is pre-release and not
-  audited.
+- **Agent vault.** A ContractsLibrary (beta) **Smart wallet** owned by the user, with the agent as a co-signer whose
+  every spend must pass our `vault_guard` (funds go only to Minswap/Sundae orders or the owner; orders pay back to the
+  vault's inbox) and the library's daily limit. DEX results land in `vault_inbox` and can only be swept into the
+  vault. Spec: [`spec/protocol.md`](spec/protocol.md). The library is pre-release and not audited.
 
 The protocol's network is set by `CARDANO_NETWORK` in [`.env`](.env). It targets **preprod**, the hackathon's
 deployment network. Public networks need a [Demeter](https://demeter.run) API key (`DEMETER_API_KEY`).
 
 ## Roadmap
 
-1. **Agent vault (on-chain).** Replace the gift card with a vault built on ContractsLibrary's Smart wallet and
-   Settings: the user is the admin, and the assistant's key can spend only within on-chain limits the user sets (a
-   daily cap, allow-listed DEX addresses, a fee cap and an expiry).
+1. **Agent vault (on-chain), built.** A vault on ContractsLibrary's Smart wallet and Settings: the user is the
+   admin, and the assistant's key can spend only within on-chain limits the user sets (a daily cap, allow-listed DEX
+   order scripts, DEX orders that pay back to the vault). Next: a slippage check and the preprod deployment.
 2. **Wallet sign-in and the first swap.** CIP-8 sign-in, then a full swap: quote, plan, policy checks, review,
    wallet signature, submission and confirmation.
 3. **Automations.** Natural-language rules, such as watching the ADA price across two DEX pools, evaluated on a

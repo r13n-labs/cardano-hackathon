@@ -43,8 +43,7 @@ import {
   walletSpendRedeemer,
 } from "@contracts-library/meshjs";
 
-import { bundledBlueprint, findValidator, type GiftCardProvider } from "./contract.js";
-import { chainTime } from "./settings.js";
+import { type ChainProvider, chainTime, validatorCode } from "./chain.js";
 
 // The agent vault: a ContractsLibrary smart wallet owned by a user, with an
 // AI agent as a co-signer whose every spend must pass two rules:
@@ -122,7 +121,7 @@ export type VaultDeployment = {
 
 export type VaultInput = {
   /** Reads chain state and submits. Share it with the wallet (see node.ts). */
-  provider: GiftCardProvider;
+  provider: ChainProvider;
   /** The wallet that pays fees and signs. */
   wallet: TxWallet;
   network: NetworkInput;
@@ -172,13 +171,6 @@ function settingsParamsFor(seed: VaultDeployment["settingsSeed"], ownerKeyHash: 
     applyDelay: 0,
     settingsTokenName: SETTINGS_TOKEN_NAME,
   };
-}
-
-function validatorCode(title: string): string {
-  if (bundledBlueprint === null) {
-    throw new Error("No blueprint bundled: build the on-chain component first (`just build`).");
-  }
-  return findValidator(bundledBlueprint, title);
 }
 
 /** Our vault_inbox validator for one vault. */
@@ -424,6 +416,11 @@ export class AgentVault {
   ) {
     this.scripts = vaultScripts(deployment, networkIdOf(input.network));
     this.builder = new TxBuilder({ network: input.network, provider: input.provider });
+  }
+
+  /** Hash of the spending-period limit script (its state is in the vault datum). */
+  get periodLimitHash(): string {
+    return hashOf(this.scripts.periodLimit);
   }
 
   /** The vault's UTxO (the one holding its NFT). */
