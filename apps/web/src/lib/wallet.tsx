@@ -1,6 +1,8 @@
 import { addressFromHex } from '@ch/domain/address';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { knownWalletFor } from './wallets.ts';
+
 /** The parts of the CIP-30 API this app reads. Everything a wallet returns is treated as untrusted input. */
 interface Cip30Api {
   getNetworkId(): Promise<number>;
@@ -56,7 +58,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<DetectedWallet[]>([]);
   const [state, setState] = useState<WalletState>({ status: 'disconnected' });
 
-  const refreshWallets = useCallback(() => setWallets(detectWallets()), []);
+  // Polled while the connect panel is open, so keep the same array when nothing changed and skip a re-render.
+  const refreshWallets = useCallback(
+    () =>
+      setWallets((current) => {
+        const next = detectWallets();
+        const same = next.length === current.length && next.every((wallet, index) => wallet.id === current[index]?.id);
+        return same ? current : next;
+      }),
+    [],
+  );
 
   const connect = useCallback(async (walletId: string) => {
     const wallet = findWallet(walletId);
@@ -139,10 +150,16 @@ function findWallet(id: string): Cip30Wallet | undefined {
   return isCip30Wallet(candidate) ? candidate : undefined;
 }
 
+/** CIP-30 wallets in `window.cardano`; a wallet injected under two names (Typhon) is listed once. */
 function detectWallets(): DetectedWallet[] {
-  return Object.entries(cardanoGlobal()).flatMap(([id, candidate]) =>
-    isCip30Wallet(candidate) ? [{ id, name: safeName(candidate.name, id), icon: safeIcon(candidate.icon) }] : [],
-  );
+  const seen = new Set<string>();
+  return Object.entries(cardanoGlobal()).flatMap(([id, candidate]) => {
+    if (!isCip30Wallet(candidate)) return [];
+    const identity = knownWalletFor(id)?.id ?? id;
+    if (seen.has(identity)) return [];
+    seen.add(identity);
+    return [{ id, name: safeName(candidate.name, id), icon: safeIcon(candidate.icon) }];
+  });
 }
 
 function isCip30Wallet(value: unknown): value is Cip30Wallet {

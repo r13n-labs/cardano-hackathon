@@ -63,4 +63,10 @@ One easing, `cubic-bezier(0.22, 1, 0.36, 1)` (`--ease`). Buttons lift 1px on hov
 
 ## Components and copy
 
+Form controls never use the browser's native widgets, which the OS draws in its own style:
+
+- **Choices:** use `Dropdown` (`@ch/ui/components/dropdown`) instead of `<select>`. It's a paper menu that opens below its trigger, with an optional muted detail per row (a count) and an orange check on the selected row. A `null` option is the "All …" choice, and `prefix` labels the trigger ("Sort").
+- **On/off filters:** use `ToggleChip` instead of a checkbox. It's a control-sized chip whose square fills orange when on.
+- **Wallets:** the connect panel lists the wallets found in `window.cardano` first, with their own icons. Known wallets that aren't installed link to their official sites, with logos served from `apps/web/public/wallets` (the registry is `apps/web/src/lib/wallets.ts`).
+
 The components are shadcn on Base UI in `packages/ui`. Add one with `pnpm exec shadcn add <name>` in that package, then restyle it with the tokens above. Copy is in sentence case with no exclamation marks or emoji. Changes say what they compare to ("−4.67% vs yesterday"), and short labels end without a full stop.
