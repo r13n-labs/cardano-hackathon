@@ -1,6 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": ["devnet/**"],
+  "ignoreIssues": {
+    "off-chain/src/testing.ts": ["exports"]
+  },
   "workspaces": {
     ".": {
       "entry": ["scripts/collect-research.mjs"]
@@ -10,6 +13,9 @@
     },
     "packages/ui": {
       "ignoreDependencies": ["shadcn"]
+    },
+    "off-chain": {
+      "entry": ["src/keeper/main.ts"]
     }
   }
 }
