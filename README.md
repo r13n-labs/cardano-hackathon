@@ -1,8 +1,10 @@
 # Cardano Hackathon: an AI assistant and agent vault for Cardano DeFi
 
-This app is a workspace for researching and, later, acting on Cardano DeFi. It brings protocol research, yields, wallet
-balances and an assistant into one place, and is built so the assistant can watch markets around the clock without
-ever holding your keys.
+This app is a workspace for researching and acting on Cardano DeFi. It brings protocol research, yields, wallet
+balances and an assistant into one place, and is built so the assistant can watch markets around the clock and trade
+for you without ever holding your keys: it acts from an **agent vault**, an on-chain wallet whose rules (where funds
+may go, how much per day) are enforced by Cardano validators, not by the assistant. The vault runs on **preprod**
+today, trading through Minswap's live batcher; see [Deployed on preprod](#deployed-on-preprod).
 
 Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 [cardano-init](https://github.com/input-output-hk/cardano-init) and composes IOG's
@@ -17,12 +19,15 @@ Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 | Yields | Cardano yield pools with APY split into base and reward, 30-day mean, TVL, stablecoin and impermanent-loss flags. |
 | Portfolio | ADA, staking rewards and native tokens for a connected CIP-30 wallet (Lace, Eternl, …) or any pasted address. A stake address reads the whole wallet account. |
 | Assistant | A chat assistant that answers with read-only tools: protocols, one protocol's details, yields and wallet balances. Answers stream live and say how fresh their data is. |
+| Agent vault (preprod) | An on-chain vault the user owns and the agent co-signs. Our `vault_guard` lets vault funds go only to Minswap V2 / SundaeSwap V4 order scripts or the owner, makes every DEX order pay its result and refund to the vault's inbox and be cancellable only by the owner, and the agent pays every fee itself; a daily cap limits the outflow. Tested end to end on preprod with a real Minswap swap. |
+| Keeper | The automation service (`off-chain/src/keeper`): watches the Minswap and Sundae prices, and when an arbitrage rule fires, buys where the token is cheap and sells where it is dear, both orders paid from the vault in one transaction. Sweeps DEX results from the inbox, logs every check and trade, and serves an HTTP API for the app. |
 
 Every figure shows where it came from and how old it is. Data the app bundled at build time is labelled as a snapshot,
 stale data is flagged, and missing values stay blank instead of becoming zero.
 
-The workspace is read-only for now: it never asks a wallet to sign anything. Execution (swaps, lending), the on-chain
-agent vault and automations are the next phases; see [Roadmap](#roadmap).
+The web workspace is read-only for now: it never asks a wallet to sign anything. Execution runs through the protocol
+side: the agent vault and the keeper, driven from the command line (see [The protocol](#the-protocol-cardano-init))
+until the app's Vault and Automations pages land; see [Roadmap](#roadmap).
 
 ## Architecture
 
@@ -127,8 +132,35 @@ no git or tarball sub-dependencies, and runs install scripts only for the packag
 
 ```bash
 just build    # build the validators first so the blueprint exists, then the off-chain library
-just test     # validator tests, off-chain tests, then the devnet integration test
+just test     # validator tests, off-chain tests, then the devnet integration tests (vault and keeper)
 just clean
+```
+
+Our validators (`on-chain/validators/`), built on IOG's ContractsLibrary:
+
+| Validator | Kind | What it enforces |
+| --- | --- | --- |
+| `vault_guard` | withdraw-0 rule script, run on every vault spend | Vault value goes only to allowed credentials (DEX order scripts, the owner) or back to the vault; everyone else gets back at most what they put in, so the agent pays every fee itself; no hidden outflows (deposits, proposals, donations). Minswap V2 and SundaeSwap V4 orders must pay their result and refund to the inbox, be cancellable only by the owner, and cap the batcher fee. |
+| `vault_inbox` | spend | DEX results land here; anyone may sweep them, but only into the vault (its NFT-bearing output must grow by at least what leaves the inbox). |
+| `tusd` | mint | Demo stablecoin: anyone may mint up to 10,000 per transaction. Preprod only. |
+
+The vault itself is ContractsLibrary's `smart_wallet` (owner = admin; members owner + agent, threshold 1, kept in a
+ContractsLibrary Settings UTxO) with the library's `lovelace_spending_period_limit` as the daily cap. 33 Aiken tests
+cover the rules and the attacks against them (the agent paying itself or a stranger, pocketing vault tokens, a DEX
+order paying the agent or letting it cancel, sweeping the inbox elsewhere, …), and the devnet tests run the whole flow.
+
+Drive it with `just -f off-chain/Justfile <recipe>`; keys go in `off-chain/.env.local` (see
+[`off-chain/.env.example`](off-chain/.env.example): `MNEMONIC` for the owner, `AGENT_MNEMONIC` for the agent, and a
+`BLOCKFROST_PROJECT_ID` or `DEMETER_API_KEY` for preprod):
+
+```bash
+just -f off-chain/Justfile vault-create <agent address> <daily limit ADA>   # member list + vault, saves vault.json
+just -f off-chain/Justfile deposit <ada>
+just -f off-chain/Justfile agent-swap <ada> <token unit>                   # the agent swaps on Minswap from the vault
+just -f off-chain/Justfile sweep                                           # inbox -> vault
+just -f off-chain/Justfile status                                          # balance, daily spend, inbox
+just -f off-chain/Justfile keeper                                          # the automation service, API on :8790
+just -f off-chain/Justfile close                                           # the owner takes everything back
 ```
 
 - **On-chain (`on-chain/`, Aiken).** Its build writes the CIP-57 blueprint to `blueprint/plutus.json`, which the
@@ -138,22 +170,57 @@ just clean
 - **Devnet (`devnet/`, Yaci DevKit).** `just test-integration` starts a throwaway chain, runs the integration tests
   against it and tears it down. `just -f devnet/Justfile dev` keeps one running and writes its connection details to
   `.env`.
-- **Agent vault.** A ContractsLibrary (beta) **Smart wallet** owned by the user, with the agent as a co-signer whose
-  every spend must pass our `vault_guard` (funds go only to Minswap/Sundae orders or the owner; orders pay back to the
-  vault's inbox) and the library's daily limit. DEX results land in `vault_inbox` and can only be swept into the
-  vault. Spec: [`spec/protocol.md`](spec/protocol.md). The library is pre-release and not audited.
+- **Spec.** [`spec/protocol.md`](spec/protocol.md): actors, validators, transactions and invariants. The
+  ContractsLibrary is pre-release and not audited.
 
 The protocol's network is set by `CARDANO_NETWORK` in [`.env`](.env). It targets **preprod**, the hackathon's
-deployment network. Public networks need a [Demeter](https://demeter.run) API key (`DEMETER_API_KEY`).
+deployment network. Public networks need a [Blockfrost](https://blockfrost.io) project id (`BLOCKFROST_PROJECT_ID`) or
+a [Demeter](https://demeter.run) API key (`DEMETER_API_KEY`).
+
+## Deployed on preprod
+
+The demo vault (its parameters are in [`off-chain/vault.json`](off-chain/vault.json)). Our validators are
+parameterised per vault, so these are this vault's instances:
+
+| What | Address / hash |
+| --- | --- |
+| Vault (ContractsLibrary smart wallet) | `addr_test1wr6zc9cvhcqqdc0p2f9y9k0ty6lv233900yaqr4vcsqum2smlq04t` (script `f42c170cbe0006e1e1524a42d9eb26bec546257bc9d00eacc401cdaa`) |
+| Vault NFT | policy `f42c170cbe0006e1e1524a42d9eb26bec546257bc9d00eacc401cdaa`, name `VAULT` |
+| `vault_guard` (registered stake credential) | `083fbedeedea416b4f3a552d17b49a798cbf50f10299b7316b939e8d` |
+| Daily limit (`lovelace_spending_period_limit`, 500 ADA / 24 h) | `37fa2d9fbbd2db8face3c4f102cf653512509dcf09c37b845a6e9b64` |
+| `vault_inbox` | `addr_test1wrc7ln9h3ahatp4ml2v7w852f9a2agtswgndqvgd3h4406cfd8mw3` (script `f1efccb78f6fd586bbfa99e71e8a497aaea1707226d0310d8deb57eb`) |
+| Member list (ContractsLibrary Settings) | `addr_test1wzddpvradse3qcx8s8thuqvd0duwn3dyvkvqr46cg8cpuhsaxn8js` (policy `9ad0b07d6c331060c781d77e018d7b78e9c5a4659801d75841f01e5e`) |
+| `tusd` minting policy | `e020f3f2030b684ede8628a22ae4477bb0e2a54df76f4b0a9e4e3f05` |
+| Minswap V2 order script (allowed) | `da9525463841173ad1230b1d5a1b5d0a3116bbdeb4412327148a1b7a` |
+| SundaeSwap V4 order script (allowed) | `2d066c461f37f3a41d2b2e57df0bff04cdf1ac799d06cb103f685ff2` |
+
+The flow on preprod, end to end:
+
+1. Member list published: [`29509a2b…`](https://preprod.cardanoscan.io/transaction/29509a2bb5c12ba133ec18fdf670dc6db7b0c55dc62dac1ad51250b243f167df)
+2. Vault created, rules registered: [`032ef9c3…`](https://preprod.cardanoscan.io/transaction/032ef9c3c807f5165d9846f39eb9e65a489aaf49df216ef7beb8cf66ca3ba3ad)
+3. 1,000 ADA deposited: [`2f64dc69…`](https://preprod.cardanoscan.io/transaction/2f64dc6957c9baf8f58dcf48268638abd69fc7c9d691120f7a0e5aabc4833d40)
+4. The agent swaps 50 ADA for tUSDM on Minswap from the vault, approved on-chain by the vault's rules: [`572c97a5…`](https://preprod.cardanoscan.io/transaction/572c97a5cfa1dbd12ad813fdad41e67ddb9fc0a2f805931b639d1feb6b97a940)
+5. Minswap's batcher fills it at the quoted price and pays the inbox: [`baec60ec…`](https://preprod.cardanoscan.io/transaction/baec60ec8ab35030cdff5cf620c752968189832e7a4b624b1a5fc71c3f0e5015)
+6. The inbox is swept into the vault: [`3b771e63…`](https://preprod.cardanoscan.io/transaction/3b771e63e026a6424ac643981550d5e63c06ff24b43fa71d2bb5658a57da0db8)
+
+The agent paying itself, paying a stranger, or sending 600 ADA past the 500 ADA daily cap are all rejected by the
+vault's scripts on preprod, before anything is submitted.
 
 ## Roadmap
 
-1. **Agent vault (on-chain), built.** A vault on ContractsLibrary's Smart wallet and Settings: the user is the
-   admin, and the assistant's key can spend only within on-chain limits the user sets (a daily cap, allow-listed DEX
-   order scripts, DEX orders that pay back to the vault). Next: a slippage check and the preprod deployment.
+1. **Agent vault (on-chain), built and on preprod.** A vault on ContractsLibrary's Smart wallet and Settings: the
+   user is the admin, and the assistant's key can spend only within on-chain limits the user sets (a daily cap,
+   allow-listed DEX order scripts, DEX orders that pay back to the vault). Next: a slippage check against an oracle
+   price (Pyth).
 2. **Wallet sign-in and the first swap.** CIP-8 sign-in, then a full swap: quote, plan, policy checks, review,
    wallet signature, submission and confirmation.
 3. **Automations.** Natural-language rules, such as watching the ADA price across two DEX pools, evaluated on a
-   schedule. They notify or propose an action, and execute only through the vault's limits.
+   schedule, executing only through the vault's limits. The keeper service and its API are built; next are the app's
+   Automations page and rule creation from chat.
 4. **Trading, lending and an MCP server.** A candlestick trade view, a lending adapter, and a Cardano MCP server for
    other agents.
+
+## Team
+
+- Aleksa Urosevic: protocol, validators, the agent vault, the keeper.
+- Tanish Baansal: app, web workspace, Worker API, assistant, DEX adapters.
