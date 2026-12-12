@@ -145,10 +145,15 @@ second asset.
   HTTP API on port 8790 for the web app and the chat assistant:
   `GET /status`, `GET|POST /rules`, `PATCH|DELETE /rules/:id`,
   `GET /activity`, and `POST /demo/push` (moves a fake pool's price).
-  Prices are fake until the live pool readers land (preprod); for the demo
-  we create our own ADA/tUSD pools on both DEXes and push one pool's price
-  to open the gap. Sundae V4 orders still need their real `config_token` and
-  `constraints` before they are scooped on preprod.
+  Prices are fake (`KEEPER_PRICES=fake`, local tests) or live
+  (`KEEPER_PRICES=live`): Minswap V2 pools read through Koios, SundaeSwap V4
+  pools through Sundae's API. Sundae's preprod ADA/tUSD pool is constant-sum
+  (a fixed price), and the keeper quotes it at that price, not the reserve
+  ratio. Sundae V4 orders are "basic" swap orders as the Sundae SDK's
+  `swapIntent` places them (basic-order and fee constraints, the deployment's
+  config token). The keeper places no new trade while the last one's orders
+  are still open, and only the owner can cancel an order
+  (`just -f off-chain/Justfile sundae-cancel`).
 - **Chat bot:** OpenRouter model with fixed tools: market data, yields, quote,
   swap, limit order, cancel, create automation. In Wallet mode it shows a
   review card and the user signs. In Vault mode the agent executes within the

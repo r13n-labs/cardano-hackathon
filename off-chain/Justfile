@@ -65,10 +65,14 @@ mint-tusd amount="10000": _install
 keeper: _install
     pnpm exec tsx src/keeper/main.ts
 
-# One agent swap from the vault on Minswap V2 (preprod): <ada> into <token>
-# (policy id + hex name), result to the inbox. Signed by AGENT_MNEMONIC.
-agent-swap ada token slippage="3": _install
-    pnpm exec tsx src/keeper/swap.ts {{ada}} {{token}} {{slippage}}
+# One agent swap from the vault (preprod): <ada> into <token> (policy id + hex
+# name) on <venue> (minswap | sundae), result to the inbox. Signed by AGENT_MNEMONIC.
+agent-swap ada token slippage="3" venue="minswap": _install
+    pnpm exec tsx src/keeper/swap.ts {{ada}} {{token}} {{slippage}} {{venue}}
+
+# Cancel a SundaeSwap V4 order as the owner (MNEMONIC) and take the funds back.
+sundae-cancel order: _install
+    pnpm exec tsx src/keeper/sundae-cancel.ts {{order}}
 
 clean:
     @rm -rf node_modules dist

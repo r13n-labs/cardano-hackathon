@@ -156,10 +156,11 @@ Drive it with `just -f off-chain/Justfile <recipe>`; keys go in `off-chain/.env.
 ```bash
 just -f off-chain/Justfile vault-create <agent address> <daily limit ADA>   # member list + vault, saves vault.json
 just -f off-chain/Justfile deposit <ada>
-just -f off-chain/Justfile agent-swap <ada> <token unit>                   # the agent swaps on Minswap from the vault
+just -f off-chain/Justfile agent-swap <ada> <token unit> 3 minswap|sundae  # the agent swaps from the vault
 just -f off-chain/Justfile sweep                                           # inbox -> vault
 just -f off-chain/Justfile status                                          # balance, daily spend, inbox
 just -f off-chain/Justfile keeper                                          # the automation service, API on :8790
+just -f off-chain/Justfile sundae-cancel <order tx#ix>                    # the owner cancels a Sundae order
 just -f off-chain/Justfile close                                           # the owner takes everything back
 ```
 
@@ -205,6 +206,15 @@ The flow on preprod, end to end:
 
 The agent paying itself, paying a stranger, or sending 600 ADA past the 500 ADA daily cap are all rejected by the
 vault's scripts on preprod, before anything is submitted.
+
+The keeper, live on preprod (`KEEPER_PRICES=live`), on the ADA/tUSD pair both DEXes list (tUSD costs 1.89 ADA on
+Sundae's fixed-price pool and 2.01 on Minswap, a 6.3% gap):
+
+1. It buys tUSD on SundaeSwap with 15 ADA and sells tUSD on Minswap, both orders paid from the vault in one
+   transaction: [`1f250985…`](https://preprod.cardanoscan.io/transaction/1f250985bfb2ee6024411ab4c3844505d71325f9543da25bab50cff883e6a9c5)
+2. Sundae's scooper fills the buy at the quote, 7.91025 tUSD to the inbox: [`742a4716…`](https://preprod.cardanoscan.io/transaction/742a47160c936559078ad95ef39fe78faeffecc6c61574491616e526c7e8d48d)
+3. Minswap's batcher fills the sell at the quote, 15.740457 ADA to the inbox: [`eac81363…`](https://preprod.cardanoscan.io/transaction/eac81363a7a62c5c810405e9b7e5733dcbd9e2e77688bc5ee7ecb57efebe2235)
+4. The keeper sweeps both into the vault on its next ticks.
 
 ## Roadmap
 

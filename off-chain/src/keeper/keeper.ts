@@ -4,7 +4,7 @@ import type { BuiltTx } from "@meshsdk/core";
 
 import type { AgentVault } from "../vault.js";
 import { arbPayouts, type OrderContext } from "./orders.js";
-import { type ArbRule, decide, type PoolSnapshot, type Venue } from "./plan.js";
+import { type ArbRule, decide, type PoolSnapshot, spotAdaPerToken, type Venue } from "./plan.js";
 import type { PriceSource } from "./sources.js";
 
 // The keeper: on every tick it sweeps the vault's inbox, reads both pools,
@@ -81,6 +81,11 @@ export type KeeperOptions = {
   orders: Omit<OrderContext, "inboxHash">;
   /** Sign, submit and wait for a transaction; returns its hash. */
   submit: (built: BuiltTx) => Promise<string>;
+  /**
+   * Whether a trade's DEX orders are all filled or cancelled. When given, no
+   * new trade goes out while the last one's orders are still open.
+   */
+  ordersSettled?: (txHash: string) => Promise<boolean>;
   now?: () => number;
 };
 
@@ -128,7 +133,10 @@ export class Keeper {
       this.opts.sources.minswap.read(),
       this.opts.sources.sundae.read(),
     ]);
-    const price = (p: PoolSnapshot) => Number(p.reserveAda) / Number(p.reserveToken);
+    const price = (p: PoolSnapshot) => {
+      const spot = spotAdaPerToken(p);
+      return Number(spot.numerator) / Number(spot.denominator);
+    };
     this.market = {
       at: this.now(),
       pools: { minswap, sundae },
@@ -152,6 +160,33 @@ export class Keeper {
       return false;
     }
     const { plan } = decision;
+    // One open trade at a time: wait for the last one's orders to settle.
+    const lastTrade = this.opts.store.activity(MAX_ACTIVITY).find((a) => a.kind === "trade" && a.txHash);
+    if (lastTrade?.txHash && this.opts.ordersSettled && !(await this.opts.ordersSettled(lastTrade.txHash))) {
+      this.opts.store.log({
+        at: this.now(),
+        kind: "check",
+        ruleId: rule.id,
+        gapBps: plan.gapBps,
+        message: "No trade: the last trade's orders are still open",
+      });
+      return false;
+    }
+    // The sell leg sells tokens the vault already holds.
+    const vaultUtxo = await this.opts.vault.fetch();
+    const held = BigInt(
+      vaultUtxo.output.amount.find((a) => a.unit === this.opts.orders.tokenUnit)?.quantity ?? "0",
+    );
+    if (held < plan.sell.tokenIn) {
+      this.opts.store.log({
+        at: this.now(),
+        kind: "check",
+        ruleId: rule.id,
+        gapBps: plan.gapBps,
+        message: `No trade: the vault holds ${held} of the token and the sell leg needs ${plan.sell.tokenIn}`,
+      });
+      return false;
+    }
     const payouts = arbPayouts(plan, market.pools, {
       ...this.opts.orders,
       inboxHash: this.opts.vault.scripts.inboxHash,

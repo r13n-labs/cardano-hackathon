@@ -15,7 +15,7 @@
       "ignoreDependencies": ["shadcn"]
     },
     "off-chain": {
-      "entry": ["src/keeper/main.ts", "src/keeper/swap.ts"]
+      "entry": ["src/keeper/main.ts", "src/keeper/swap.ts", "src/keeper/sundae-cancel.ts"]
     }
   }
 }

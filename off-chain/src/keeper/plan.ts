@@ -14,7 +14,37 @@ export type PoolSnapshot = {
   feeBps: bigint;
   /** Minswap only: the LP asset an order names to address this pool. */
   lpAsset?: { policyId: string; assetNameHex: string };
+  /**
+   * Set for a constant-sum pool (e.g. Sundae V4 `constant_sum`): it trades at
+   * this fixed price, token per ADA as a fraction, whatever its reserves, until
+   * one side runs out. Without it the pool is constant product.
+   */
+  fixedTokenPerAda?: { numerator: bigint; denominator: bigint };
 };
+
+const FEE_DENOMINATOR = 10_000n;
+
+/** ADA per token at the pool's current price, as a fraction. */
+export function spotAdaPerToken(pool: PoolSnapshot): { numerator: bigint; denominator: bigint } {
+  if (pool.fixedTokenPerAda) {
+    return { numerator: pool.fixedTokenPerAda.denominator, denominator: pool.fixedTokenPerAda.numerator };
+  }
+  return spotPrice(pool.reserveAda, pool.reserveToken);
+}
+
+/** Output of selling `amountIn` of ADA (`"buy"`: get token) or of token (`"sell"`: get ADA). */
+export function quote(pool: PoolSnapshot, side: "buy" | "sell", amountIn: bigint): bigint {
+  if (!pool.fixedTokenPerAda) {
+    return side === "buy"
+      ? quoteExactIn(pool.reserveAda, pool.reserveToken, amountIn, pool.feeBps).amountOut
+      : quoteExactIn(pool.reserveToken, pool.reserveAda, amountIn, pool.feeBps).amountOut;
+  }
+  const { numerator, denominator } = pool.fixedTokenPerAda;
+  const afterFee = (amountIn * (FEE_DENOMINATOR - pool.feeBps)) / FEE_DENOMINATOR;
+  const out = side === "buy" ? (afterFee * numerator) / denominator : (afterFee * denominator) / numerator;
+  const available = side === "buy" ? pool.reserveToken : pool.reserveAda;
+  return out > available ? available : out;
+}
 
 /** An arbitrage automation: act when the two venues' prices differ enough. */
 export type ArbRule = {
@@ -49,7 +79,7 @@ export type Decision = { kind: "trade"; plan: ArbPlan } | { kind: "skip"; reason
 
 /** Price of the token in ADA at `b` against `a`, in basis points (positive when `b` is dearer). */
 export function priceGapBps(a: PoolSnapshot, b: PoolSnapshot): number {
-  return Number(gapBps(spotPrice(a.reserveAda, a.reserveToken), spotPrice(b.reserveAda, b.reserveToken)));
+  return Number(gapBps(spotAdaPerToken(a), spotAdaPerToken(b)));
 }
 
 /** Decide whether `rule` trades between pools `a` and `b` at time `now`. */
@@ -64,9 +94,9 @@ export function decide(a: PoolSnapshot, b: PoolSnapshot, rule: ArbRule, now: num
   }
   const [cheap, dear] = gap > 0 ? [a, b] : [b, a];
   const adaIn = BigInt(rule.tradeLovelace);
-  const bought = quoteExactIn(cheap.reserveAda, cheap.reserveToken, adaIn, cheap.feeBps);
-  const sold = quoteExactIn(dear.reserveToken, dear.reserveAda, bought.amountOut, dear.feeBps);
-  const profit = sold.amountOut - adaIn;
+  const tokenOut = quote(cheap, "buy", adaIn);
+  const adaOut = quote(dear, "sell", tokenOut);
+  const profit = adaOut - adaIn;
   if (profit < BigInt(rule.minProfitLovelace)) {
     return { kind: "skip", reason: "expected profit too small after price impact", gapBps: gap };
   }
@@ -78,14 +108,14 @@ export function decide(a: PoolSnapshot, b: PoolSnapshot, rule: ArbRule, now: num
       buy: {
         venue: cheap.venue,
         adaIn,
-        tokenOut: bought.amountOut,
-        minTokenOut: minimumReceived(bought.amountOut, slippage),
+        tokenOut,
+        minTokenOut: minimumReceived(tokenOut, slippage),
       },
       sell: {
         venue: dear.venue,
-        tokenIn: bought.amountOut,
-        adaOut: sold.amountOut,
-        minAdaOut: minimumReceived(sold.amountOut, slippage),
+        tokenIn: tokenOut,
+        adaOut,
+        minAdaOut: minimumReceived(adaOut, slippage),
       },
       expectedProfitLovelace: profit,
     },

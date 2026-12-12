@@ -14,6 +14,8 @@ import { AgentVault } from "../vault.js";
 import { Keeper, KeeperStore } from "./keeper.js";
 import type { PoolSnapshot } from "./plan.js";
 import { MinswapLiveSource } from "./minswap-live.js";
+import { preprodOrdersSettled } from "./settled.js";
+import { SundaeLiveSource } from "./sundae-live.js";
 import { createKeeperServer } from "./server.js";
 import { FakePriceSource, type PriceSource } from "./sources.js";
 
@@ -21,8 +23,7 @@ import { FakePriceSource, type PriceSource } from "./sources.js";
 //
 //   MNEMONIC          the vault owner's wallet (only its key hash is used here)
 //   AGENT_MNEMONIC    the agent's wallet: signs the vault spends, pays fees
-//   KEEPER_PRICES     fake (default) | live: Minswap read live from preprod, Sundae
-//                     simulated at the same starting price (its reader comes next)
+//   KEEPER_PRICES     fake (default) | live: both pools read live on preprod
 //   KEEPER_TOKEN      live mode: the token traded against ADA (policy id + hex name)
 //   KEEPER_INTERVAL_MS  tick interval, default 20000
 //   KEEPER_PORT       API port, default 8790
@@ -57,20 +58,18 @@ async function main(): Promise<void> {
   const live = (process.env.KEEPER_PRICES ?? "fake") === "live";
   const tokenUnit = live ? (process.env.KEEPER_TOKEN ?? "").trim() : tusdAssetUnit();
   if (live && !tokenUnit) throw new Error("Live prices need KEEPER_TOKEN (policy id + hex name).");
-  const fakes = fakePools();
-  let sources: { minswap: PriceSource; sundae: PriceSource } = fakes;
-  if (live) {
-    const minswap = new MinswapLiveSource(tokenUnit);
-    const start = await minswap.read();
-    fakes.sundae.set({ reserveAda: start.reserveAda, reserveToken: start.reserveToken });
-    sources = { minswap, sundae: fakes.sundae };
-  }
+  const fakes = live ? undefined : fakePools();
+  const sources: { minswap: PriceSource; sundae: PriceSource } = fakes ?? {
+    minswap: new MinswapLiveSource(tokenUnit),
+    sundae: new SundaeLiveSource(tokenUnit),
+  };
   const store = new KeeperStore(process.env.KEEPER_STATE ?? "keeper-state.json");
   const keeper = new Keeper({
     vault,
     sources,
     store,
     orders: { ownerKeyHash: deployment.ownerKeyHash, tokenUnit, networkId: env.networkId },
+    ...(live ? { ordersSettled: preprodOrdersSettled } : {}),
     submit: async (built) => {
       await built.sign();
       await built.submit();
@@ -80,7 +79,7 @@ async function main(): Promise<void> {
   });
 
   const port = Number(process.env.KEEPER_PORT ?? 8790);
-  createKeeperServer({ keeper, store, fakes, tokenUnit }).listen(port);
+  createKeeperServer({ keeper, store, ...(fakes ? { fakes } : {}), tokenUnit }).listen(port);
   const agentAddress = await agent.getChangeAddress();
   console.log(`Keeper API on http://localhost:${port} (agent ${deserializeAddress(agentAddress).pubKeyHash})`);
 

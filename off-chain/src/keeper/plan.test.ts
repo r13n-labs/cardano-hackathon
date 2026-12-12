@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type ArbRule, decide, type PoolSnapshot, priceGapBps } from "./plan.js";
+import { type ArbRule, decide, type PoolSnapshot, priceGapBps, quote } from "./plan.js";
 
 const ADA = 1_000_000n;
 
@@ -71,3 +71,36 @@ describe("decide", () => {
     expect(d).toMatchObject({ kind: "skip", reason: "expected profit too small after price impact" });
   });
 });
+
+describe("fixed-price (constant-sum) pools", () => {
+  // Sundae V4's preprod ADA/tUSD pool: 0.53 tUSD per ADA, 0.5% fee.
+  const sundae: PoolSnapshot = {
+    venue: "sundae",
+    reserveAda: 10_591_740_844n,
+    reserveToken: 4_327_101_656n,
+    feeBps: 50n,
+    fixedTokenPerAda: { numerator: 53n, denominator: 100n },
+  };
+  // Minswap's preprod ADA/tUSD pool: about 1.99 ADA per tUSD, 1% fee.
+  const minswap: PoolSnapshot = {
+    venue: "minswap",
+    reserveAda: 9_367_482_466n,
+    reserveToken: 4_697_236_189n,
+    feeBps: 100n,
+  };
+
+  it("quotes at the fixed price, not the reserve ratio (matches a real preprod fill)", () => {
+    // 20 ADA bought 10.547 tUSD on preprod (order 3c8290e1…, fill aeae5ddb…).
+    expect(quote(sundae, "buy", 20_000_000n)).toBe(10_547_000n);
+  });
+
+  it("sees Sundae as the cheap side and buys there", () => {
+    const d = decide(minswap, sundae, { ...rule, tradeLovelace: 15_000_000, minGapBps: 300 }, 0);
+    expect(d.kind).toBe("trade");
+    if (d.kind !== "trade") return;
+    expect(d.plan.buy.venue).toBe("sundae");
+    expect(d.plan.sell.venue).toBe("minswap");
+    expect(d.plan.gapBps).toBeLessThan(-400);
+  });
+});
+
