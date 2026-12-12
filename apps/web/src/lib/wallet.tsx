@@ -1,5 +1,5 @@
 import { addressFromHex } from '@ch/domain/address';
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { knownWalletFor } from './wallets.ts';
 
@@ -43,6 +43,11 @@ interface WalletContextValue {
   connect(walletId: string): Promise<void>;
   disconnect(): void;
   refreshWallets(): void;
+  /**
+   * Re-reads the connected wallet's network and address without a new approval prompt. Resolves false when the
+   * wallet no longer answers (some wallets drop the session when their network changes), meaning reconnect.
+   */
+  refreshAccount(): Promise<boolean>;
 }
 
 const STORAGE_KEY = 'ch.wallet';
@@ -57,6 +62,7 @@ const WalletContext = createContext<WalletContextValue | null>(null);
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<DetectedWallet[]>([]);
   const [state, setState] = useState<WalletState>({ status: 'disconnected' });
+  const session = useRef<Cip30Api | null>(null);
 
   // Polled while the connect panel is open, so keep the same array when nothing changed and skip a re-render.
   const refreshWallets = useCallback(
@@ -75,37 +81,56 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setState({ status: 'error', walletId, message: 'That wallet is no longer available in this browser.' });
       return;
     }
+    const label = knownWalletFor(walletId)?.name ?? safeName(wallet.name, walletId);
     setState({ status: 'connecting', walletId });
+    let api: Cip30Api;
     try {
-      const api = await wallet.enable();
-      const [networkId, changeHex, rewardHexes] = await Promise.all([
-        api.getNetworkId(),
-        api.getChangeAddress(),
-        api.getRewardAddresses(),
-      ]);
-      const address = typeof changeHex === 'string' ? addressFromHex(changeHex) : null;
-      const firstReward = Array.isArray(rewardHexes) ? rewardHexes[0] : undefined;
-      const stakeAddress = typeof firstReward === 'string' ? addressFromHex(firstReward) : null;
-      if (!address || (networkId !== 0 && networkId !== 1)) {
-        setState({ status: 'error', walletId, message: 'The wallet returned an address this app cannot read.' });
+      api = await withTimeout(wallet.enable(), ENABLE_TIMEOUT_MS);
+    } catch (error) {
+      console.warn(`${label} did not enable`, error);
+      setState({ status: 'error', walletId, message: enableFailure(label, error) });
+      return;
+    }
+    try {
+      const account = await readAccount(api);
+      if (!account) {
+        setState({ status: 'error', walletId, message: `${label} returned an address this app cannot read.` });
         return;
       }
+      session.current = api;
       localStorage.setItem(STORAGE_KEY, walletId);
+      setState({ status: 'connected', walletId, name: label, icon: safeIcon(wallet.icon), ...account });
+    } catch (error) {
+      console.warn(`${label} did not share an address`, error);
+      const { info } = walletError(error);
       setState({
-        status: 'connected',
+        status: 'error',
         walletId,
-        name: safeName(wallet.name, walletId),
-        icon: safeIcon(wallet.icon),
-        networkId,
-        address,
-        stakeAddress,
+        message: `${label} connected but did not share an address${info ? `: ${info}` : ''}. Check that it has an unlocked account.`,
       });
+    }
+  }, []);
+
+  const refreshAccount = useCallback(async () => {
+    const api = session.current;
+    if (!api) return false;
+    try {
+      const account = await readAccount(api);
+      if (!account) return false;
+      setState((current) =>
+        current.status === 'connected' &&
+        (current.networkId !== account.networkId || current.address !== account.address)
+          ? { ...current, ...account }
+          : current,
+      );
+      return true;
     } catch {
-      setState({ status: 'error', walletId, message: 'The wallet declined the connection.' });
+      return false;
     }
   }, []);
 
   const disconnect = useCallback(() => {
+    session.current = null;
     localStorage.removeItem(STORAGE_KEY);
     setState({ status: 'disconnected' });
   }, []);
@@ -128,8 +153,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [connect, refreshWallets]);
 
   const value = useMemo(
-    () => ({ wallets, state, connect, disconnect, refreshWallets }),
-    [wallets, state, connect, disconnect, refreshWallets],
+    () => ({ wallets, state, connect, disconnect, refreshWallets, refreshAccount }),
+    [wallets, state, connect, disconnect, refreshWallets, refreshAccount],
   );
   return <WalletContext value={value}>{children}</WalletContext>;
 }
@@ -138,6 +163,22 @@ export function useWallet(): WalletContextValue {
   const context = useContext(WalletContext);
   if (!context) throw new Error('useWallet must be used inside WalletProvider.');
   return context;
+}
+
+/** The wallet's network and addresses, or null when it returns something this app cannot read. */
+async function readAccount(
+  api: Cip30Api,
+): Promise<{ networkId: number; address: string; stakeAddress: string | null } | null> {
+  const [networkId, changeHex, rewardHexes] = await Promise.all([
+    api.getNetworkId(),
+    api.getChangeAddress(),
+    api.getRewardAddresses(),
+  ]);
+  const address = typeof changeHex === 'string' ? addressFromHex(changeHex) : null;
+  const firstReward = Array.isArray(rewardHexes) ? rewardHexes[0] : undefined;
+  const stakeAddress = typeof firstReward === 'string' ? addressFromHex(firstReward) : null;
+  if (!address || (networkId !== 0 && networkId !== 1)) return null;
+  return { networkId, address, stakeAddress };
 }
 
 function cardanoGlobal(): Record<string, unknown> {
@@ -171,6 +212,59 @@ function isCip30Wallet(value: unknown): value is Cip30Wallet {
     'isEnabled' in value &&
     typeof value.isEnabled === 'function'
   );
+}
+
+/** How long to wait for the wallet's approval prompt before telling the user to look for it. */
+const ENABLE_TIMEOUT_MS = 120_000;
+
+class WalletTimeout extends Error {}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new WalletTimeout()), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/** CIP-30 errors are plain objects `{ code, info }` (code -3 means the user or wallet refused). */
+function walletError(error: unknown): { code: number | null; info: string | null } {
+  if (typeof error === 'string') return { code: null, info: clip(error) };
+  if (typeof error !== 'object' || error === null) return { code: null, info: null };
+  const code = 'code' in error && typeof error.code === 'number' ? error.code : null;
+  const info =
+    'info' in error && typeof error.info === 'string'
+      ? clip(error.info)
+      : 'message' in error && typeof error.message === 'string'
+        ? clip(error.message)
+        : null;
+  return { code, info };
+}
+
+function clip(text: string): string | null {
+  return text.trim().slice(0, 160) || null;
+}
+
+function enableFailure(label: string, error: unknown): string {
+  if (error instanceof WalletTimeout) {
+    return `No answer from ${label}. Open ${label}, unlock it and approve this site, then try again.`;
+  }
+  const { code, info } = walletError(error);
+  if (code === -3) {
+    return `${label} refused the connection${info ? ` (${info})` : ''}. Approve this site when ${label} asks; if it is listed under ${label}'s authorized dApps as blocked, remove it and try again.`;
+  }
+  if (code === -4) return `The account changed in ${label} while connecting. Try again.`;
+  return info
+    ? `${label} could not connect: ${info}${code === null ? '' : ` (code ${code})`}`
+    : `${label} did not connect. Open ${label}, unlock it, then try again.`;
 }
 
 function safeName(name: unknown, fallback: string): string {

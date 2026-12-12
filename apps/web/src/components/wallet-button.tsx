@@ -1,8 +1,9 @@
 import { resolveWalletNetwork } from '@ch/domain/network';
-import { Badge } from '@ch/ui/components/badge';
 import { Button } from '@ch/ui/components/button';
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ch/ui/components/popover';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ch/ui/components/tooltip';
+import { cn } from 'cn';
 import { ArrowRightIcon, ArrowUpRightIcon, LoaderIcon, LogOutIcon, WalletIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -32,10 +33,13 @@ export function WalletButton() {
     const matches = network ? resolveWalletNetwork(state.networkId, network) !== null : true;
     return (
       <div className="flex items-center gap-2">
-        {!matches ? (
-          <Badge variant="outline" className="border-warning/40 text-warning">
-            Wallet on another network
-          </Badge>
+        {!matches && network ? (
+          <NetworkSwitch
+            walletId={state.walletId}
+            walletName={state.name}
+            walletNetworkId={state.networkId}
+            appNetwork={network}
+          />
         ) : null}
         <span className="inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-2.5 text-xs">
           {state.icon ? <img src={state.icon} alt="" className="size-4" /> : <WalletIcon className="size-4" />}
@@ -143,6 +147,102 @@ export function WalletButton() {
         </footer>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** Where each wallet keeps its network setting; wallets not listed get generic steps. */
+const SWITCH_STEPS: Record<string, (network: string) => readonly string[]> = {
+  lace: (network) => ['Open Lace', 'Go to Settings, then Network', `Choose ${network}`],
+};
+
+/**
+ * Shown while the wallet and the app are on different networks. CIP-30 gives websites no way to change a wallet's
+ * network, so this explains where to switch it and watches for the change: it re-reads the wallet every few
+ * seconds, and the header updates on its own once the networks match.
+ */
+function NetworkSwitch({
+  walletId,
+  walletName,
+  walletNetworkId,
+  appNetwork,
+}: {
+  walletId: string;
+  walletName: string;
+  walletNetworkId: number;
+  appNetwork: string;
+}) {
+  const { refreshAccount, connect } = useWallet();
+  const [lost, setLost] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const target = appNetwork.charAt(0).toUpperCase() + appNetwork.slice(1);
+  const steps = SWITCH_STEPS[knownWalletFor(walletId)?.id ?? '']?.(target) ?? [
+    `Open ${walletName}`,
+    'Find its network setting',
+    `Choose ${target}`,
+  ];
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void refreshAccount().then((answered) => setLost(!answered));
+    }, 3_000);
+    return () => window.clearInterval(timer);
+  }, [refreshAccount]);
+
+  async function checkNow() {
+    setChecking(true);
+    setLost(!(await refreshAccount()));
+    setChecking(false);
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-warning/40 text-warning hover:border-warning/60 aria-expanded:bg-accent"
+          />
+        }
+      >
+        <span className="size-1.5 shrink-0 animate-pulse bg-warning-dot" />
+        Switch to {target}
+      </PopoverTrigger>
+      <PopoverContent align="end">
+        <PopoverTitle>
+          Switch {walletName} to {target}
+        </PopoverTitle>
+        <PopoverDescription>
+          {walletName} is on {walletNetworkId === 1 ? 'Mainnet' : 'a test network'}. Wallets don't let websites change
+          their network, so switch it in {walletName}; this page picks up the change on its own.
+        </PopoverDescription>
+        <ol className="flex flex-col gap-2">
+          {steps.map((step, index) => (
+            <li key={step} className="flex items-center gap-3 text-[13px]">
+              <span className="grid size-6 shrink-0 place-items-center rounded-md bg-secondary text-xs tabular-nums">
+                {index + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
+        <div className="flex items-center justify-between gap-3 border-t pt-3">
+          <span className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+            <span className={cn('size-1.5 shrink-0', lost ? 'bg-negative' : 'animate-pulse bg-warning-dot')} />
+            {lost ? `${walletName} stopped answering` : 'Watching for the switch'}
+          </span>
+          {lost ? (
+            <Button size="sm" onClick={() => void connect(walletId)}>
+              Reconnect
+            </Button>
+          ) : (
+            <Button size="sm" variant="outline" disabled={checking} onClick={() => void checkNow()}>
+              Check now
+            </Button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
