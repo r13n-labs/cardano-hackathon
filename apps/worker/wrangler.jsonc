@@ -39,7 +39,7 @@
     {
       "binding": "DB",
       "database_name": "ch-preprod",
-      "database_id": "00000000-0000-4000-8000-000000000001",
+      "database_id": "034cb06f-65d0-4c0a-8c70-6c5a6a19e1cf",
       "migrations_dir": "migrations"
     }
   ],
