@@ -33,6 +33,20 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- The app ---
+# Run everything against preprod with one command: the protocol API (the
+# keeper, http://localhost:8790) and the web app with its Worker. Needs
+# off-chain/.env.local (MNEMONIC, AGENT_MNEMONIC, BLOCKFROST_PROJECT_ID: see
+# off-chain/.env.example) and apps/worker/.dev.vars (see README). Ctrl-C stops both.
+frontend:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    trap 'kill 0' EXIT
+    (cd off-chain && KEEPER_PRICES="${KEEPER_PRICES:-live}" \
+      KEEPER_TOKEN="${KEEPER_TOKEN:-2683585ff7507ed47ab20d4343a30bd656bed81d8e9c510ffed820b074555344}" \
+      pnpm exec tsx src/keeper/main.ts) &
+    pnpm dev
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'

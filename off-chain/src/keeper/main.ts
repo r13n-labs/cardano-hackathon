@@ -6,17 +6,16 @@ import {
   loadEnv,
   loadVault,
   resolveNetwork,
-  VAULT_FILE,
   waitForTx,
 } from "../node.js";
 import { tusdAssetUnit } from "../tusd.js";
-import { AgentVault } from "../vault.js";
-import { Keeper, KeeperStore } from "./keeper.js";
+import { KeeperHub, VaultRegistry } from "./hub.js";
 import type { PoolSnapshot } from "./plan.js";
 import { MinswapLiveSource } from "./minswap-live.js";
 import { preprodOrdersSettled } from "./settled.js";
 import { SundaeLiveSource } from "./sundae-live.js";
 import { createKeeperServer } from "./server.js";
+import { TxApi } from "./txapi.js";
 import { FakePriceSource, type PriceSource } from "./sources.js";
 
 // Runs the keeper: ticks on an interval and serves its API.
@@ -27,7 +26,7 @@ import { FakePriceSource, type PriceSource } from "./sources.js";
 //   KEEPER_TOKEN      live mode: the token traded against ADA (policy id + hex name)
 //   KEEPER_INTERVAL_MS  tick interval, default 20000
 //   KEEPER_PORT       API port, default 8790
-//   KEEPER_STATE      rules + activity file, default keeper-state.json
+//   KEEPER_VAULTS     folder of every user's vault + its rules and activity, default vaults
 
 const ADA = 1_000_000n;
 
@@ -47,13 +46,16 @@ async function main(): Promise<void> {
   if (!loaded.ok) throw new Error(`Missing configuration: ${loaded.missing.join(", ")}`);
   const env = loaded.env;
   if (!env.agentMnemonic) throw new Error("Set AGENT_MNEMONIC: the keeper signs as the agent.");
-  const deployment = loadVault();
-  if (deployment === null) throw new Error(`No ${VAULT_FILE}; create a vault first (just vault-create).`);
 
   const provider = createProvider(env.provider);
   const { wallet: agent } = await createWalletFromEnv(env, env.agentMnemonic, provider);
   const network = await resolveNetwork(env, provider);
-  const vault = new AgentVault({ provider, wallet: agent, network }, deployment);
+  const agentKeyHash = deserializeAddress(await agent.getChangeAddress()).pubKeyHash;
+
+  // Every user's vault lives in the registry; the CLI's vault.json joins it once.
+  const registry = new VaultRegistry(process.env.KEEPER_VAULTS ?? "vaults");
+  const legacy = loadVault();
+  if (legacy && !registry.get(legacy.ownerKeyHash)) registry.save(legacy);
 
   const live = (process.env.KEEPER_PRICES ?? "fake") === "live";
   const tokenUnit = live ? (process.env.KEEPER_TOKEN ?? "").trim() : tusdAssetUnit();
@@ -63,12 +65,15 @@ async function main(): Promise<void> {
     minswap: new MinswapLiveSource(tokenUnit),
     sundae: new SundaeLiveSource(tokenUnit),
   };
-  const store = new KeeperStore(process.env.KEEPER_STATE ?? "keeper-state.json");
-  const keeper = new Keeper({
-    vault,
+  const hub = new KeeperHub({
+    registry,
+    provider,
+    network,
+    agent,
+    agentKeyHash,
     sources,
-    store,
-    orders: { ownerKeyHash: deployment.ownerKeyHash, tokenUnit, networkId: env.networkId },
+    tokenUnit,
+    networkId: env.networkId,
     ...(live ? { ordersSettled: preprodOrdersSettled } : {}),
     submit: async (built) => {
       await built.sign();
@@ -79,13 +84,12 @@ async function main(): Promise<void> {
   });
 
   const port = Number(process.env.KEEPER_PORT ?? 8790);
-  createKeeperServer({ keeper, store, ...(fakes ? { fakes } : {}), tokenUnit }).listen(port);
-  const agentAddress = await agent.getChangeAddress();
-  console.log(`Keeper API on http://localhost:${port} (agent ${deserializeAddress(agentAddress).pubKeyHash})`);
+  createKeeperServer({ hub, txApi: new TxApi(hub), ...(fakes ? { fakes } : {}), tokenUnit }).listen(port);
+  console.log(`Keeper API on http://localhost:${port} (agent ${agentKeyHash}, ${registry.all().length} vault(s))`);
 
   const interval = Number(process.env.KEEPER_INTERVAL_MS ?? 20_000);
   const loop = async () => {
-    await keeper.tick();
+    await hub.tickAll();
     setTimeout(loop, interval);
   };
   await loop();

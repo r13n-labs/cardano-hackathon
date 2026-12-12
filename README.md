@@ -83,6 +83,9 @@ cp apps/worker/.dev.vars.example apps/worker/.dev.vars
 pnpm dev                                         # one dev server: the web app and the Worker
 ```
 
+To run the whole app against preprod, including the protocol API that the vault and automations use, run
+`just frontend` instead: it starts the keeper (see [Protocol API](#protocol-api)) and `pnpm dev` together.
+
 Open the URL Vite prints. Research, yields and portfolio work without any keys. For the assistant, add an
 [OpenRouter](https://openrouter.ai) key to `apps/worker/.dev.vars`; without one, chat says it is unavailable and
 everything else keeps working.
@@ -178,6 +181,29 @@ The protocol's network is set by `CARDANO_NETWORK` in [`.env`](.env). It targets
 deployment network. Public networks need a [Blockfrost](https://blockfrost.io) project id (`BLOCKFROST_PROJECT_ID`) or
 a [Demeter](https://demeter.run) API key (`DEMETER_API_KEY`).
 
+## Protocol API
+
+The keeper (`off-chain/src/keeper/`) is also the API the web app uses for everything on-chain: every user's vault,
+its automations and activity, the live market, and the transactions a user signs. It runs as a Node service next to
+the Worker (it keeps a loop running, which a Worker cannot), on `http://localhost:8790` by default. A vault is
+addressed by its owner's wallet address; the server never holds a user's keys.
+
+| Endpoint | What |
+| --- | --- |
+| `GET /market` | Live Minswap and Sundae prices and the gap |
+| `GET /vaults/:owner` | The vault: ADA, tokens, today's spending against the limit, the inbox (`vault: null` if none) |
+| `GET`, `POST /vaults/:owner/rules`; `PATCH`, `DELETE /vaults/:owner/rules/:id` | The vault's automations |
+| `GET /vaults/:owner/activity` | Every check, trade and sweep, newest first |
+| `POST /tx/vault/create` | `{ owner, dailyLimitAda }`: the member list, then (call again) the vault |
+| `POST /tx/vault/deposit`, `/tx/vault/close`, `/tx/sundae/cancel` | Unsigned transactions for the owner |
+| `POST /tx/submit` | `{ tx, witnessSet }`: adds the wallet's CIP-30 witness set and submits |
+
+Transactions come back unsigned (`{ tx, txHash }`); the browser wallet signs them with `signTx(tx, true)` and the
+app posts the witness set to `/tx/submit`. A 409 means "not yet" (for example, waiting for the member list to
+confirm before the vault can be built). The API is unauthenticated in this hackathon build: anyone can read a vault
+or edit its automations, but a rule can only steer the agent within the vault's on-chain limits, and every
+owner transaction needs the owner's signature.
+
 ## Deployed on preprod
 
 The demo vault (its parameters are in [`off-chain/vault.json`](off-chain/vault.json)). Our validators are
@@ -220,8 +246,8 @@ Sundae's fixed-price pool and 2.01 on Minswap, a 6.3% gap):
 
 1. **Agent vault (on-chain), built and on preprod.** A vault on ContractsLibrary's Smart wallet and Settings: the
    user is the admin, and the assistant's key can spend only within on-chain limits the user sets (a daily cap,
-   allow-listed DEX order scripts, DEX orders that pay back to the vault). Next: a slippage check against an oracle
-   price (Pyth).
+   allow-listed DEX order scripts, DEX orders that pay back to the vault). Next: the app's Vault page on top of the
+   protocol API.
 2. **Wallet sign-in and the first swap.** CIP-8 sign-in, then a full swap: quote, plan, policy checks, review,
    wallet signature, submission and confirmation.
 3. **Automations.** Natural-language rules, such as watching the ADA price across two DEX pools, evaluated on a

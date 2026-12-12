@@ -47,3 +47,5 @@ Thumbs.db
 # Keeper runtime state (rules + activity)
 off-chain/keeper-state.json
 off-chain/vault.pending.json
+# Keeper registry: every user vault, its rules and activity
+off-chain/vaults/

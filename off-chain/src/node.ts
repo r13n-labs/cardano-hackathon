@@ -4,6 +4,7 @@ import { config as loadDotenv } from "dotenv";
 import {
   BlockfrostProvider,
   customNetwork,
+  type IFetcher,
   MeshWallet,
   type NetworkInput,
   YaciProvider,
@@ -222,7 +223,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * see a stale wallet.
  */
 export async function waitForTx(
-  provider: ChainProvider,
+  provider: IFetcher,
   txHash: string,
   address?: string,
   timeoutMs = 180_000,

@@ -119,11 +119,17 @@ export type VaultDeployment = {
   rules: VaultRules;
 };
 
+/**
+ * Who pays and signs: a wallet, or a bech32 address whose UTxOs the builder
+ * reads itself (for building a transaction a browser wallet signs later).
+ */
+export type Payer = TxWallet | string;
+
 export type VaultInput = {
   /** Reads chain state and submits. Share it with the wallet (see node.ts). */
   provider: ChainProvider;
-  /** The wallet that pays fees and signs. */
-  wallet: TxWallet;
+  /** The wallet (or address) that pays fees and signs. */
+  wallet: Payer;
   network: NetworkInput;
 };
 
@@ -443,7 +449,7 @@ export class AgentVault {
   }
 
   /** Add funds. Deposits are open: any wallet may top the vault up. */
-  async deposit(amount: Asset[], payer: TxWallet = this.input.wallet): Promise<BuiltTx> {
+  async deposit(amount: Asset[], payer: Payer = this.input.wallet): Promise<BuiltTx> {
     const vault = await this.fetch();
     const datum = vaultDatum(this.scripts, readPeriodState(vault, hashOf(this.scripts.periodLimit)));
     const parts = walletDepositParts({

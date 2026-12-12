@@ -34,6 +34,7 @@
     "@ch/adapters": "workspace:*",
     "@contracts-library/meshjs": "catalog:",
     "@meshsdk/core": "catalog:",
+    "@meshsdk/transaction": "catalog:",
     "dotenv": "catalog:"
   },
   "devDependencies": {
