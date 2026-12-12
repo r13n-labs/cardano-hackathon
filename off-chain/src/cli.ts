@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+
 import { deserializeAddress, type MeshWallet } from "@meshsdk/core";
 
 import { hasBundledBlueprint } from "./chain.js";
@@ -35,6 +37,11 @@ import { mintTusd, tusdAssetUnit } from "./tusd.js";
 //   tsx src/cli.ts mint-tusd <amount>       demo stablecoin, up to 10,000 per tx
 
 const ADA = 1_000_000;
+
+/** Step 1 of vault-create (the member list) is kept here until step 2 lands. */
+const PENDING_FILE = "vault.pending.json";
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function requireEnv(): ChainEnv {
   if (!hasBundledBlueprint()) {
@@ -142,23 +149,39 @@ async function main(): Promise<void> {
       if (!agentArg || !limitArg) throw new Error("usage: vault-create <agent address or key hash> <dailyLimitAda>");
       const agentKeyHash = agentArg.startsWith("addr") ? keyHashOf(agentArg) : agentArg;
       const ownerAddress = await owner.getChangeAddress();
-      const settings = await launchVaultSettings({ ...ownerInput, agentKeyHash });
-      await send(env, provider, "Member list published", settings.built);
-      const created = await createVault({
-        ...ownerInput,
-        settingsSeed: settings.settingsSeed,
-        agentKeyHash,
-        rules: {
-          allowed: [
-            { kind: "key", hash: keyHashOf(ownerAddress) },
-            { kind: "script", hash: MINSWAP_V2_PREPROD_ORDER_SCRIPT },
-            { kind: "script", hash: SUNDAE_V4_PREPROD_ORDER_SCRIPT },
-          ],
-          dailyLimitLovelace: Number(limitArg) * ADA,
-        },
-      });
+      // Step 1: publish the member list, unless a previous run already did.
+      let settingsSeed: { txHash: string; outputIndex: number };
+      if (existsSync(PENDING_FILE)) {
+        settingsSeed = JSON.parse(readFileSync(PENDING_FILE, "utf-8"));
+        console.log(`Reusing the member list from ${PENDING_FILE}.`);
+      } else {
+        const settings = await launchVaultSettings({ ...ownerInput, agentKeyHash });
+        await send(env, provider, "Member list published", settings.built);
+        settingsSeed = settings.settingsSeed;
+        writeFileSync(PENDING_FILE, `${JSON.stringify(settingsSeed)}\n`);
+      }
+      // Step 2: create the vault. The wallet caches its UTxOs for 10 s, so it
+      // can still list the one step 1 spent; retry until it sees the change.
+      const rules = {
+        allowed: [
+          { kind: "key" as const, hash: keyHashOf(ownerAddress) },
+          { kind: "script" as const, hash: MINSWAP_V2_PREPROD_ORDER_SCRIPT },
+          { kind: "script" as const, hash: SUNDAE_V4_PREPROD_ORDER_SCRIPT },
+        ],
+        dailyLimitLovelace: Number(limitArg) * ADA,
+      };
+      let created: Awaited<ReturnType<typeof createVault>> | undefined;
+      for (let attempt = 1; created === undefined; attempt++) {
+        try {
+          created = await createVault({ ...ownerInput, settingsSeed, agentKeyHash, rules });
+        } catch (error) {
+          if (attempt >= 8 || !String((error as Error).message).includes("No UTxO left")) throw error;
+          await sleep(8_000);
+        }
+      }
       await send(env, provider, "Vault created", created.built);
       saveVault(created.deployment);
+      rmSync(PENDING_FILE, { force: true });
       console.log(`Saved ${VAULT_FILE}.`);
       return;
     }

@@ -1,0 +1,29 @@
+{
+  "settingsSeed": {
+    "txHash": "48ac2290e2a326a342c8a69f6f0d6a08c23a117cea260df6ff2fbaad64911a3b",
+    "outputIndex": 0
+  },
+  "walletSeed": {
+    "txHash": "29509a2bb5c12ba133ec18fdf670dc6db7b0c55dc62dac1ad51250b243f167df",
+    "outputIndex": 1
+  },
+  "ownerKeyHash": "1895262d9c6d3cfde70af5495c0bcac92e6d076a0b421d9906b27c60",
+  "agentKeyHash": "8a66ec3dea92d2a35988a8885e1ffb848e5a6bacecdd784280b50c23",
+  "rules": {
+    "allowed": [
+      {
+        "kind": "key",
+        "hash": "1895262d9c6d3cfde70af5495c0bcac92e6d076a0b421d9906b27c60"
+      },
+      {
+        "kind": "script",
+        "hash": "da9525463841173ad1230b1d5a1b5d0a3116bbdeb4412327148a1b7a"
+      },
+      {
+        "kind": "script",
+        "hash": "2d066c461f37f3a41d2b2e57df0bff04cdf1ac799d06cb103f685ff2"
+      }
+    ],
+    "dailyLimitLovelace": 500000000
+  }
+}

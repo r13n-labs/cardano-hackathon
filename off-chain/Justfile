@@ -65,5 +65,10 @@ mint-tusd amount="10000": _install
 keeper: _install
     pnpm exec tsx src/keeper/main.ts
 
+# One agent swap from the vault on Minswap V2 (preprod): <ada> into <token>
+# (policy id + hex name), result to the inbox. Signed by AGENT_MNEMONIC.
+agent-swap ada token slippage="3": _install
+    pnpm exec tsx src/keeper/swap.ts {{ada}} {{token}} {{slippage}}
+
 clean:
     @rm -rf node_modules dist
