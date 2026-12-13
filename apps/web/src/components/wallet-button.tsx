@@ -13,7 +13,7 @@ import {
   LogOutIcon,
   WalletIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { shortAddress } from '../lib/format.ts';
 import { useHealth } from '../lib/queries.ts';
@@ -23,8 +23,55 @@ import { KNOWN_WALLETS, knownWalletFor } from '../lib/wallets.ts';
 const ROW =
   'flex h-16 w-full items-center gap-3 rounded-xl border bg-card px-3 text-left transition-[transform,background-color,border-color] duration-150 ease-out hover:-translate-y-px hover:border-[#1b1a1733] hover:bg-[#fbfaf6] active:translate-y-0 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 outline-none';
 
+/** The header's wallet control: connect, or the connected wallet with its address. */
 export function WalletButton() {
-  const { wallets, state, connect, disconnect, refreshWallets } = useWallet();
+  const { state, disconnect } = useWallet();
+  if (state.status !== 'connected') return <ConnectWallet />;
+  return (
+    <div className="flex items-center gap-2">
+      <NetworkSwitch />
+      <CopyAddress address={state.address} icon={state.icon} />
+      <Tooltip>
+        <TooltipTrigger render={<Button size="icon-sm" variant="ghost" aria-label="Disconnect" onClick={disconnect} />}>
+          <LogOutIcon />
+        </TooltipTrigger>
+        <TooltipContent>Disconnect</TooltipContent>
+      </Tooltip>
+    </div>
+  );
+}
+
+/**
+ * The button to put where a page needs a wallet: connect one, or switch the connected one to the app's network. Shows
+ * nothing once the wallet is ready.
+ */
+export function WalletAction({ className }: { className?: string }) {
+  const { state } = useWallet();
+  return state.status === 'connected' ? (
+    <NetworkSwitch size="lg" className={className} />
+  ) : (
+    <ConnectWallet size="lg" className={className} />
+  );
+}
+
+/** What a page shows in place of content that needs a wallet. */
+export function ConnectCard({ title, note, children }: { title: string; note: string; children?: ReactNode }) {
+  return (
+    <section className="enter flex flex-col gap-5 rounded-2xl bg-card p-6 ring-1 ring-border">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-lg font-medium">{title}</h2>
+          <p className="max-w-[60ch] text-[13px] leading-relaxed text-muted-foreground">{note}</p>
+        </div>
+        <WalletAction className="max-sm:w-full" />
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; className?: string | undefined }) {
+  const { wallets, state, connect, refreshWallets } = useWallet();
   const network = useHealth().data?.network;
   const [open, setOpen] = useState(false);
 
@@ -37,38 +84,13 @@ export function WalletButton() {
     return () => window.clearInterval(timer);
   }, [open, refreshWallets]);
 
-  if (state.status === 'connected') {
-    const matches = network ? resolveWalletNetwork(state.networkId, network) !== null : true;
-    return (
-      <div className="flex items-center gap-2">
-        {!matches && network ? (
-          <NetworkSwitch
-            walletId={state.walletId}
-            walletName={state.name}
-            walletNetworkId={state.networkId}
-            appNetwork={network}
-          />
-        ) : null}
-        <CopyAddress address={state.address} icon={state.icon} />
-        <Tooltip>
-          <TooltipTrigger
-            render={<Button size="icon-sm" variant="ghost" aria-label="Disconnect" onClick={disconnect} />}
-          >
-            <LogOutIcon />
-          </TooltipTrigger>
-          <TooltipContent>Disconnect</TooltipContent>
-        </Tooltip>
-      </div>
-    );
-  }
-
   const detected = new Set(wallets.flatMap((wallet) => knownWalletFor(wallet.id)?.id ?? []));
   const installable = KNOWN_WALLETS.filter((wallet) => !detected.has(wallet.id));
   const connectingId = state.status === 'connecting' ? state.walletId : null;
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger render={<Button size="sm" />}>
+      <SheetTrigger render={<Button size={size} className={className} />}>
         <WalletIcon />
         {connectingId ? 'Connecting…' : 'Connect wallet'}
       </SheetTrigger>
@@ -165,16 +187,37 @@ const SWITCH_STEPS: Record<string, (network: string) => readonly string[]> = {
  * network, so this explains where to switch it and watches for the change: it re-reads the wallet every few
  * seconds, and the header updates on its own once the networks match.
  */
-function NetworkSwitch({
+function NetworkSwitch({ size = 'sm', className }: { size?: 'sm' | 'lg'; className?: string | undefined }) {
+  const { state } = useWallet();
+  const appNetwork = useHealth().data?.network;
+  if (state.status !== 'connected' || !appNetwork) return null;
+  if (resolveWalletNetwork(state.networkId, appNetwork) !== null) return null;
+  return (
+    <SwitchSteps
+      walletId={state.walletId}
+      walletName={state.name}
+      walletNetworkId={state.networkId}
+      appNetwork={appNetwork}
+      size={size}
+      className={className}
+    />
+  );
+}
+
+function SwitchSteps({
   walletId,
   walletName,
   walletNetworkId,
   appNetwork,
+  size,
+  className,
 }: {
   walletId: string;
   walletName: string;
   walletNetworkId: number;
   appNetwork: string;
+  size: 'sm' | 'lg';
+  className: string | undefined;
 }) {
   const { refreshAccount, connect } = useWallet();
   const [lost, setLost] = useState(false);
@@ -204,9 +247,9 @@ function NetworkSwitch({
       <PopoverTrigger
         render={
           <Button
-            size="sm"
+            size={size}
             variant="outline"
-            className="border-warning/40 text-warning hover:border-warning/60 aria-expanded:bg-accent"
+            className={cn('border-warning/40 text-warning hover:border-warning/60 aria-expanded:bg-accent', className)}
           />
         }
       >

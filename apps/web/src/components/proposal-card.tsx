@@ -7,6 +7,7 @@ import type { AutomationProposal, TradeProposal } from '../lib/chat.tsx';
 import { KeeperError, useRuleMutations } from '../lib/keeper.ts';
 import { VENUE_NAMES } from '../lib/trade.ts';
 import { useWallet } from '../lib/wallet.tsx';
+import { WalletAction } from './wallet-button.tsx';
 
 /** Something the assistant drafted, as a card the user can act on. The assistant itself cannot press the button. */
 export function ProposalCard({ proposal }: { proposal: AutomationProposal | TradeProposal }) {
@@ -45,7 +46,6 @@ function AutomationCard({ rule }: { rule: AutomationProposal }) {
   const { create } = useRuleMutations(owner, signMessage);
   const { kind: _kind, currentGapPct, netAdaNow, ...draft } = rule;
 
-  const blocked = owner === null ? 'Connect a wallet on Preprod to add this to its vault.' : null;
   const noVault = create.error instanceof KeeperError && create.error.status === 404;
 
   return (
@@ -88,11 +88,19 @@ function AutomationCard({ rule }: { rule: AutomationProposal }) {
         </p>
       ) : (
         <>
-          <Button onClick={() => create.mutate(draft)} disabled={blocked !== null || create.isPending}>
-            {create.isPending ? <LoaderIcon className="animate-spin" /> : <PlusIcon />}
-            Add to vault
-          </Button>
-          {blocked ? <p className="text-xs leading-relaxed text-muted-foreground">{blocked}</p> : null}
+          {owner === null ? (
+            <>
+              <WalletAction className="w-full" />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Then you can add this rule to your vault. The draft stays here.
+              </p>
+            </>
+          ) : (
+            <Button onClick={() => create.mutate(draft)} disabled={create.isPending}>
+              {create.isPending ? <LoaderIcon className="animate-spin" /> : <PlusIcon />}
+              Add to vault
+            </Button>
+          )}
           {create.isError ? (
             <p role="alert" className="text-xs leading-relaxed text-destructive">
               {noVault ? (

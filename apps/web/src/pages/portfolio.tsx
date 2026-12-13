@@ -6,6 +6,7 @@ import { type FormEvent, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
+import { ConnectCard } from '../components/wallet-button.tsx';
 import { formatAda, formatDate, formatQuantity, shortAddress } from '../lib/format.ts';
 import { useHealth, usePortfolio } from '../lib/queries.ts';
 import { useWallet } from '../lib/wallet.tsx';
@@ -52,11 +53,10 @@ export function PortfolioPage() {
       </form>
 
       {!target ? (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Connect a wallet, or paste any address or stake address above.
-          </CardContent>
-        </Card>
+        <ConnectCard
+          title="Connect your wallet to see your balances"
+          note="It shows your ADA, staking rewards and every token you hold. Reading only: nothing needs signing. You can also paste any address above."
+        />
       ) : null}
       {portfolio.isLoadingError ? (
         <ErrorNotice error={portfolio.error} onRetry={() => void portfolio.refetch()} />

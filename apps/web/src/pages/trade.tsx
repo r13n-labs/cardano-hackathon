@@ -15,6 +15,7 @@ import { ErrorNotice, LoadingRows } from '../components/states.tsx';
 import { type Step, Steps } from '../components/steps.tsx';
 import { TxLink } from '../components/tx-link.tsx';
 import { Notice } from '../components/vault-gate.tsx';
+import { WalletAction } from '../components/wallet-button.tsx';
 import { formatAge } from '../lib/format.ts';
 import {
   estimate,
@@ -38,6 +39,7 @@ import { useWallet } from '../lib/wallet.tsx';
 
 const VENUES: readonly Venue[] = ['minswap', 'sundae'];
 const PREPROD_ID = 0;
+const FAUCET_URL = 'https://docs.cardano.org/cardano-testnets/tools/faucet';
 
 export function TradePage() {
   const search = useSearch({ from: '/trade' });
@@ -254,16 +256,28 @@ function Ticket({ market, address }: { market: TradeMarket; address: string | nu
         )}
 
         {error ? <Notice>{error}</Notice> : null}
-        <Button type="submit" size="lg" disabled={!address || preparing || !(value > 0) || limitMissing}>
-          {preparing ? <LoaderIcon className="animate-spin" /> : null}
-          {preparing ? 'Preparing' : 'Review order'}
-        </Button>
-        {address ? null : (
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {state.status === 'connected'
-              ? 'Switch your wallet to Preprod to trade. The button at the top shows how.'
-              : 'Connect a wallet on Preprod to trade. Test ADA is free from the Cardano faucet.'}
-          </p>
+        {address ? (
+          <Button type="submit" size="lg" disabled={preparing || !(value > 0) || limitMissing}>
+            {preparing ? <LoaderIcon className="animate-spin" /> : null}
+            {preparing ? 'Preparing' : 'Review order'}
+          </Button>
+        ) : (
+          <>
+            <WalletAction className="w-full" />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {state.status === 'connected' ? (
+                'Your wallet is on another network. Trading here runs on Preprod.'
+              ) : (
+                <>
+                  Trading here runs on Preprod, with test ADA that is free from the{' '}
+                  <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="text-link hover:underline">
+                    Cardano faucet
+                  </a>
+                  .
+                </>
+              )}
+            </p>
+          </>
         )}
       </form>
     </Panel>
@@ -552,7 +566,9 @@ function OpenOrders({ address }: { address: string | null }) {
         <span className="hidden text-xs text-muted-foreground sm:inline">Minswap, read from the chain</span>
       </header>
       {address === null ? (
-        <p className="py-4 text-[13px] text-muted-foreground">Connect a wallet on Preprod to see its open orders.</p>
+        <p className="py-4 text-[13px] text-muted-foreground">
+          Your open orders show here once your wallet is connected.
+        </p>
       ) : orders.isLoadingError ? (
         <ErrorNotice error={orders.error} onRetry={() => void orders.refetch()} />
       ) : !orders.data ? (

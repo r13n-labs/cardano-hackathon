@@ -7,6 +7,7 @@ import { type KeeperHealth, keeperTx, localKeeper, type UnsignedTx, useKeeperHea
 import { useWallet } from '../lib/wallet.tsx';
 import { DemoVault } from './demo-vault.tsx';
 import { LoadingRows } from './states.tsx';
+import { ConnectCard } from './wallet-button.tsx';
 
 /**
  * Renders its children only when the vault service answers and a wallet is connected, with the owner's address (the
@@ -27,16 +28,57 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
     );
   }
   if (health.isLoadingError) {
-    return <DemoVault note="The agent is not answering right now, so you cannot open your own vault for the moment." />;
+    return (
+      <div className="flex flex-col gap-8">
+        <Notice>
+          The agent's service is not answering, so your vault cannot be opened here right now. Your funds are safe: the
+          vault is on the chain, not on this site. Try again in a minute.
+        </Notice>
+        <DemoVault />
+      </div>
+    );
   }
   if (state.status !== 'connected') {
-    return <DemoVault note="Connect a wallet on Preprod to create your own vault, or to see the one it has." />;
+    return (
+      <div className="flex flex-col gap-8">
+        <ConnectCard
+          title="Connect your wallet to open your vault"
+          note="A vault belongs to the wallet that created it. Use that wallet to open yours, or any wallet on Preprod to create one."
+        >
+          <ol className="grid gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-3">
+            {FIRST_STEPS.map(([title, detail], index) => (
+              <li key={title} className="flex flex-col gap-1 bg-popover p-4">
+                <span className="flex items-center gap-2 text-[13px] font-medium">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-md bg-secondary text-[11px] tabular-nums">
+                    {index + 1}
+                  </span>
+                  {title}
+                </span>
+                <span className="text-xs leading-relaxed text-muted-foreground">{detail}</span>
+              </li>
+            ))}
+          </ol>
+        </ConnectCard>
+        <DemoVault />
+      </div>
+    );
   }
   if (state.networkId !== 0) {
-    return <Notice>The vault runs on preprod. Switch your wallet to preprod, then reconnect.</Notice>;
+    return (
+      <ConnectCard
+        title="Your wallet is on another network"
+        note="The vault runs on Preprod, Cardano's test network. Switch your wallet there and this page continues on its own."
+      />
+    );
   }
   return children(state.address, health.data);
 }
+
+const FIRST_STEPS: [title: string, detail: string][] = [
+  ['Create your vault', 'Two signatures and a daily limit that Cardano enforces.'],
+  ['Add ADA and tUSD', 'The agent trades from the vault, never from your wallet.'],
+  ['Tell it when to trade', 'In plain words, to the assistant. Pause it or close the vault any time.'],
+];
 
 export function Notice({ children }: { children: ReactNode }) {
   return (

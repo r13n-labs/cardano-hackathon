@@ -26,11 +26,8 @@ interface DemoVaultInfo {
   events: VaultEvent[];
 }
 
-/**
- * The team's own preprod vault, read from the chain, for visitors without one. Nothing here can be changed or signed.
- * `note` says what the visitor needs for their own.
- */
-export function DemoVault({ note }: { note: string }) {
+/** The team's own vault, as an example for someone who has none open. Nothing in it can be changed or signed. */
+export function DemoVault() {
   const vault = useQuery({
     queryKey: ['vault', 'demo'],
     queryFn: ({ signal }) => getJson<DemoVaultInfo>('/api/vault/demo', signal),
@@ -39,10 +36,19 @@ export function DemoVault({ note }: { note: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="enter flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-dashed border-foreground/25 px-5 py-4">
-        <p className="max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground">
-          {note} Until then, this is our demo vault on preprod, read live from the chain.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <h2 className="flex items-center gap-3 text-[15px]">
+            Example: our team's vault
+            <span className="tag h-6" data-tone="warn">
+              <span className="dot" />
+              Not yours
+            </span>
+          </h2>
+          <p className="text-[13px] text-muted-foreground">
+            A real vault on preprod that our agent trades from, read live from the chain.
+          </p>
+        </div>
         {vault.data ? (
           <a
             href={explorerAddress(vault.data.address)}
@@ -50,11 +56,11 @@ export function DemoVault({ note }: { note: string }) {
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-[13px] text-link underline-offset-4 hover:underline"
           >
-            View the vault on Cardanoscan
+            View on Cardanoscan
             <ExternalLinkIcon className="size-3.5" />
           </a>
         ) : null}
-      </section>
+      </header>
       {vault.isLoadingError ? (
         <ErrorNotice error={vault.error} onRetry={() => void vault.refetch()} />
       ) : vault.data ? (
