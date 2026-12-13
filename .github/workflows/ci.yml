@@ -47,11 +47,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - name: Install Aiken
+      # Pin the release asset directly. aikup's anonymous API request can hit the
+      # shared runner IP's GitHub rate limit before any tests run.
+      - name: Install Aiken v1.1.24
+        working-directory: ${{ runner.temp }}
         run: |
-          npm install -g @aiken-lang/aikup
-          aikup install v1.1.24
-          echo "$HOME/.aiken/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 "https://github.com/aiken-lang/aiken/releases/download/v1.1.24/aiken-x86_64-unknown-linux-musl.tar.gz" -o aiken.tar.gz
+          echo "c378acccdaf9533f3375ea623c948d3dcb21f7e8c5ecbb741162c53653470b13  aiken.tar.gz" | sha256sum --check
+          tar -xzf aiken.tar.gz aiken-x86_64-unknown-linux-musl/aiken
+          echo "$RUNNER_TEMP/aiken-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: "1.59.0"
