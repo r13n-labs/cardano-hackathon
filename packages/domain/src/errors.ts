@@ -1,5 +1,6 @@
 export const ERROR_CODES = [
   'invalid_request',
+  'unauthorized',
   'not_found',
   'conflict',
   'rate_limited',
@@ -13,6 +14,7 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 
 const STATUS: Record<ErrorCode, number> = {
   invalid_request: 400,
+  unauthorized: 401,
   not_found: 404,
   conflict: 409,
   rate_limited: 429,

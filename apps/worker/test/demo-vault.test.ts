@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FetchFn } from '../src/trade/chain.ts';
-import { DEMO_VAULT, readDemoVault, spentToday, vaultEvent } from '../src/vault/demo.ts';
+import { DEMO_VAULT, readDemoVault, vaultEvent } from '../src/vault/demo.ts';
+import { spentThisPeriod } from '../src/vault/state.ts';
+
+const spentToday = (value: unknown, nowMs: number) => spentThisPeriod(value, DEMO_VAULT.limitScriptHash, nowMs);
 
 const MINSWAP = 'da9525463841173ad1230b1d5a1b5d0a3116bbdeb4412327148a1b7a';
 const SUNDAE = '2d066c461f37f3a41d2b2e57df0bff04cdf1ac799d06cb103f685ff2';
@@ -63,6 +66,7 @@ describe("the limit script's state", () => {
 
 describe('reading the demo vault', () => {
   const utxo = (policy: string) => ({
+    address: DEMO_VAULT.address,
     value: '858458405',
     inline_datum: { value: datum },
     asset_list: [

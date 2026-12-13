@@ -19,6 +19,7 @@
     "@ch/data": "workspace:*",
     "@ch/domain": "workspace:*",
     "@ch/jobs": "workspace:*",
+    "@ch/off-chain": "workspace:*",
     "@earendil-works/pi-agent-core": "catalog:",
     "@meshsdk/core": "catalog:",
     "drizzle-orm": "catalog:",

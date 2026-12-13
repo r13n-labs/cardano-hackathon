@@ -5,7 +5,6 @@ import {
   ORDER_DEPOSIT_LOVELACE,
   orderAddress,
   orderValue,
-  receiverFromAddress,
 } from '@ch/adapters/minswap/build';
 import {
   encodeSundaeSwap,
@@ -17,14 +16,13 @@ import {
 import { adaPerToken, quoteVenue, type Side, type VenuePool } from '@ch/adapters/venue';
 import { ADA_DECIMALS, AmountError, formatRawAmount, parseDecimalAmount } from '@ch/domain/amount';
 import { AppError } from '@ch/domain/errors';
-import { looksLikeAddress } from '@ch/domain/network';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import type { AppEnv } from '../app.ts';
 import { decodeConfig } from '../config.ts';
-import { remember } from '../remember.ts';
-import { readOpenOrders, readPool, readPools, type TradeChainDeps } from './chain.ts';
+import { type WalletAddress, walletAddress } from '../wallet-address.ts';
+import { readOpenOrders, readPool, shownPools, type TradeChainDeps } from './chain.ts';
 import { PAIR } from './pair.ts';
 
 /** Below this the exchange fee outweighs the trade, and Minswap's batcher may not pick it up. */
@@ -61,10 +59,7 @@ const Hex = (maxBytes: number) =>
     .string()
     .max(maxBytes * 2)
     .regex(/^(?:[0-9a-f]{2})+$/i);
-const SubmitBody = z.strictObject({ tx: Hex(16_384), witnessSet: Hex(8_192) });
-
-/** For showing prices only: an order is always priced from a fresh read. */
-const shownPools = remember(10_000, readPools, (pools) => pools.minswap !== null && pools.sundae !== null);
+export const SubmitBody = z.strictObject({ tx: Hex(16_384), witnessSet: Hex(8_192) });
 
 /** Manual trading on preprod. The Worker prices and builds; only the user's wallet can sign, so it never holds funds. */
 export function createTradeRoutes() {
@@ -93,7 +88,7 @@ export function createTradeRoutes() {
   routes.post('/swap', async (c) => {
     const body = parse(SwapBody, await c.req.json().catch(() => undefined), 'Check the amount, price and exchange.');
     const deps = chainDeps(c.env);
-    const me = wallet(body.address);
+    const me = walletAddress(body.address);
     const amountIn = amount(body.amount);
     const smallest = body.side === 'buy' ? MIN_ADA : MIN_TOKEN;
     if (amountIn < smallest) {
@@ -140,7 +135,7 @@ export function createTradeRoutes() {
   });
 
   routes.get('/orders', async (c) => {
-    const me = wallet(c.req.query('address') ?? '');
+    const me = walletAddress(c.req.query('address') ?? '');
     const orders = await readOpenOrders(chainDeps(c.env), {
       paymentKeyHash: me.paymentCredential.hash,
       stakeKeyHash: me.stakeCredential?.hash ?? null,
@@ -162,7 +157,7 @@ export function createTradeRoutes() {
 
   routes.post('/cancel', async (c) => {
     const body = parse(CancelBody, await c.req.json().catch(() => undefined), 'That is not an order.');
-    const me = wallet(body.address);
+    const me = walletAddress(body.address);
     const [txHash = '', index = ''] = body.order.split('#');
     const { buildCancel } = await import('./mesh.ts');
     const built = await buildCancel(
@@ -187,15 +182,13 @@ export function createTradeRoutes() {
   return routes;
 }
 
-type Wallet = ReturnType<typeof receiverFromAddress>;
-
 function orderFor(
   pool: VenuePool,
   side: Side,
   kind: 'market' | 'limit',
   amountIn: bigint,
   minimum: bigint,
-  me: Wallet,
+  me: WalletAddress,
 ) {
   const owner = me.paymentCredential.hash;
   const stake = me.stakeCredential?.hash ?? null;
@@ -245,23 +238,6 @@ function quoted(pool: VenuePool, side: Side, amountIn: bigint) {
   }
 }
 
-/** The trader's wallet address: preprod, and controlled by a key, since a script cannot sign in a browser. */
-function wallet(address: string): Wallet {
-  if (!looksLikeAddress(address, 'preprod')) {
-    throw new AppError('invalid_request', 'Connect a wallet that is on the preprod network.');
-  }
-  let me: Wallet;
-  try {
-    me = receiverFromAddress(address);
-  } catch (cause) {
-    throw new AppError('invalid_request', 'That wallet address could not be read.', { cause });
-  }
-  if (me.paymentCredential.kind !== 'key' || (me.stakeCredential && me.stakeCredential.kind !== 'key')) {
-    throw new AppError('invalid_request', 'Connect a normal wallet: script addresses cannot trade here.');
-  }
-  return me;
-}
-
 function amount(text: string): bigint {
   try {
     return parseDecimalAmount(text, 6);
@@ -291,6 +267,6 @@ function poolSummary(pool: VenuePool | null) {
   };
 }
 
-function chainDeps(env: Env): TradeChainDeps {
+export function chainDeps(env: Env): TradeChainDeps {
   return { fetchFn: (input, init) => fetch(input, init), koiosToken: decodeConfig(env).koiosToken };
 }

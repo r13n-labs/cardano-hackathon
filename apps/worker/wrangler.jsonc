@@ -25,15 +25,21 @@
     "AGENT_MAX_ACTIVE_RUNS": "4"
   },
   "secrets": {
-    "required": ["OPENROUTER_API_KEY"]
+    "required": ["OPENROUTER_API_KEY", "AGENT_SIGNING_KEY"]
   },
   "durable_objects": {
     "bindings": [
       { "name": "CONVERSATIONS", "class_name": "ConversationAgent" },
-      { "name": "ADMISSION", "class_name": "AgentAdmission" }
+      { "name": "ADMISSION", "class_name": "AgentAdmission" },
+      { "name": "KEEPER", "class_name": "VaultKeeper" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ConversationAgent", "AgentAdmission"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ConversationAgent", "AgentAdmission"] },
+    { "tag": "v2", "new_sqlite_classes": ["VaultKeeper"] }
+  ],
+  // Per visitor, on requests that read the chain or build a transaction.
+  "ratelimits": [{ "name": "CHAIN_LIMITER", "namespace_id": "4101", "simple": { "limit": 40, "period": 60 } }],
   // The preprod database is the deployed one. The mainnet id below is a placeholder until that environment exists.
   "d1_databases": [
     {
@@ -56,10 +62,12 @@
       "triggers": {
         "crons": ["* * * * *"]
       },
+      "ratelimits": [{ "name": "CHAIN_LIMITER", "namespace_id": "4102", "simple": { "limit": 40, "period": 60 } }],
       "durable_objects": {
         "bindings": [
           { "name": "CONVERSATIONS", "class_name": "ConversationAgent" },
-          { "name": "ADMISSION", "class_name": "AgentAdmission" }
+          { "name": "ADMISSION", "class_name": "AgentAdmission" },
+          { "name": "KEEPER", "class_name": "VaultKeeper" }
         ]
       },
       "d1_databases": [

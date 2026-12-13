@@ -4,6 +4,7 @@ import type { PlutusJson } from '@ch/adapters/plutus-json';
 import { addWalletWitnesses, WitnessError } from '@ch/cardano/witness';
 import { AppError } from '@ch/domain/errors';
 import { guard, KoiosProvider, output, resolveTxHash, spend, TxBuilder, type UTxO } from '@meshsdk/core';
+import { z } from 'zod';
 
 // The only module that loads Mesh. Routes import it on demand, so the rest of the Worker never pays for it.
 
@@ -19,8 +20,17 @@ interface OrderOutput {
   datum: PlutusJson;
 }
 
-function provider(token: string | undefined): KoiosProvider {
-  return token ? new KoiosProvider('preprod', token) : new KoiosProvider('preprod');
+/** Mesh's Koios client, plus the one Blockfrost path the vault code reads: the latest block, for its time. */
+class Provider extends KoiosProvider {
+  override async get(url: string): Promise<unknown> {
+    if (url !== 'blocks/latest') return super.get(url);
+    const [tip] = z.tuple([z.object({ block_time: z.number() })]).parse(await super.get('tip'));
+    return { time: tip.block_time };
+  }
+}
+
+export function provider(token: string | undefined): KoiosProvider {
+  return token ? new Provider('preprod', token) : new Provider('preprod');
 }
 
 /** A payment from the user's wallet to a DEX order script. Unsigned: only their wallet can send it. */
@@ -70,6 +80,14 @@ export async function buildCancel(
   );
 }
 
+export function txHashOf(tx: string): string {
+  try {
+    return resolveTxHash(tx);
+  } catch (cause) {
+    throw new AppError('invalid_request', 'That transaction could not be read.', { cause });
+  }
+}
+
 /** Adds the wallet's signature and submits. The body is never changed, so this sends exactly what the user signed. */
 export async function submitSigned(tx: string, witnessSet: string, koiosToken?: string): Promise<string> {
   let signed: string;
@@ -94,7 +112,14 @@ async function findUtxo(chain: KoiosProvider, ref: { txHash: string; outputIndex
   return utxos.find((utxo) => utxo.input.outputIndex === ref.outputIndex);
 }
 
-async function build(run: () => Promise<{ tx: string; txHash: string; fee: unknown }>): Promise<UnsignedTx> {
+const TRADE_FUNDS =
+  'This wallet does not hold enough for the trade plus about 5 ADA for the exchange fee, deposit and network fee.';
+
+/** Runs a Mesh build and turns its failures into errors a user can act on. */
+export async function build(
+  run: () => Promise<{ tx: string; txHash: string; fee: unknown }>,
+  needsFunds = TRADE_FUNDS,
+): Promise<UnsignedTx> {
   try {
     const built = await run();
     return { tx: built.tx, txHash: built.txHash, feeLovelace: BigInt(String(built.fee)) };
@@ -102,11 +127,7 @@ async function build(run: () => Promise<{ tx: string; txHash: string; fee: unkno
     if (error instanceof AppError) throw error;
     const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
     if (code === 'INSUFFICIENT_FUNDS') {
-      throw new AppError(
-        'conflict',
-        'This wallet does not hold enough for the trade plus about 5 ADA for the exchange fee, deposit and network fee.',
-        { cause: error },
-      );
+      throw new AppError('invalid_request', needsFunds, { cause: error });
     }
     if (code === 'EVALUATION_FAILED') throw orderGone(error);
     throw new AppError('provider_unavailable', 'The transaction could not be prepared. Try again shortly.', {

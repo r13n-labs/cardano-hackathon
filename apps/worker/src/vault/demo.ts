@@ -1,9 +1,10 @@
-import { ADA_DECIMALS, formatRawAmount, rawFromText } from '@ch/domain/amount';
+import { ADA_DECIMALS, formatRawAmount } from '@ch/domain/amount';
 import { assetNameText } from '@ch/domain/asset';
 import { AppError } from '@ch/domain/errors';
 import { z } from 'zod';
 
 import { koiosRows, type TradeChainDeps } from '../trade/chain.ts';
+import { readVaults } from './state.ts';
 
 /**
  * The team's demo vault on preprod, read straight from the chain. A site without the agent's service can still show
@@ -11,6 +12,7 @@ import { koiosRows, type TradeChainDeps } from '../trade/chain.ts';
  */
 export const DEMO_VAULT = {
   address: 'addr_test1wr6zc9cvhcqqdc0p2f9y9k0ty6lv233900yaqr4vcsqum2smlq04t',
+  inboxAddress: 'addr_test1wrc7ln9h3ahatp4ml2v7w852f9a2agtswgndqvgd3h4406cfd8mw3',
   scriptHash: 'f42c170cbe0006e1e1524a42d9eb26bec546257bc9d00eacc401cdaa',
   inboxHash: 'f1efccb78f6fd586bbfa99e71e8a497aaea1707226d0310d8deb57eb',
   limitScriptHash: '37fa2d9fbbd2db8face3c4f102cf653512509dcf09c37b845a6e9b64',
@@ -26,13 +28,6 @@ const EXCHANGES: Record<string, string> = {
 const RECENT = 12;
 
 const Lovelace = z.string().regex(/^\d+$/);
-const VaultUtxo = z.object({
-  value: Lovelace,
-  inline_datum: z.object({ value: z.unknown() }).nullable(),
-  asset_list: z.array(
-    z.object({ policy_id: z.string(), asset_name: z.string(), quantity: Lovelace, decimals: z.number().nullish() }),
-  ),
-});
 const TxRef = z.object({ tx_hash: z.string().regex(/^[0-9a-f]{64}$/) });
 const Put = z.object({ payment_addr: z.object({ cred: z.string().nullable() }), value: Lovelace });
 const TxInfo = z.object({
@@ -53,17 +48,11 @@ export interface VaultEvent {
 }
 
 export async function readDemoVault(deps: TradeChainDeps, nowMs: number) {
-  const [utxos, refs] = await Promise.all([
-    koiosRows(deps, '/address_utxos', { _addresses: [DEMO_VAULT.address], _extended: true }),
+  const [vaults, refs] = await Promise.all([
+    readVaults(deps, [DEMO_VAULT], nowMs),
     koiosRows(deps, `/address_txs?limit=${RECENT}`, { _addresses: [DEMO_VAULT.address] }),
   ]);
-  // The vault is one UTxO, named by its NFT. Anything else at the address is not the vault.
-  const vault = utxos
-    .flatMap((row) => {
-      const parsed = VaultUtxo.safeParse(row);
-      return parsed.success ? [parsed.data] : [];
-    })
-    .find((utxo) => utxo.asset_list.some((asset) => asset.policy_id === DEMO_VAULT.scriptHash));
+  const vault = vaults.get(DEMO_VAULT.address);
   if (!vault) throw new AppError('unavailable', 'The demo vault could not be read right now.');
 
   const hashes = z
@@ -82,15 +71,13 @@ export async function readDemoVault(deps: TradeChainDeps, nowMs: number) {
   });
   return {
     address: DEMO_VAULT.address,
-    ada: formatRawAmount(rawFromText(vault.value), ADA_DECIMALS),
-    tokens: vault.asset_list
-      .filter((asset) => asset.policy_id !== DEMO_VAULT.scriptHash)
-      .map((asset) => ({
-        name: tokenLabel(asset.asset_name),
-        // Both stablecoins here have 6 decimals; preprod's token registry does not list them.
-        amount: formatRawAmount(rawFromText(asset.quantity), asset.decimals || 6),
-      })),
-    spentTodayAda: formatRawAmount(spentToday(vault.inline_datum?.value, nowMs), ADA_DECIMALS),
+    ada: formatRawAmount(vault.lovelace, ADA_DECIMALS),
+    tokens: vault.assets.map((asset) => ({
+      name: tokenLabel(asset.nameHex),
+      // Both stablecoins here have 6 decimals; preprod's token registry does not list them.
+      amount: formatRawAmount(asset.quantity, asset.decimals || 6),
+    })),
+    spentTodayAda: formatRawAmount(vault.spentLovelace, ADA_DECIMALS),
     dailyLimitAda: formatRawAmount(DEMO_VAULT.dailyLimitLovelace, ADA_DECIMALS),
     events: transactions
       .flatMap((row) => {
@@ -129,30 +116,6 @@ export function vaultEvent(tx: z.infer<typeof TxInfo>): VaultEvent {
     exchanges,
     adaChange: `${change > 0n ? '+' : ''}${formatRawAmount(change, ADA_DECIMALS)}`,
   };
-}
-
-/**
- * ADA spent in the current period, from the limit script's own state in the vault datum: a map from each rule script
- * to its state, which for the limit is the period's end and the amount spent in it.
- */
-export function spentToday(datum: unknown, nowMs: number): bigint {
-  const State = z.object({
-    fields: z.tuple([
-      z.object({ int: z.union([z.number(), z.string()]) }),
-      z.object({ int: z.union([z.number(), z.string()]) }),
-    ]),
-  });
-  const Datum = z.object({
-    fields: z
-      .tuple([z.object({ map: z.array(z.object({ k: z.object({ bytes: z.string() }), v: z.unknown() })) })])
-      .rest(z.unknown()),
-  });
-  const parsed = Datum.safeParse(datum);
-  const entry = parsed.data?.fields[0].map.find(({ k }) => k.bytes === DEMO_VAULT.limitScriptHash);
-  const state = State.safeParse(entry?.v);
-  if (!state.success) throw new AppError('unavailable', 'The demo vault could not be read right now.');
-  const [periodEnd, spent] = state.data.fields;
-  return Number(periodEnd.int) > nowMs ? BigInt(spent.int) : 0n;
 }
 
 /** A CIP-68 fungible token's name starts with a 4-byte label that is not part of what people call it. */

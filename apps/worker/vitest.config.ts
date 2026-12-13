@@ -28,6 +28,8 @@ export default defineConfig({
           PI_FAUX_SCRIPT: JSON.stringify(FAUX_SCRIPT),
           OPENROUTER_API_KEY: 'test-placeholder',
           KOIOS_API_TOKEN: '',
+          // RFC 8032's first test key: public knowledge.
+          AGENT_SIGNING_KEY: '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60',
           // Tests share one client key, so the per-client window is opened wide; admission has its own tests.
           AGENT_GUEST_TURNS_PER_15_MIN: '10000',
           AGENT_MAX_ACTIVE_RUNS: '100',

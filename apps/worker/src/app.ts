@@ -3,7 +3,9 @@ import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
 
 import { createAgentRoutes } from './agent/routes.ts';
+import { clientKey } from './client.ts';
 import { ConfigError, decodeConfig } from './config.ts';
+import { createKeeperRoutes } from './keeper/routes.ts';
 import { createPortfolioRoutes } from './portfolio/routes.ts';
 import { remember } from './remember.ts';
 import { createResearchRoutes } from './research/routes.ts';
@@ -46,7 +48,14 @@ export function createApp() {
 
   app.route('/research', createResearchRoutes());
   app.route('/portfolio', createPortfolioRoutes());
+  // Each of these reads the chain or builds a transaction, through providers that limit this whole site at once.
+  app.on('POST', ['/trade/*', '/keeper/*'], async (c, next) => {
+    const { success } = await c.env.CHAIN_LIMITER.limit({ key: clientKey(c.req.raw.headers) });
+    if (!success) throw new AppError('rate_limited', 'Too many requests. Wait a minute and try again.');
+    await next();
+  });
   app.route('/trade', createTradeRoutes());
+  app.route('/keeper', createKeeperRoutes());
   app.get('/vault/demo', async (c) => {
     const { network, koiosToken } = decodeConfig(c.env);
     if (network !== 'preprod') throw new AppError('not_found', 'The demo vault is on the preprod test network.');

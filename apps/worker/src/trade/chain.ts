@@ -7,6 +7,7 @@ import type { Side, Venue, VenuePool } from '@ch/adapters/venue';
 import { AppError } from '@ch/domain/errors';
 import { z } from 'zod';
 
+import { remember } from '../remember.ts';
 import { PAIR } from './pair.ts';
 
 const KOIOS = 'https://preprod.koios.rest/api/v1';
@@ -27,6 +28,9 @@ export async function readPools(deps: TradeChainDeps): Promise<Record<Venue, Ven
   ]);
   return { minswap, sundae };
 }
+
+/** For showing prices only: an order is always priced from a fresh read. */
+export const shownPools = remember(10_000, readPools, (pools) => pools.minswap !== null && pools.sundae !== null);
 
 export async function readPool(deps: TradeChainDeps, venue: Venue): Promise<VenuePool> {
   const pool = venue === 'minswap' ? await minswapPool(deps) : await sundaePool(deps);

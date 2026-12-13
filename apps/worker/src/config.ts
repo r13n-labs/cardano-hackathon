@@ -71,6 +71,15 @@ export function decodeConfig(env: unknown): Config {
   };
 }
 
+const KeeperSchema = z.object({ AGENT_SIGNING_KEY: z.string().regex(/^[0-9a-f]{64}$/) });
+
+/** The vault agent's own key: preprod only, and useless beyond what each vault's on-chain rules allow. */
+export function decodeKeeperConfig(env: unknown): { signingKey: string } {
+  const parsed = KeeperSchema.safeParse(env);
+  if (!parsed.success) throw new ConfigError(issueKeys(parsed.error));
+  return { signingKey: parsed.data.AGENT_SIGNING_KEY };
+}
+
 export function decodeAgentConfig(env: unknown): AgentConfig {
   const parsed = AgentSchema.safeParse(env);
   if (!parsed.success) throw new ConfigError(issueKeys(parsed.error));
