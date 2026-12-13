@@ -7,7 +7,9 @@
   "exports": {
     "./blockfrost": "./src/blockfrost.ts",
     "./chain": "./src/chain.ts",
+    "./key": "./src/key.ts",
     "./koios": "./src/koios.ts",
+    "./message": "./src/message.ts",
     "./witness": "./src/witness.ts"
   },
   "scripts": {
@@ -16,6 +18,7 @@
   },
   "dependencies": {
     "@ch/domain": "workspace:*",
+    "@noble/hashes": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
