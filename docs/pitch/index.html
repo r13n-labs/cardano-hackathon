@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AdaPilot | Cardano DeFi on your terms</title>
+<title>AdaPilot | Cardano Defi, One Harness</title>
 <style>
 @font-face {
   font-family: "Instrument Serif";
@@ -197,7 +197,7 @@ li p {
   max-width: 580px;
 }
 .intro h2 {
-  margin-top: 156px;
+  margin-top: 188px;
   font:
     400 49px / 1.24 Arial,
     sans-serif;
@@ -206,21 +206,6 @@ li p {
 }
 .intro strong {
   color: var(--paper);
-}
-.intro h2 strong:last-of-type {
-  color: var(--accent);
-}
-.problem .split {
-  margin-top: 52px;
-  gap: 60px;
-  align-items: center;
-}
-.problem .panel {
-  padding: 44px;
-}
-.problem blockquote {
-  font-size: 55px;
-  margin-top: 26px;
 }
 .flow .example {
   margin-top: 52px;
@@ -245,67 +230,9 @@ li p {
 .flow h3 {
   font-size: 38px;
 }
-.draft .decision {
-  width: 615px;
-}
-.decision > p {
-  margin-top: 28px;
-  max-width: 570px;
-}
-.rule {
-  position: absolute;
-  top: 80px;
-  right: 86px;
-  width: 445px;
-  border-radius: 14px;
-}
-dl {
-  margin-top: 34px;
-}
-dl > div {
-  padding: 15px 0;
-  border-top: 1px solid var(--rule);
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-dd {
-  font: 22px / 1.3 var(--mono);
-}
 .plans > div {
   border-top: 1px solid var(--rule);
   padding-top: 20px;
-}
-dl > div:last-child {
-  color: var(--accent);
-  border-bottom: 1px solid var(--rule);
-}
-dl > div:last-child dd {
-  font-size: 30px;
-}
-.proof .split {
-  margin-top: 54px;
-}
-.proof article {
-  min-height: 348px;
-}
-.proof h3 {
-  margin: 20px 0;
-  font-size: 39px;
-  color: var(--accent);
-}
-.person p {
-  font-size: 21px;
-}
-.proof article p {
-  margin-top: 16px;
-  font-size: 21px;
-}
-.links {
-  margin-top: 26px;
-  display: flex;
-  gap: 30px;
-  font-size: 19px;
 }
 .plans {
   display: grid;
@@ -327,75 +254,247 @@ dl > div:last-child dd {
   font: 35px / 1.1 var(--display);
   color: var(--paper);
 }
-.team .split {
-  grid-template-columns: 0.79fr 1.21fr;
-  gap: 85px;
-  margin-top: 55px;
-}
-.team .label {
-  margin-bottom: 24px;
-}
-.person {
-  padding: 21px 0 32px;
-  border-top: 1px solid var(--rule);
-}
-.person h3 {
+.intro sup {
   color: var(--accent);
-  font-size: 42px;
+  vertical-align: top;
+  font-size: 0.9em;
 }
-.team li {
-  padding: 16px 0 18px 62px;
+.intro .note sup {
+  margin-right: 3px;
 }
-.close > p:not(.note) {
-  margin-top: 24px;
+.columns,
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 42px;
+  margin-top: 58px;
 }
-.close .split {
-  margin-top: 78px;
+.columns h3,
+.stats h3,
+.panel h3 {
+  color: var(--accent);
+  font-size: 39px;
+  margin-bottom: 16px;
 }
-.close article {
+.columns p,
+.assistant .split p {
+  font-size: 21px;
+}
+.stats {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px;
+  margin-top: 52px;
+}
+.stats > div,
+.assistant .split article,
+.evidence {
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+}
+.stats h3 {
+  font-size: 61px;
+  margin-bottom: 8px;
+  color: var(--paper);
+}
+.stats p {
+  font-size: 20px;
+}
+.product .split {
+  grid-template-columns: 1.33fr 1fr;
+  gap: 60px;
+  margin-top: 34px;
+  align-items: start;
+}
+.product li {
+  padding: 15px 0 15px 60px;
+}
+.product .panel {
+  padding: 23px 32px;
+}
+.product .panel h3 {
+  font-size: 33px;
+  margin: 16px 0 4px;
+}
+.product .panel p {
+  font-size: 20px;
+}
+.product .sources {
+  border-top: 1px solid var(--rule);
+  margin-top: 18px;
+  padding-top: 14px;
+  color: var(--muted);
+}
+.assistant .columns {
+  margin-top: 46px;
+}
+.assistant .split {
+  gap: 54px;
+  margin-top: 51px;
+}
+.watch .split {
+  margin-top: 45px;
+  gap: 22px;
+}
+.watch .panel {
+  padding: 36px;
   display: flex;
-  align-items: center;
-  gap: 26px;
-  padding: 32px;
+  flex-direction: column;
 }
-.close article img {
-  display: block;
-  width: 186px;
-  border-radius: 8px;
+.watch .panel h3 {
+  font-size: 41px;
 }
-.close h3 {
-  margin-bottom: 20px;
-  font-size: 40px;
+.watch .panel > p {
+  font-size: 21px;
+  margin-bottom: 32px;
 }
-
+.sample {
+  background: var(--green);
+  border: 1px solid #203225;
+  border-radius: 11px;
+  padding: 24px 26px;
+  margin-top: auto;
+  min-height: 151px;
+}
+.sample blockquote {
+  font-size: 26px;
+  line-height: 1.18;
+  margin-top: 14px;
+}
+.guard .lead {
+  max-width: 1040px;
+  margin-top: 22px;
+  font-size: 23px;
+}
+.guard .columns {
+  gap: 36px;
+  margin-top: 34px;
+}
+.guard h3 {
+  font-size: 35px;
+  margin-bottom: 12px;
+}
+.guard .columns p {
+  font-size: 20px;
+}
+.guard code {
+  color: var(--paper);
+  font: 17px / 1.25 var(--mono);
+}
+.evidence {
+  margin-top: 33px;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 32px;
+}
+.evidence p,
+.links {
+  margin-top: 12px;
+  font-size: 21px;
+}
+.links {
+  display: flex;
+  gap: 29px;
+}
 </style>
 </head>
 <body>
 <section class="slide cover">
       <div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div>
-      <h1>Cardano DeFi.<br><em>On your terms.</em></h1>
-      <p>Research markets and automate trades with a daily limit you control.</p>
+      <h1>Cardano Defi,<br><em>One Harness</em></h1>
+      <p>Compare markets and automate trades with a daily limit you control.</p>
     </section>
-<section class="slide intro"><div class="kicker">What is AdaPilot?</div>
-      <h2>An AI assistant <strong>drafts your rule.</strong><br>
-      A bot can <strong>trade on two exchanges.</strong><br>
-      <strong>Cardano enforces</strong> your daily ADA limit.</h2>
-      <p class="note">Research uses mainnet data. Trades use test funds on Cardano Preprod.</p>
+<section class="slide intro">
+      <div class="kicker">What’s AdaPilot?</div>
+      <h2>Unified <strong>research and execution</strong> across<br>
+      <strong>Cardano DeFi venues</strong>, built on <strong>ContractsLibrary</strong><sup>*</sup></h2>
+      <p class="note"><sup>*</sup>IOG’s ContractsLibrary provides the smart wallet and daily spending limit for each AdaPilot vault.</p>
     <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>02 / 09</span></footer></section>
-<section class="slide problem"><div class="kicker">The problem</div>
-      <h2>What does a price gap really buy you?</h2>
+<section class="slide problem">
+      <div class="kicker">The problem</div>
+      <h2>Why does Cardano DeFi take so many tabs?</h2>
+      <div class="columns">
+        <article><h3>Scattered markets</h3>
+          <p>Each exchange and lender has its own app. By the time you compare prices and fees across tabs, a price gap can disappear.</p>
+        </article>
+        <article><h3>A steep learning curve</h3>
+          <p>Traders coming from Ethereum or Solana have to find liquidity, learn new protocols and understand Cardano’s UTxO model.</p>
+        </article>
+        <article><h3>Overnight risk</h3>
+          <p>Markets move while you sleep. Give a bot your wallet key and a single bug or bad prompt could put the entire balance at risk.</p>
+        </article>
+      </div>
+      <div class="stats">
+        <div><h3>$787M</h3><p>DEX volume over 12 months</p></div>
+        <div><h3>$51.3M</h3><p>DEX volume over 30 days</p></div>
+        <div><h3>$7.4M</h3><p>DeFi fees over 12 months</p></div>
+        <div><h3>$36.8M</h3><p>Total value locked in DeFi</p></div>
+      </div>
+      <p class="note">Cardano market data from DefiLlama, 13 December 2026.</p>
+    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>03 / 09</span></footer></section>
+<section class="slide product">
+      <div class="kicker">The harness</div>
+      <h2>One workspace for Cardano DeFi</h2>
       <div class="split">
         <ol>
-          <li><h3>Two different quotes</h3><p>For the same 15 ADA, Minswap and SundaeSwap can offer different amounts of tUSD.</p></li>
-          <li><h3>A moving target</h3><p>By the time you check both prices and add up the fees, the gap can change.</p></li>
-          <li><h3>A question of trust</h3><p>A bot can keep watching. How much of your wallet should it be able to spend?</p></li>
+          <li><h3>Research protocols and yields</h3><p>Compare deposits, trends and 30-day yields. See base rates, rewards and risk flags for each pool.</p></li>
+          <li><h3>Ask about your portfolio</h3><p>Connect a wallet or paste an address. Ask the assistant about balances, native tokens and staking rewards.</p></li>
+          <li><h3>Trade and automate</h3><p>Compare quotes, swap ADA and tUSD or set a rule. Fund or close your vault and review every check and trade.</p></li>
         </ol>
         <aside class="panel">
-          <div class="label">A trader’s question</div>
-          <blockquote>“Can I leave this running overnight and <em>cap what it spends?</em>”</blockquote>
+          <div class="label">Integrated protocols</div>
+          <h3>Minswap V2</h3><p>Quotes, swaps and limit orders on Preprod</p>
+          <h3>SundaeSwap V4</h3><p>Quotes and swaps on Preprod</p>
+          <h3>Liqwid</h3><p>Supply and borrow rates on mainnet</p>
+          <p class="sources">DefiLlama provides market data. Kraken provides the ADA/USD chart.</p>
         </aside>
       </div>
-    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>03 / 09</span></footer></section>
+      <p class="note">We plan to test deposits and borrowing through Surf Lending on Preprod. &nbsp; <a href="https://cardano-hackathon.r13n.workers.dev">Open AdaPilot</a></p>
+    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>04 / 09</span></footer></section>
+<section class="slide assistant">
+      <div class="kicker">AI built in</div>
+      <h2>The assistant drafts a rule. You decide when it runs.</h2>
+      <div class="columns">
+        <article><h3>Ask</h3>
+          <p>“Where can I earn on USDM?” Ask about yields, wallet balances or which protocols grew this month. Each figure shows its source and age.</p>
+        </article>
+        <article><h3>Decide</h3>
+          <p>Start with a 3% price gap for a 15 ADA trade. Adjust the trigger, slippage and time between trades before you enable the rule.</p>
+        </article>
+        <article><h3>Act</h3>
+          <p>The bot checks prices every minute. When your rule triggers, it places both orders from your vault, collects the payouts and logs each trade.</p>
+        </article>
+      </div>
+      <div class="split">
+        <article><h3>What the assistant can do</h3>
+          <p>It can read data and draft a rule. It can’t sign or submit transactions. Each request allows up to 12 tool calls and 90 seconds.</p>
+        </article>
+        <article><h3>What you can verify</h3>
+          <p>AdaPilot checks data before the assistant sees it, flags stale figures and leaves missing values blank. Every trade links to its transaction.</p>
+        </article>
+      </div>
+    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>05 / 09</span></footer></section>
+<section class="slide watch">
+      <div class="kicker">Why an agentic harness?</div>
+      <h2>Your “always on” eyes and brain</h2>
+      <div class="split">
+        <article class="panel">
+          <h3>Eyes While You’re Away</h3>
+          <p>The bot watches both exchanges while you’re offline and acts when your rule triggers.</p>
+          <div class="sample">
+            <div class="label">Monitoring example</div>
+            <blockquote>“If tUSD is 1% cheaper on SundaeSwap, buy there and sell on Minswap.”</blockquote>
+          </div>
+        </article>
+        <article class="panel">
+          <h3>Persistent Brain</h3>
+          <p>AdaPilot saves your rules and records every check and trade so you can review the results.</p>
+          <div class="sample">
+            <div class="label">Future feature · Backtesting</div>
+            <blockquote>“Could I have earned over 5% on 5,000 ADA on Liqwid last year and withdrawn at any time?”</blockquote>
+          </div>
+        </article>
+      </div>
+    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>06 / 09</span></footer></section>
 <section class="slide flow"><div class="kicker">How it works</div>
       <h2>From a question to a trading rule</h2>
       <div class="example">
@@ -408,40 +507,28 @@ dl > div:last-child dd {
         <li><h3>Set limits</h3><p>Set the daily cap, fund your vault with test ADA and tUSD, then enable the rule.</p></li>
         <li><h3>Monitor</h3><p>The bot checks prices every minute. You can review each trade or pause the rule.</p></li>
       </ol>
-    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>04 / 09</span></footer></section>
-<section class="slide draft"><div class="kicker">Product demo</div>
-      <div class="decision">
-        <h2>Would you enable this rule?</h2>
-        <p>The gap reached 1.82%, above the 1% trigger. But the estimated fees outweighed the gain.</p>
-        <dl>
-          <div><dt>Gain before processing fees</dt><dd>+0.03 ADA</dd></div>
-          <div><dt>Estimated round-trip fees</dt><dd>−3.30 ADA</dd></div>
-          <div><dt>Estimated result</dt><dd>−3.27 ADA</dd></div>
-        </dl>
-        <p>The bot checks minimum profit <strong>before fees.</strong> Seeing the net estimate lets you reject a costly rule.</p>
-      </div>
-      <img class="rule" src="assets/rule.png" alt="AdaPilot draft showing a 15 ADA trade and an estimated 3.27 ADA loss after fees.">
-      <p class="note">Example from the app’s automated tests. No trade took place.</p>
-    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>05 / 09</span></footer></section>
-<section class="slide proof"><div class="kicker">Cardano Preprod</div>
-      <h2>What the vault allowed and what it blocked</h2>
-      <div class="split">
-        <article class="panel">
-          <div class="label">Completed trade</div>
-          <h3>Two orders, one submission</h3>
-          <p>The bot bought tUSD on SundaeSwap with 15 test ADA. On Minswap, it sold tUSD the vault already held.</p>
-          <p>Each exchange filled its order separately. Both payouts went to the vault’s inbox.</p>
-          <div class="links"><a href="https://preprod.cardanoscan.io/transaction/1f250985bfb2ee6024411ab4c3844505d71325f9543da25bab50cff883e6a9c5">Orders</a><a href="https://preprod.cardanoscan.io/transaction/742a47160c936559078ad95ef39fe78faeffecc6c61574491616e526c7e8d48d">Buy receipt</a><a href="https://preprod.cardanoscan.io/transaction/eac81363a7a62c5c810405e9b7e5733dcbd9e2e77688bc5ee7ecb57efebe2235">Sell receipt</a></div>
+    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>07 / 09</span></footer></section>
+<section class="slide guard">
+      <div class="kicker">Execution with guardrails</div>
+      <h2>Cardano enforces your vault’s spending rules</h2>
+      <p class="lead">You own the vault. The bot co-signs trades. Cardano checks the daily cap and destination on every transaction, even if the bot or server fails.</p>
+      <div class="columns">
+        <article><h3>What the bot can spend</h3>
+          <p>The bot can pay only you, Minswap or SundaeSwap within your daily ADA cap. It pays its own network fees and can’t pay itself or cancel orders.</p>
         </article>
-        <article class="panel">
-          <div class="label">Rejected attempt</div>
-          <h3>600 ADA against a 500 ADA cap</h3>
-          <p>In a separate test, the vault scripts rejected a spend above the daily limit before the bot could submit it.</p>
-          <p>The scripts also rejected payments to the bot itself and to an unrelated address.</p>
+        <article><h3>What you control</h3>
+          <p>Pause or change a rule at any time. Only you can cancel an open order. You can close the vault and reclaim the remaining balance.</p>
+        </article>
+        <article><h3>What the code checks</h3>
+          <p>ContractsLibrary sets the cap. Our Aiken validator <code>vault_guard</code> checks orders and destinations. <code>vault_inbox</code> returns payouts and refunds to the vault.</p>
         </article>
       </div>
-      <p class="note">The vault limits daily ADA outflow and where funds can go. It does not check the market price.</p>
-    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>06 / 09</span></footer></section>
+      <div class="evidence">
+        <div><div class="label">33 validator tests</div><p>A 500 ADA daily cap blocked a 600 ADA payment.</p></div>
+        <div><div class="label">Completed trade on Preprod</div><div class="links"><a href="https://preprod.cardanoscan.io/transaction/1f250985bfb2ee6024411ab4c3844505d71325f9543da25bab50cff883e6a9c5">View both orders</a><a href="https://preprod.cardanoscan.io/transaction/742a47160c936559078ad95ef39fe78faeffecc6c61574491616e526c7e8d48d">Buy receipt</a><a href="https://preprod.cardanoscan.io/transaction/eac81363a7a62c5c810405e9b7e5733dcbd9e2e77688bc5ee7ecb57efebe2235">Sell receipt</a></div></div>
+      </div>
+      <p class="note">The vault limits where funds go and how much ADA can leave each day. It doesn’t check the trade price.</p>
+    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>08 / 09</span></footer></section>
 <section class="slide business"><div class="kicker">How AdaPilot could make money</div>
       <h2>Would active traders pay for monitoring?</h2>
       <div class="plans">
@@ -463,39 +550,6 @@ dl > div:last-child dd {
       </div>
       <p class="thesis">A flat fee pays us for watching the market, even when the best decision is to skip a trade.</p>
       <p class="note">The demo is free. Pricing and subscriber counts are hypothetical.</p>
-    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>07 / 09</span></footer></section>
-<section class="slide team"><div class="kicker">Team and next steps</div>
-      <h2>From test trades to a paid pilot</h2>
-      <div class="split">
-        <div>
-          <div class="label">Who built AdaPilot</div>
-          <div class="person"><h3>Aleksa Urosevic</h3><p>Vault contracts, transaction checks and the trading bot</p></div>
-          <div class="person"><h3>Tanish Baansal</h3><p>Web app, assistant, backend and exchange integrations</p></div>
-        </div>
-        <div>
-          <div class="label">What we need to learn</div>
-          <ol>
-            <li><h3>Will traders come back?</h3><p>Invite Cardano traders to try one rule on Preprod and track weekly use.</p></li>
-            <li><h3>Will they pay for alerts?</h3><p>Offer returning traders a $15 monthly pilot and measure renewals.</p></li>
-            <li><h3>What must change before mainnet?</h3><p>Add on-chain price checks and commission an independent contract audit.</p></li>
-          </ol>
-        </div>
-      </div>
-    <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>08 / 09</span></footer></section>
-<section class="slide close"><div class="kicker">Try AdaPilot</div>
-      <h2>See the vault in action</h2>
-      <p>Explore the demo without a wallet. To place your own test trade, connect a Preprod wallet.</p>
-      <div class="split">
-        <article class="panel">
-          <a href="https://cardano-hackathon.r13n.workers.dev" aria-label="Open AdaPilot"><img src="assets/app-qr.png" alt="QR code for the AdaPilot web app"></a>
-          <div><h3><a href="https://cardano-hackathon.r13n.workers.dev">Open AdaPilot</a></h3><p>Compare quotes and inspect the demo vault’s daily limit.</p></div>
-        </article>
-        <article class="panel">
-          <a href="https://preprod.cardanoscan.io/transaction/1f250985bfb2ee6024411ab4c3844505d71325f9543da25bab50cff883e6a9c5" aria-label="Open the Preprod transaction"><img src="assets/orders-qr.png" alt="QR code for the two orders on Cardanoscan"></a>
-          <div><h3><a href="https://preprod.cardanoscan.io/transaction/1f250985bfb2ee6024411ab4c3844505d71325f9543da25bab50cff883e6a9c5">Check the orders</a></h3><p>See both orders in one transaction on Cardanoscan.</p></div>
-        </article>
-      </div>
-      <p class="note">Cardano DevX Hackathon 2026</p>
     <footer><div class="brand"><img src="assets/mark.svg" alt="">AdaPilot</div><span>09 / 09</span></footer></section>
 </body>
 </html>

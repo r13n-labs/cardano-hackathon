@@ -190,7 +190,7 @@ li p {
   max-width: 580px;
 }
 .intro h2 {
-  margin-top: 156px;
+  margin-top: 188px;
   font:
     400 49px / 1.24 Arial,
     sans-serif;
@@ -199,21 +199,6 @@ li p {
 }
 .intro strong {
   color: var(--paper);
-}
-.intro h2 strong:last-of-type {
-  color: var(--accent);
-}
-.problem .split {
-  margin-top: 52px;
-  gap: 60px;
-  align-items: center;
-}
-.problem .panel {
-  padding: 44px;
-}
-.problem blockquote {
-  font-size: 55px;
-  margin-top: 26px;
 }
 .flow .example {
   margin-top: 52px;
@@ -238,67 +223,9 @@ li p {
 .flow h3 {
   font-size: 38px;
 }
-.draft .decision {
-  width: 615px;
-}
-.decision > p {
-  margin-top: 28px;
-  max-width: 570px;
-}
-.rule {
-  position: absolute;
-  top: 80px;
-  right: 86px;
-  width: 445px;
-  border-radius: 14px;
-}
-dl {
-  margin-top: 34px;
-}
-dl > div {
-  padding: 15px 0;
-  border-top: 1px solid var(--rule);
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-dd {
-  font: 22px / 1.3 var(--mono);
-}
 .plans > div {
   border-top: 1px solid var(--rule);
   padding-top: 20px;
-}
-dl > div:last-child {
-  color: var(--accent);
-  border-bottom: 1px solid var(--rule);
-}
-dl > div:last-child dd {
-  font-size: 30px;
-}
-.proof .split {
-  margin-top: 54px;
-}
-.proof article {
-  min-height: 348px;
-}
-.proof h3 {
-  margin: 20px 0;
-  font-size: 39px;
-  color: var(--accent);
-}
-.person p {
-  font-size: 21px;
-}
-.proof article p {
-  margin-top: 16px;
-  font-size: 21px;
-}
-.links {
-  margin-top: 26px;
-  display: flex;
-  gap: 30px;
-  font-size: 19px;
 }
 .plans {
   display: grid;
@@ -320,43 +247,144 @@ dl > div:last-child dd {
   font: 35px / 1.1 var(--display);
   color: var(--paper);
 }
-.team .split {
-  grid-template-columns: 0.79fr 1.21fr;
-  gap: 85px;
-  margin-top: 55px;
-}
-.team .label {
-  margin-bottom: 24px;
-}
-.person {
-  padding: 21px 0 32px;
-  border-top: 1px solid var(--rule);
-}
-.person h3 {
+.intro sup {
   color: var(--accent);
-  font-size: 42px;
+  vertical-align: top;
+  font-size: 0.9em;
 }
-.team li {
-  padding: 16px 0 18px 62px;
+.intro .note sup {
+  margin-right: 3px;
 }
-.close > p:not(.note) {
-  margin-top: 24px;
+.columns,
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 42px;
+  margin-top: 58px;
 }
-.close .split {
-  margin-top: 78px;
+.columns h3,
+.stats h3,
+.panel h3 {
+  color: var(--accent);
+  font-size: 39px;
+  margin-bottom: 16px;
 }
-.close article {
+.columns p,
+.assistant .split p {
+  font-size: 21px;
+}
+.stats {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px;
+  margin-top: 52px;
+}
+.stats > div,
+.assistant .split article,
+.evidence {
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+}
+.stats h3 {
+  font-size: 61px;
+  margin-bottom: 8px;
+  color: var(--paper);
+}
+.stats p {
+  font-size: 20px;
+}
+.product .split {
+  grid-template-columns: 1.33fr 1fr;
+  gap: 60px;
+  margin-top: 34px;
+  align-items: start;
+}
+.product li {
+  padding: 15px 0 15px 60px;
+}
+.product .panel {
+  padding: 23px 32px;
+}
+.product .panel h3 {
+  font-size: 33px;
+  margin: 16px 0 4px;
+}
+.product .panel p {
+  font-size: 20px;
+}
+.product .sources {
+  border-top: 1px solid var(--rule);
+  margin-top: 18px;
+  padding-top: 14px;
+  color: var(--muted);
+}
+.assistant .columns {
+  margin-top: 46px;
+}
+.assistant .split {
+  gap: 54px;
+  margin-top: 51px;
+}
+.watch .split {
+  margin-top: 45px;
+  gap: 22px;
+}
+.watch .panel {
+  padding: 36px;
   display: flex;
-  align-items: center;
-  gap: 26px;
-  padding: 32px;
+  flex-direction: column;
 }
-.close article img {
-  display: block;
-  width: 186px;
-  border-radius: 8px;
+.watch .panel h3 {
+  font-size: 41px;
 }
-.close h3 {
-  margin-bottom: 20px;
-  font-size: 40px;
+.watch .panel > p {
+  font-size: 21px;
+  margin-bottom: 32px;
+}
+.sample {
+  background: var(--green);
+  border: 1px solid #203225;
+  border-radius: 11px;
+  padding: 24px 26px;
+  margin-top: auto;
+  min-height: 151px;
+}
+.sample blockquote {
+  font-size: 26px;
+  line-height: 1.18;
+  margin-top: 14px;
+}
+.guard .lead {
+  max-width: 1040px;
+  margin-top: 22px;
+  font-size: 23px;
+}
+.guard .columns {
+  gap: 36px;
+  margin-top: 34px;
+}
+.guard h3 {
+  font-size: 35px;
+  margin-bottom: 12px;
+}
+.guard .columns p {
+  font-size: 20px;
+}
+.guard code {
+  color: var(--paper);
+  font: 17px / 1.25 var(--mono);
+}
+.evidence {
+  margin-top: 33px;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 32px;
+}
+.evidence p,
+.links {
+  margin-top: 12px;
+  font-size: 21px;
+}
+.links {
+  display: flex;
+  gap: 29px;
 }
