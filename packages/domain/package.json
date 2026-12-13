@@ -8,6 +8,7 @@
     "./address": "./src/address.ts",
     "./amount": "./src/amount.ts",
     "./asset": "./src/asset.ts",
+    "./automation": "./src/automation.ts",
     "./errors": "./src/errors.ts",
     "./network": "./src/network.ts"
   },

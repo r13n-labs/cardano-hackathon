@@ -37,7 +37,7 @@ const STILL_TIME = 6.2;
 const CALLOUTS = [
   { title: 'Venues', value: 'Minswap V2 · Sundae V4' },
   { title: 'Tokens', value: 'ADA · tUSD' },
-  { title: 'Daily limit', value: '500 ADA' },
+  { title: 'Sample daily limit', value: '500 ADA' },
   { title: 'Vault funds', value: 'Held by the script' },
 ] as const;
 
@@ -297,6 +297,7 @@ export function VaultScene({ className }: { className?: string }) {
   const [playing, setPlaying] = useState(true);
 
   useEffect(() => {
+    if (fallback) return;
     const container = box.current;
     const surface = canvas.current;
     if (!container || !surface) return;
@@ -462,7 +463,7 @@ export function VaultScene({ className }: { className?: string }) {
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
     };
-  }, []);
+  }, [fallback]);
 
   function toggle() {
     const next = !playing;
@@ -482,7 +483,7 @@ export function VaultScene({ className }: { className?: string }) {
               variant="ghost"
               onClick={toggle}
               aria-label={playing ? 'Pause the drawing' : 'Play the drawing'}
-              aria-pressed={!playing}
+              title={playing ? 'Pause the drawing' : 'Play the drawing'}
             >
               {playing ? <PauseIcon /> : <PlayIcon />}
             </Button>

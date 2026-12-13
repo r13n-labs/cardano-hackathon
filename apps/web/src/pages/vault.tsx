@@ -1,3 +1,4 @@
+import { MIN_RULE_LIMIT_ADA } from '@ch/domain/automation';
 import { Button } from '@ch/ui/components/button';
 import { Input } from '@ch/ui/components/input';
 import { Segmented } from '@ch/ui/components/segmented';
@@ -19,6 +20,7 @@ import {
   KeeperError,
   type KeeperHealth,
   keeperTx,
+  localKeeper,
   tokenName,
   useVault,
   type VaultInfo,
@@ -31,7 +33,7 @@ export function VaultPage() {
     <>
       <PageHeader
         title="Vault"
-        description="The wallet your agent trades from. You own it; the agent co-signs; the chain enforces the rules."
+        description="Your agent trades from this separate wallet on Cardano Preprod. You choose its daily limit at setup and can close it."
       />
       <VaultGate>{(owner, health) => <VaultBody owner={owner} health={health} />}</VaultGate>
     </>
@@ -42,16 +44,26 @@ function VaultBody({ owner, health }: { owner: string; health: KeeperHealth }) {
   const status = useVault(owner);
   if (status.isLoadingError) return <ErrorNotice error={status.error} onRetry={() => void status.refetch()} />;
   if (!status.data) return <LoadingRows rows={5} />;
-  if (!status.data.vault) {
-    return <CreateVault owner={owner} agentKeyHash={health.agentKeyHash} reached={status.data.creating ?? null} />;
-  }
-  return <VaultView owner={owner} status={status.data} vault={status.data.vault} />;
+  return (
+    <div className="flex flex-col gap-4">
+      {status.isRefetchError ? <ErrorNotice error={status.error} onRetry={() => void status.refetch()} /> : null}
+      {status.data.vault ? (
+        <VaultView key={status.data.vault.address} owner={owner} status={status.data} vault={status.data.vault} />
+      ) : (
+        <CreateVault owner={owner} agentKeyHash={health.agentKeyHash} reached={status.data.creating ?? null} />
+      )}
+    </div>
+  );
 }
 
 const fmt = (value: number, digits = 2) =>
   value.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: digits });
 
+type PendingAction = 'deposit' | 'close' | null;
+type VaultActionProps = { owner: string; pending: PendingAction; setPending: (action: PendingAction) => void };
+
 function VaultView({ owner, status, vault }: { owner: string; status: VaultStatus; vault: VaultInfo }) {
+  const [pending, setPending] = useState<PendingAction>(null);
   const spentShare = vault.dailyLimitAda > 0 ? (vault.spentThisPeriodAda / vault.dailyLimitAda) * 100 : 0;
   const waiting = status.inbox?.waiting ?? 0;
   const token = tokenName(vault.tokenUnit);
@@ -62,34 +74,53 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
         aria-label="Vault at a glance"
         className="enter grid gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border sm:grid-cols-2 xl:grid-cols-4"
       >
-        <Readout label="Balance" value={`${fmt(vault.ada)} ADA`} detail="Held by the vault script" />
-        <Readout label={token} value={fmt(vault.token, 4)} detail="The agent sells from this when it trades" />
+        <Readout label="Balance" value={`${fmt(vault.ada, 6)} ADA`} detail="Held in your vault" />
+        <Readout label={token} value={fmt(vault.token, 6)} detail="Available for the agent to sell" />
         <Readout
-          label="ADA spent today"
-          value={`${fmt(vault.spentThisPeriodAda)} / ${fmt(vault.dailyLimitAda)}`}
+          label="ADA spent since midnight UTC"
+          value={`${fmt(vault.spentThisPeriodAda)} / ${fmt(vault.dailyLimitAda, 6)}`}
           detail={<ShareBar share={spentShare} lead={spentShare >= 80} />}
         />
         <Readout
           label="Waiting to collect"
           value={String(waiting)}
-          detail={waiting ? 'Exchange payouts the agent will collect shortly' : 'Nothing waiting'}
+          detail={waiting ? 'Exchange payouts outside the vault' : 'Nothing waiting'}
         />
       </section>
 
       <div className="enter-2 grid gap-4 lg:grid-cols-12">
-        <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-border lg:col-span-7">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:col-start-8">
+          <Deposit
+            owner={owner}
+            pending={pending}
+            setPending={setPending}
+            balances={{ ADA: vault.ada, [token]: vault.token }}
+            token={token}
+          />
+          <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border">
+            <h2 className="text-[15px]">Automations</h2>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              Set or pause trading rules and see the agent’s recent activity on Minswap and SundaeSwap.
+            </p>
+            <Button variant="outline" nativeButton={false} render={<Link to="/automations" />} className="self-start">
+              Open automations
+              <ArrowRightIcon />
+            </Button>
+          </section>
+        </div>
+        <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-border lg:col-span-7 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <header className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-[15px]">What the agent can do</h2>
-            <span className="text-xs text-muted-foreground">Enforced by Cardano, not by the agent</span>
+            <span className="text-xs text-muted-foreground">Enforced by Cardano</span>
           </header>
           <ul className="flex flex-col divide-y divide-border text-[13px]">
             <Rule ok>Place swaps on Minswap and SundaeSwap</Rule>
             <Rule ok>Send funds back to you</Rule>
-            <Rule ok>Spend at most {fmt(vault.dailyLimitAda)} ADA a day, counted from midnight UTC</Rule>
+            <Rule ok>Spend up to {fmt(vault.dailyLimitAda, 6)} ADA a day, including order fees and deposits</Rule>
             <Rule ok>Have the exchanges pay into a holding address that can only pay this vault</Rule>
             <Rule>Pay itself or anyone else</Rule>
-            <Rule>Cancel an order: only you can</Rule>
-            <Rule>Take fees from the vault: the agent pays its own</Rule>
+            <Rule>Cancel an order (only you can)</Rule>
+            <Rule>Use vault funds for the agent’s network fees</Rule>
           </ul>
           <dl className="grid gap-x-4 gap-y-2 border-t pt-4 text-xs sm:grid-cols-[auto_1fr]">
             <dt className="text-muted-foreground">Vault</dt>
@@ -109,21 +140,7 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
           </dl>
         </section>
 
-        <div className="flex flex-col gap-4 lg:col-span-5">
-          <Deposit owner={owner} balances={{ ADA: vault.ada, [token]: vault.token }} token={token} />
-          <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border">
-            <h2 className="text-[15px]">Automations</h2>
-            <p className="text-[13px] leading-relaxed text-muted-foreground">
-              Tell the agent when to trade. It watches Minswap and SundaeSwap and trades from this vault, within the
-              rules on the left.
-            </p>
-            <Button variant="outline" nativeButton={false} render={<Link to="/automations" />} className="self-start">
-              Open automations
-              <ArrowRightIcon />
-            </Button>
-          </section>
-          <Close owner={owner} />
-        </div>
+        <Close owner={owner} pending={pending} setPending={setPending} waiting={waiting} />
       </div>
     </div>
   );
@@ -131,9 +148,9 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
 
 function Readout({ label, value, detail }: { label: string; value: string; detail: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 bg-card px-5 py-5">
+    <div className="flex flex-col gap-1 bg-card px-5 py-3 sm:gap-2 sm:py-5">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-[28px] leading-none font-medium tracking-tight tabular-nums">{value}</span>
+      <span className="text-[26px] leading-tight font-medium tracking-tight wrap-anywhere tabular-nums">{value}</span>
       <span className="min-h-4 text-xs text-muted-foreground">{detail}</span>
     </div>
   );
@@ -180,47 +197,58 @@ function errorText(error: unknown): string {
 
 type DepositState =
   | { kind: 'confirming'; txHash: string; amount: number; unit: string; from: number; since: number }
-  | { kind: 'confirmed'; txHash: string; amount: number; unit: string; seconds: number }
+  | { kind: 'updated' | 'delayed'; txHash: string; amount: number; unit: string }
   | { kind: 'error'; message: string };
 
-function Deposit({ owner, balances, token }: { owner: string; balances: Record<string, number>; token: string }) {
+const DECIMAL = /^\d+(?:\.\d{1,6})?$/;
+
+function Deposit({
+  owner,
+  pending,
+  setPending,
+  balances,
+  token,
+}: VaultActionProps & { balances: Record<string, number>; token: string }) {
   const { signTx } = useWallet();
   const client = useQueryClient();
   const [amount, setAmount] = useState('50');
   const [unit, setUnit] = useState('ADA');
   const [phase, setPhase] = useState<TxPhase | null>(null);
-  const busy = phase !== null;
   const [state, setState] = useState<DepositState | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  // While a deposit confirms, re-read the vault every 3 s (blocks land about every 20 s) and tick the clock.
+  // A payout can also change the balance. Show what we observe and link to the actual transaction.
   const confirming = state?.kind === 'confirming' ? state : null;
   const balance = balances[confirming?.unit ?? unit] ?? 0;
   useEffect(() => {
     if (!confirming) return;
-    if (balance > confirming.from) {
+    const increased = Math.round((balance - confirming.from) * 1e6) >= Math.round(confirming.amount * 1e6);
+    if (increased || now - confirming.since >= 120_000) {
       setState({
-        kind: 'confirmed',
+        kind: increased ? 'updated' : 'delayed',
         txHash: confirming.txHash,
         amount: confirming.amount,
         unit: confirming.unit,
-        seconds: Math.round((Date.now() - confirming.since) / 1000),
       });
+      setPending(null);
       return;
     }
-    const timer = setInterval(() => {
+    const timer = setTimeout(() => {
       setNow(Date.now());
-      void client.invalidateQueries({ queryKey: ['keeper', 'vault', owner] });
+      void client.invalidateQueries({ queryKey: ['keeper', 'vault', owner] }, { cancelRefetch: false });
     }, 3_000);
-    return () => clearInterval(timer);
-  }, [confirming, balance, client, owner]);
+    return () => clearTimeout(timer);
+  }, [confirming, balance, client, owner, now, setPending]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     const value = Number(amount);
-    if (!Number.isFinite(value) || value <= 0)
-      return setState({ kind: 'error', message: `Enter an amount of ${unit} above zero.` });
-    if (busy) return;
+    if (!DECIMAL.test(amount.trim()) || !Number.isFinite(value) || value <= 0)
+      return setState({ kind: 'error', message: `Enter a positive ${unit} amount with up to 6 decimal places.` });
+    if (!localKeeper && (value < 1 || value > 1_000_000))
+      return setState({ kind: 'error', message: `Enter a deposit between 1 and 1,000,000 ${unit}.` });
+    setPending('deposit');
     setPhase('preparing');
     setState(null);
     try {
@@ -232,6 +260,7 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
       setNow(Date.now());
       setState({ kind: 'confirming', txHash, amount: value, unit, from: balance, since: Date.now() });
     } catch (error) {
+      setPending(null);
       setState({ kind: 'error', message: errorText(error) });
     } finally {
       setPhase(null);
@@ -240,23 +269,32 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[15px]">Add funds</h2>
-        <Segmented
-          label="Asset"
-          value={unit}
-          onChange={setUnit}
-          options={[
-            { value: 'ADA', label: 'ADA' },
-            { value: token, label: token },
-          ]}
-        />
+        <fieldset disabled={!!pending} className="disabled:pointer-events-none disabled:opacity-60">
+          <Segmented
+            label="Asset"
+            value={unit}
+            onChange={(next) => {
+              setUnit(next);
+              setState(null);
+            }}
+            options={[
+              { value: 'ADA', label: 'ADA' },
+              { value: token, label: token },
+            ]}
+          />
+        </fieldset>
       </header>
-      <form onSubmit={submit} className="flex gap-2">
-        <div className="relative flex-1">
+      <form onSubmit={submit} className="flex flex-wrap gap-2">
+        <div className="relative min-w-36 flex-1">
           <Input
             value={amount}
-            onChange={(event) => setAmount(event.target.value)}
+            disabled={!!pending}
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setState(null);
+            }}
             inputMode="decimal"
             aria-label={`${unit} to deposit`}
             className="pr-14 tabular-nums"
@@ -265,25 +303,32 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
             {unit}
           </span>
         </div>
-        <Button type="submit" disabled={busy || confirming !== null}>
-          {busy ? <LoaderIcon className="animate-spin" /> : null}
-          {phase ? PHASE_LABELS[phase] : 'Deposit'}
+        <Button
+          type="submit"
+          disabled={!!pending}
+          className="max-w-full whitespace-normal leading-tight max-sm:px-2 max-sm:text-xs"
+        >
+          {phase ? <LoaderIcon className="animate-spin" /> : null}
+          {phase ? PHASE_LABELS[phase] : confirming ? 'Sent' : 'Deposit'}
         </Button>
       </form>
       {state?.kind === 'confirming' ? (
         <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="status">
           <LoaderIcon className="size-3.5 animate-spin" />
           <span className="flex-1">
-            +{fmt(state.amount)} {state.unit} confirming on preprod ·{' '}
+            Sent {fmt(state.amount, 6)} {state.unit}. Checking balance ·{' '}
             {Math.max(0, Math.round((now - state.since) / 1000))} s
           </span>
           <TxLink txHash={state.txHash} />
         </div>
-      ) : state?.kind === 'confirmed' ? (
+      ) : state?.kind === 'updated' || state?.kind === 'delayed' ? (
         <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="status">
-          <CheckIcon className="size-3.5 text-positive" strokeWidth={3} />
+          {state.kind === 'updated' ? <CheckIcon className="size-3.5 text-positive" strokeWidth={3} /> : null}
           <span className="flex-1">
-            +{fmt(state.amount)} {state.unit} in the vault, confirmed in {state.seconds} s
+            Sent {fmt(state.amount, 6)} {state.unit}.{' '}
+            {state.kind === 'updated'
+              ? 'Vault balance updated.'
+              : 'Balance update delayed. Check the transaction before trying again.'}
           </span>
           <TxLink txHash={state.txHash} />
         </div>
@@ -291,7 +336,7 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
         <p className="text-xs leading-relaxed text-muted-foreground">
           {balances[token] === 0 ? (
             <>
-              To run automations, add about 10 {token} as well: each trade sells some.{' '}
+              Automations need both ADA and {token}.{' '}
               <Link to="/trade" search={{ side: 'buy', amount: '25' }} className="text-link hover:underline">
                 Buy {token}
               </Link>
@@ -306,21 +351,27 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
   );
 }
 
-function Close({ owner }: { owner: string }) {
+function Close({ owner, pending, setPending, waiting }: VaultActionProps & { waiting: number }) {
   const { signTx } = useWallet();
   const [armed, setArmed] = useState(false);
   const [phase, setPhase] = useState<TxPhase | null>(null);
-  const busy = phase !== null;
   const [result, setResult] = useState<{ txHash: string } | { error: string } | null>(null);
+  const closing = pending === 'close';
+  const blocked = pending !== null;
+  useEffect(() => {
+    if (blocked) setArmed(false);
+  }, [blocked]);
 
   async function close() {
+    if (blocked) return;
     if (!armed) return setArmed(true);
-    if (busy) return;
+    setPending('close');
     setPhase('preparing');
     setResult(null);
     try {
       setResult({ txHash: await signAndSubmit(() => keeperTx.close(owner), signTx, setPhase) });
     } catch (error) {
+      setPending(null);
       setResult({ error: errorText(error) });
     } finally {
       setPhase(null);
@@ -329,25 +380,54 @@ function Close({ owner }: { owner: string }) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border">
+    <section className="flex min-w-0 flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border lg:col-span-5">
       <h2 className="text-[15px]">Close the vault</h2>
       <p className="text-[13px] leading-relaxed text-muted-foreground">
-        Everything in the vault goes back to your wallet and the agent loses access. Only you can do this.
+        Closing returns the vault balance to your wallet and removes all rules. Open orders and uncollected payouts are
+        outside that balance.
       </p>
-      <div className="flex gap-2">
-        <Button variant="destructive" onClick={() => void close()} disabled={busy}>
-          {busy ? <LoaderIcon className="animate-spin" /> : null}
-          {phase ? PHASE_LABELS[phase] : armed ? 'Sign to close' : 'Close vault'}
+      {waiting > 0 && !closing ? (
+        <p role="status" className="text-sm text-warning">
+          {waiting} {waiting === 1 ? 'payout is' : 'payouts are'} still waiting. Closing now can leave these funds
+          inaccessible. Wait for the agent to collect them.
+        </p>
+      ) : null}
+      {armed && !blocked ? (
+        <p role="status" className="text-[13px] leading-relaxed">
+          Pause your rules in{' '}
+          <Link to="/automations" className="text-link hover:underline">
+            Automations
+          </Link>{' '}
+          and wait for all orders to settle before signing. You cannot undo this.
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="destructive"
+          onClick={() => void close()}
+          disabled={blocked}
+          className="max-w-full whitespace-normal leading-tight max-sm:px-2 max-sm:text-xs"
+        >
+          {closing ? <LoaderIcon className="animate-spin" /> : null}
+          {phase
+            ? PHASE_LABELS[phase]
+            : closing
+              ? 'Closing…'
+              : armed
+                ? waiting
+                  ? 'Close without payouts'
+                  : 'Sign to close'
+                : 'Close vault'}
         </Button>
-        {armed && !busy ? (
+        {armed && !blocked ? (
           <Button variant="ghost" onClick={() => setArmed(false)}>
-            Keep it
+            Keep vault
           </Button>
         ) : null}
       </div>
       {result && 'txHash' in result ? (
-        <p className="text-xs">
-          Closing <TxLink txHash={result.txHash} />. This page shows the create form once it confirms.
+        <p role="status" className="text-xs">
+          Closing <TxLink txHash={result.txHash} />. This page updates when your vault closes.
         </p>
       ) : null}
       {result && 'error' in result ? <Notice>{result.error}</Notice> : null}
@@ -358,7 +438,7 @@ function Close({ owner }: { owner: string }) {
 type CreateStep = 'members' | Creating;
 
 const STEPS: { key: CreateStep; label: string }[] = [
-  { key: 'members', label: 'Sign the member list: you and the agent' },
+  { key: 'members', label: 'Sign the member list (you and the agent)' },
   { key: 'members-confirming', label: 'Wait for it to confirm' },
   { key: 'vault', label: 'Sign the vault and its rules' },
   { key: 'vault-confirming', label: 'Wait for the vault to confirm' },
@@ -384,12 +464,16 @@ function CreateVault({
   reached: Creating | null;
 }) {
   const { signTx } = useWallet();
-  const [limit, setLimit] = useState('100');
+  // The member list has no daily limit. On resume, ask for it again instead of assuming the default.
+  const [limit, setLimit] = useState(reached ? '' : '100');
   const [step, setStep] = useState<CreateStep | null>(null);
   const [phase, setPhase] = useState<TxPhase | null>(null);
   const [txs, setTxs] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const client = useQueryClient();
+  const confirming = reached === 'members-confirming' || reached === 'vault-confirming';
+  const busy = step !== null || confirming;
+  const submitted = reached === 'vault-confirming' || step === 'vault-confirming';
 
   // Leaving the page ends the attempt, so a forgotten one cannot ask the wallet to sign later. Coming back continues it.
   const left = useRef(false);
@@ -403,8 +487,11 @@ function CreateVault({
   async function create(event: FormEvent) {
     event.preventDefault();
     const dailyLimitAda = Number(limit);
-    if (step !== null) return;
-    if (!Number.isFinite(dailyLimitAda) || dailyLimitAda <= 0) return setError('Enter a daily limit above zero.');
+    if (busy) return;
+    if (!DECIMAL.test(limit.trim()) || !Number.isFinite(dailyLimitAda) || dailyLimitAda <= 0)
+      return setError('Enter a positive daily limit with up to 6 decimal places.');
+    if (!localKeeper && (dailyLimitAda < 10 || dailyLimitAda > 100_000))
+      return setError('Set a daily limit between 10 and 100,000 ADA.');
     setError(null);
     setTxs([]);
     // Before the first answer, which takes a few seconds: the click must show at once, and count only once.
@@ -447,43 +534,60 @@ function CreateVault({
   }
 
   const current = STEPS.findIndex((s) => s.key === (step ?? reached));
-  // Nothing is being waited for when the next step is the user's own signature.
-  const idle = step === null && reached !== 'members-confirming' && reached !== 'vault-confirming';
 
   return (
     <div className="enter grid gap-4 lg:grid-cols-12">
       <section className="flex flex-col gap-5 rounded-2xl bg-card p-6 ring-1 ring-border lg:col-span-7">
         <div className="flex flex-col gap-2">
-          <h2 className="text-[20px]">Create your vault</h2>
+          <h2 className="text-[20px]">{reached || step ? 'Vault setup' : 'Create your vault'}</h2>
           <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground">
-            A wallet on Cardano that you own and the agent can co-sign. Its rules, enforced by Cardano, let the agent
-            only place swaps on Minswap and SundaeSwap that pay back into the vault, and never spend more than your
-            daily limit.
+            {submitted
+              ? 'Both transactions have been sent. Your vault will open here when Cardano confirms it.'
+              : 'Set the most your agent can spend each day on Minswap and SundaeSwap. The limit resets at midnight UTC and is fixed for the life of this vault.'}
           </p>
         </div>
         <form onSubmit={create} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground" htmlFor="daily-limit">
-            Daily limit
-            <div className="relative max-w-60">
-              <Input
-                id="daily-limit"
-                value={limit}
-                onChange={(event) => setLimit(event.target.value)}
-                inputMode="decimal"
-                disabled={step !== null}
-                className="pr-12 tabular-nums text-foreground"
-              />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">ADA</span>
-            </div>
-          </label>
-          <Button type="submit" size="lg" disabled={step !== null} className="self-start">
-            {step ? <LoaderIcon className="animate-spin" /> : null}
-            {step
+          {!submitted ? (
+            <>
+              <label className="flex flex-col gap-1.5 text-xs text-muted-foreground" htmlFor="daily-limit">
+                Daily limit
+                <div className="relative max-w-60">
+                  <Input
+                    id="daily-limit"
+                    placeholder="Enter a limit"
+                    value={limit}
+                    onChange={(event) => {
+                      setLimit(event.target.value);
+                      setError(null);
+                    }}
+                    inputMode="decimal"
+                    disabled={busy}
+                    className="pr-12 tabular-nums text-foreground"
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs">ADA</span>
+                </div>
+              </label>
+              {!localKeeper ? (
+                <p className="max-w-[52ch] text-xs leading-relaxed text-muted-foreground">
+                  Choose 10 to 100,000 ADA. Automations need at least {MIN_RULE_LIMIT_ADA} ADA per day, including order
+                  fees and deposits.
+                </p>
+              ) : null}
+            </>
+          ) : null}
+          <Button
+            type="submit"
+            size="lg"
+            disabled={busy}
+            className="max-w-full self-start whitespace-normal leading-tight max-sm:px-2 max-sm:text-xs"
+          >
+            {busy ? <LoaderIcon className="animate-spin" /> : null}
+            {busy
               ? phase
                 ? PHASE_LABELS[phase]
-                : 'Waiting for Cardano to confirm'
+                : 'Waiting for confirmation'
               : reached
-                ? 'Continue'
+                ? 'Continue setup'
                 : 'Create vault'}
           </Button>
         </form>
@@ -495,8 +599,8 @@ function CreateVault({
         <Steps
           steps={STEPS.map((s, index) => ({
             label: s.label,
-            state: index < current ? 'done' : index === current && !idle ? 'active' : 'waiting',
-            detail: index === current && step ? STEP_DETAILS[phase ?? 'confirming'] : null,
+            state: index < current ? 'done' : index === current && busy ? 'active' : 'waiting',
+            detail: index === current && busy ? STEP_DETAILS[phase ?? 'confirming'] : null,
           }))}
         />
         {txs.length ? (
@@ -507,8 +611,8 @@ function CreateVault({
           </p>
         ) : null}
         <p className="border-t pt-4 text-xs text-muted-foreground">
-          Agent key <span className="font-mono">{shortAddress(agentKeyHash)}</span>. You pay the network fees for these
-          two transactions, about 1–2 ADA, plus the ADA locked with the vault.
+          Setup takes about 15 test ADA, including 1–2 ADA in network fees. Most comes back when you close the vault.
+          Agent key <span className="font-mono">{shortAddress(agentKeyHash)}</span>.
         </p>
       </section>
     </div>
