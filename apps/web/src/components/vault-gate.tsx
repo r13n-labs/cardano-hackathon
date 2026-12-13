@@ -1,19 +1,25 @@
 import { Card, CardContent } from '@ch/ui/components/card';
 import { Link } from '@tanstack/react-router';
 import { AlertTriangleIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 
 import { type KeeperHealth, keeperTx, localKeeper, type UnsignedTx, useKeeperHealth } from '../lib/keeper.ts';
 import { useWallet } from '../lib/wallet.tsx';
 import { DemoVault } from './demo-vault.tsx';
-import { LoadingRows } from './states.tsx';
+import { ErrorNotice, LoadingRows } from './states.tsx';
 import { ConnectCard } from './wallet-button.tsx';
 
 /**
  * Renders its children only when the vault service answers and a wallet is connected, with the owner's address (the
  * wallet's change address, which names its vault) and the service's health. Everyone else sees the team's demo vault.
  */
-export function VaultGate({ children }: { children: (owner: string, health: KeeperHealth) => ReactNode }) {
+export function VaultGate({
+  children,
+  automations = false,
+}: {
+  children: (owner: string, health: KeeperHealth) => ReactNode;
+  automations?: boolean;
+}) {
   const health = useKeeperHealth();
   const { state } = useWallet();
 
@@ -30,10 +36,7 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
   if (health.isLoadingError) {
     return (
       <div className="flex flex-col gap-8">
-        <Notice>
-          The agent's service is not answering, so your vault cannot be opened here right now. Your funds are safe: the
-          vault is on the chain, not on this site. Try again in a minute.
-        </Notice>
+        <ErrorNotice error={health.error} onRetry={() => void health.refetch()} />
         <DemoVault />
       </div>
     );
@@ -42,8 +45,8 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
     return (
       <div className="flex flex-col gap-8">
         <ConnectCard
-          title="Connect your wallet to open your vault"
-          note="A vault belongs to the wallet that created it. Use that wallet to open yours, or any wallet on Preprod to create one."
+          title={automations ? 'Connect your wallet to manage automations' : 'Connect your wallet to open your vault'}
+          note="Connect the wallet you used to create your vault. To get started with a new vault, use a wallet on Cardano Preprod."
         >
           <ol className="grid gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-3">
             {FIRST_STEPS.map(([title, detail], index) => (
@@ -71,13 +74,14 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
       />
     );
   }
-  return children(state.address, health.data);
+  // A wallet change must also reset pending forms and confirmations, even when both vaults are cached.
+  return <Fragment key={state.address}>{children(state.address, health.data)}</Fragment>;
 }
 
 const FIRST_STEPS: [title: string, detail: string][] = [
   ['Create your vault', 'Two signatures and a daily limit that Cardano enforces.'],
   ['Add ADA and tUSD', 'The agent trades from the vault, never from your wallet.'],
-  ['Tell it when to trade', 'In plain words, to the assistant. Pause it or close the vault any time.'],
+  ['Set a trading rule', 'Add a rule in Automations or ask the assistant to draft one. You can pause each rule.'],
 ];
 
 export function Notice({ children }: { children: ReactNode }) {
@@ -87,20 +91,19 @@ export function Notice({ children }: { children: ReactNode }) {
       className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm"
     >
       <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
-      <span className="flex-1 leading-relaxed">{children}</span>
+      <span className="min-w-0 flex-1 leading-relaxed wrap-anywhere">{children}</span>
     </div>
   );
 }
 
-export function NoVaultYet() {
+export function NoVaultYet({ creating = false }: { creating?: boolean }) {
   return (
     <Card>
       <CardContent className="py-10 text-center text-sm text-muted-foreground">
-        This wallet has no vault yet.{' '}
+        {creating ? 'Finish setting up your vault to use automations.' : 'You need a vault to run automations.'}{' '}
         <Link to="/vault" className="text-link hover:underline">
-          Create one
-        </Link>{' '}
-        first; automations trade from it.
+          {creating ? 'View setup' : 'Create a vault'}
+        </Link>
       </CardContent>
     </Card>
   );

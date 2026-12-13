@@ -108,7 +108,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex h-9 w-full cursor-default items-center gap-3 rounded-lg pr-8 pl-2.5 text-[13px] outline-none select-none transition-colors duration-100 data-highlighted:bg-secondary data-selected:font-medium data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex h-9 w-full items-center gap-3 rounded-lg pr-8 pl-2.5 text-[13px] outline-none select-none transition-colors duration-100 data-highlighted:bg-secondary data-selected:font-medium data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -141,7 +141,7 @@ function SelectScrollUpButton({ className, ...props }: React.ComponentProps<type
     <SelectPrimitive.ScrollUpArrow
       data-slot="select-scroll-up-button"
       className={cn(
-        "top-0 z-10 flex h-6 w-full cursor-default items-center justify-center rounded-t-lg bg-popover text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
+        "top-0 z-10 flex h-6 w-full items-center justify-center rounded-t-lg bg-popover text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
@@ -156,7 +156,7 @@ function SelectScrollDownButton({ className, ...props }: React.ComponentProps<ty
     <SelectPrimitive.ScrollDownArrow
       data-slot="select-scroll-down-button"
       className={cn(
-        "bottom-0 z-10 flex h-6 w-full cursor-default items-center justify-center rounded-b-lg bg-popover text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
+        "bottom-0 z-10 flex h-6 w-full items-center justify-center rounded-b-lg bg-popover text-muted-foreground [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

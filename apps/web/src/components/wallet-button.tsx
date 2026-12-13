@@ -2,6 +2,7 @@ import { resolveWalletNetwork } from '@ch/domain/network';
 import { Button } from '@ch/ui/components/button';
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ch/ui/components/popover';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
+import { toast } from '@ch/ui/components/sonner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ch/ui/components/tooltip';
 import { cn } from 'cn';
 import {
@@ -26,16 +27,20 @@ const ROW =
 /** The header's wallet control: connect, or the connected wallet with its address. */
 export function WalletButton() {
   const { state, disconnect } = useWallet();
+  const network = useHealth().data?.network;
   if (state.status !== 'connected') return <ConnectWallet />;
+  const mismatch = network && resolveWalletNetwork(state.networkId, network) === null;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1 sm:gap-2">
       <NetworkSwitch />
-      <CopyAddress address={state.address} icon={state.icon} />
+      <CopyAddress key={state.address} address={state.address} icon={state.icon} compact={!!mismatch} />
       <Tooltip>
-        <TooltipTrigger render={<Button size="icon-sm" variant="ghost" aria-label="Disconnect" onClick={disconnect} />}>
+        <TooltipTrigger
+          render={<Button size="icon-sm" variant="ghost" aria-label="Disconnect wallet" onClick={disconnect} />}
+        >
           <LogOutIcon />
         </TooltipTrigger>
-        <TooltipContent>Disconnect</TooltipContent>
+        <TooltipContent>Disconnect wallet</TooltipContent>
       </Tooltip>
     </div>
   );
@@ -93,7 +98,7 @@ function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; classNa
         <WalletIcon />
         {connectingId ? 'Connecting…' : 'Connect wallet'}
       </SheetTrigger>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
+      <SheetContent side="right" className="gap-0 overflow-y-auto">
         <SheetHeader className="gap-2 border-b p-5 pr-12">
           <SheetTitle className="text-lg font-medium">Connect a Cardano wallet</SheetTitle>
           <SheetDescription className="leading-relaxed">
@@ -101,7 +106,7 @@ function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; classNa
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-5">
+        <div className="flex min-h-48 flex-1 flex-col gap-6 overflow-y-auto p-5">
           <section className="flex flex-col gap-2" aria-labelledby="wallets-here">
             <h3 id="wallets-here" className="flex items-center justify-between text-xs text-muted-foreground">
               In this browser
@@ -114,7 +119,7 @@ function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; classNa
             </h3>
             {wallets.length === 0 ? (
               <p className="rounded-xl border border-dashed px-4 py-4 text-sm leading-relaxed text-muted-foreground">
-                No Cardano wallet found in this browser yet. Install one below; it appears here as soon as it loads.
+                No wallet detected. Install a wallet below or open this page in your wallet’s browser.
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -130,6 +135,11 @@ function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; classNa
                 ))}
               </ul>
             )}
+            {connectingId ? (
+              <p role="status" className="text-sm">
+                Open your wallet and approve the connection.
+              </p>
+            ) : null}
             {state.status === 'error' ? (
               <p role="alert" className="text-sm text-destructive">
                 {state.message}
@@ -244,7 +254,8 @@ function SwitchSteps({
         }
       >
         <span className="size-1.5 shrink-0 animate-pulse bg-warning-dot" />
-        Switch to {target}
+        {size === 'sm' ? <span className="sm:hidden">Switch</span> : null}
+        <span className={size === 'sm' ? 'hidden sm:inline' : ''}>Switch to {target}</span>
       </PopoverTrigger>
       <PopoverContent align="end">
         <PopoverTitle>
@@ -252,7 +263,7 @@ function SwitchSteps({
         </PopoverTitle>
         <PopoverDescription>
           {walletName} is on {walletNetworkId === 1 ? 'Mainnet' : 'a test network'}. Wallets don't let websites change
-          their network, so switch it in {walletName}; this page picks up the change on its own.
+          their network. This page will update when you switch.
         </PopoverDescription>
         <ol className="flex flex-col gap-2">
           {steps.map((step, index) => (
@@ -287,7 +298,7 @@ function SwitchSteps({
 const COPY_LABELS = { idle: 'Copy address', copied: 'Copied', failed: 'Your browser blocked copying' } as const;
 
 /** The connected wallet's address. The whole chip copies the full address, since only its ends are shown. */
-function CopyAddress({ address, icon }: { address: string; icon: string | null }) {
+function CopyAddress({ address, icon, compact }: { address: string; icon: string | null; compact: boolean }) {
   const [result, setResult] = useState<keyof typeof COPY_LABELS>('idle');
   const label = COPY_LABELS[result];
 
@@ -303,6 +314,7 @@ function CopyAddress({ address, icon }: { address: string; icon: string | null }
       setResult('copied');
     } catch {
       setResult('failed');
+      toast.error('Your browser blocked copying.');
     }
   }
 
@@ -315,7 +327,12 @@ function CopyAddress({ address, icon }: { address: string; icon: string | null }
       className="group/copy inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-2.5 text-xs whitespace-nowrap outline-none transition-colors duration-150 hover:border-[#1b1a1740] hover:bg-[#fbfaf6] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
     >
       {icon ? <img src={icon} alt="" className="size-4" /> : <WalletIcon className="size-4" />}
-      {shortAddress(address)}
+      {!compact ? (
+        <span className="hidden min-[360px]:inline min-[440px]:hidden">
+          {address.slice(0, 5)}…{address.slice(-5)}
+        </span>
+      ) : null}
+      <span className={compact ? 'hidden sm:inline' : 'hidden min-[440px]:inline'}>{shortAddress(address)}</span>
       {result === 'copied' ? (
         <CheckIcon className="size-3.5 text-positive" strokeWidth={3} />
       ) : (

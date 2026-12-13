@@ -37,7 +37,7 @@ jobs:
       - run: pnpm --filter @ch/web exec wrangler deploy --dry-run
 
   protocol:
-    name: Protocol (Aiken validators, off-chain)
+    name: Protocol (Aiken, off-chain, Yaci devnet)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -47,17 +47,22 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - name: Install Aiken
+      # Pin the release asset directly. aikup's anonymous API request can hit the
+      # shared runner IP's GitHub rate limit before any tests run.
+      - name: Install Aiken v1.1.24
+        working-directory: ${{ runner.temp }}
         run: |
-          npm install -g @aiken-lang/aikup
-          aikup install v1.1.24
-          echo "$HOME/.aiken/bin" >> "$GITHUB_PATH"
-      - name: Build and test validators
-        working-directory: on-chain
-        run: |
-          aiken build
-          cp -f plutus.json ../blueprint/plutus.json
-          aiken check
+          curl -fsSL --retry 3 "https://github.com/aiken-lang/aiken/releases/download/v1.1.24/aiken-x86_64-unknown-linux-musl.tar.gz" -o aiken.tar.gz
+          echo "c378acccdaf9533f3375ea623c948d3dcb21f7e8c5ecbb741162c53653470b13  aiken.tar.gz" | sha256sum --check
+          tar -xzf aiken.tar.gz aiken-x86_64-unknown-linux-musl/aiken
+          echo "$RUNNER_TEMP/aiken-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+        with:
+          just-version: "1.59.0"
+      - run: npm install -g @bloxbean/yaci-devkit@0.12.0
       - run: pnpm install --frozen-lockfile
-      # The devnet integration test needs a local Yaci DevKit and runs with `just test` on a developer machine.
-      - run: pnpm --filter @ch/off-chain test
+      - run: just build
+      - name: Run validator, off-chain and devnet tests
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: just test

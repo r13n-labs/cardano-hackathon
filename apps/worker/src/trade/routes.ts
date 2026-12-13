@@ -23,12 +23,8 @@ import type { AppEnv } from '../app.ts';
 import { decodeConfig } from '../config.ts';
 import { type WalletAddress, walletAddress } from '../wallet-address.ts';
 import { readOpenOrders, readPool, shownPools, type TradeChainDeps } from './chain.ts';
-import { PAIR } from './pair.ts';
+import { MIN_ADA, MIN_TOKEN, PAIR } from './pair.ts';
 import { readOrderProgress } from './progress.ts';
-
-/** Below this the exchange fee outweighs the trade, and Minswap's batcher may not pick it up. */
-const MIN_ADA = 5_000_000n;
-const MIN_TOKEN = 2_000_000n;
 
 const Amount = z.string().trim().max(24);
 

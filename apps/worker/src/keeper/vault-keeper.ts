@@ -106,7 +106,7 @@ export class VaultKeeper extends DurableObject<Env> {
       const owner = this.#ownerWithVault(address);
       const expiresMs = Date.now() + CHALLENGE_MS;
       const message = [
-        'Cardano Hackathon: sign in to manage your automations.',
+        'Sign in to AdaPilot to manage your automations.',
         'This is not a transaction and moves no funds.',
         '',
         `Wallet: ${address}`,

@@ -32,21 +32,22 @@ export function DemoVault() {
     queryKey: ['vault', 'demo'],
     queryFn: ({ signal }) => getJson<DemoVaultInfo>('/api/vault/demo', signal),
     staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h2 className="flex items-center gap-3 text-[15px]">
-            Example: our team's vault
+          <h2 className="flex flex-wrap items-center gap-3 text-[15px]">
+            Team demo vault
             <span className="tag h-6" data-tone="warn">
               <span className="dot" />
-              Not yours
+              Read only
             </span>
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            A real vault our agent trades from, read live from the chain.
+            Follow our agent’s trades. This example updates every minute.
           </p>
         </div>
         {vault.data ? (
@@ -61,13 +62,8 @@ export function DemoVault() {
           </a>
         ) : null}
       </header>
-      {vault.isLoadingError ? (
-        <ErrorNotice error={vault.error} onRetry={() => void vault.refetch()} />
-      ) : vault.data ? (
-        <Details vault={vault.data} />
-      ) : (
-        <LoadingRows rows={6} />
-      )}
+      {vault.isError ? <ErrorNotice error={vault.error} onRetry={() => void vault.refetch()} /> : null}
+      {vault.data ? <Details vault={vault.data} /> : vault.isPending ? <LoadingRows rows={6} /> : null}
     </div>
   );
 }
@@ -83,8 +79,8 @@ function Details({ vault }: { vault: DemoVaultInfo }) {
       >
         <Figure label="Balance" value={`${Number(vault.ada).toFixed(2)} ADA`} detail="Held by the vault script" />
         <Figure
-          label="Spent today"
-          value={`${Number(vault.spentTodayAda).toFixed(0)} of ${limit.toFixed(0)} ADA`}
+          label="Spent since midnight UTC"
+          value={`${Number(vault.spentTodayAda).toFixed(2)} of ${limit} ADA`}
           detail={<ShareBar share={share} lead={share >= 80} />}
         />
         <Figure
@@ -98,12 +94,13 @@ function Details({ vault }: { vault: DemoVaultInfo }) {
       </section>
       <section className="enter-3 rounded-2xl bg-card ring-1 ring-border">
         <header className="flex flex-col gap-1 px-5 pt-5 pb-3">
-          <h2 className="text-[15px]">What the agent has done</h2>
+          <h2 className="text-[15px]">Recent demo vault activity</h2>
           <p className="max-w-[72ch] text-xs leading-relaxed text-muted-foreground">
-            Every trade was signed by the agent alone and approved on-chain by the vault's rules: orders only on allowed
-            exchanges, results only back to the vault, never past the daily limit.
+            The agent places orders on Minswap and SundaeSwap. Each change below shows how much ADA entered or left the
+            vault, including deposits and payouts.
           </p>
         </header>
+        {!vault.events.length ? <p className="px-5 pb-5 text-sm text-muted-foreground">No recent activity.</p> : null}
         <ul>
           {vault.events.map((event) => (
             <li
@@ -111,7 +108,7 @@ function Details({ vault }: { vault: DemoVaultInfo }) {
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border/70 px-5 py-3 text-[13px]"
             >
               <span>{describe(event)}</span>
-              <span className="flex items-center gap-4 text-xs text-muted-foreground tabular-nums">
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
                 <span>{event.adaChange} ADA</span>
                 <span>{formatAge(Math.max(0, Math.round((Date.now() - Date.parse(event.at)) / 1000)))}</span>
                 <TxLink txHash={event.txHash} />
@@ -127,7 +124,7 @@ function Details({ vault }: { vault: DemoVaultInfo }) {
 function describe(event: VaultEvent): string {
   switch (event.kind) {
     case 'trade':
-      return `Traded on ${event.exchanges.join(' and ')}`;
+      return `Placed orders on ${event.exchanges.join(' and ')}`;
     case 'collect':
       return 'Collected a trade result into the vault';
     case 'deposit':
@@ -143,7 +140,7 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   return (
     <div className="flex flex-col gap-2 bg-card px-5 py-5">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-[22px] leading-none font-medium tracking-tight tabular-nums">{value}</span>
+      <span className="text-[22px] leading-tight font-medium tracking-tight wrap-anywhere tabular-nums">{value}</span>
       <span className="flex min-h-4 items-center text-xs text-muted-foreground">{detail}</span>
     </div>
   );

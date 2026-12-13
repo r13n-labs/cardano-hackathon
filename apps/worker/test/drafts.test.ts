@@ -50,7 +50,7 @@ describe('drafts from the assistant', () => {
     const result = await run('draft_automation', { minGapPct: 1 });
     expect(proposalFrom('draft_automation', result)).toEqual({
       kind: 'automation',
-      text: 'Buy tUSD where it is cheaper and sell where it is dearer when the gap is over 1%',
+      text: 'Trade tUSD when prices differ by at least 1%',
       minGapPct: 1,
       tradeAda: 15,
       slippagePct: 1,
@@ -60,7 +60,8 @@ describe('drafts from the assistant', () => {
       // 15 ADA buys 7.91025 tUSD on Sundae, which sells for 15.0251 ADA on Minswap, before 3.3 ADA of fees.
       netAdaNow: -3.27,
     });
-    expect(JSON.stringify(result.content)).toContain('would match now');
+    expect(JSON.stringify(result.content)).toContain('meets the threshold');
+    expect(JSON.stringify(result.content)).toContain('before processing fees');
     expect(JSON.stringify(result.content)).toContain('LOSE about 3.27 ADA');
   });
 
@@ -114,6 +115,21 @@ describe('drafts from the assistant', () => {
       receive: { symbol: 'tUSD', amount: '5.2735' },
       limitPrice: null,
     });
+  });
+
+  it('does not offer the user a trade that the ticket cannot submit', async () => {
+    for (const args of [
+      { side: 'buy', amount: 4 },
+      { side: 'sell', amount: 1 },
+      { side: 'buy', amount: 6.0000001 },
+      { side: 'sell', amount: 6, limitPrice: 0.0000001 },
+    ]) {
+      expect(proposalFrom('quote_trade', await run('quote_trade', args))).toBeNull();
+    }
+    const unavailable = tools({ minswap: null, sundae });
+    const result = await run('quote_trade', { side: 'buy', amount: 10, limitPrice: 2 }, unavailable);
+    expect(proposalFrom('quote_trade', result)).toBeNull();
+    expect(JSON.stringify(result.content)).toContain('Minswap');
   });
 
   it('sends a limit order to Minswap, the exchange that can hold one', async () => {

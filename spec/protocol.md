@@ -1,4 +1,4 @@
-# Protocol specification (working name TBD)
+# AdaPilot protocol specification
 
 Status, 2026-12-13: the vault, `vault_guard`, `vault_inbox`, the keeper, and the Trade, Earn, Vault and Automations
 pages are built and run on preprod, with mainnet data where section 2 says so. The chat bot drafts trades and
@@ -109,8 +109,11 @@ from the inbox (`lib/vault_inbox_logic.ak`).
 
 ### 4.3 tUSD (demo token)
 
-Open mint, capped per transaction, preprod only. It gives the demo pair a
-second asset.
+The keeper integration test uses the project's tUSD policy, capped at 10,000 per transaction.
+The [first Preprod mint](https://preprod.cardanoscan.io/transaction/fb922b501d327cb97b57a05028905208a46c7e7e0cc3d3db60c7445527311881)
+issued 1 demo tUSD using six decimal places.
+The live Preprod pools use a different token with the same name. The
+[policy IDs](../README.md#deployed-on-preprod) distinguish the two.
 
 ## 5. Invariants (each gets an attack test)
 
@@ -186,17 +189,7 @@ second asset.
   venues, last check, status), activity feed.
 - **Chat:** a panel available on every tab.
 
-## 8. Demo (about 3 minutes)
-
-1. Earn: real yields and Liqwid rates.
-2. Trade: manual swap and limit order from the wallet.
-3. Vault: create it with rules (venues only, 500 ADA/day, outputs back to the vault).
-4. Automations: "arb ADA/tUSD between Minswap and Sundae if the gap is over 1%".
-   The monitor goes live.
-5. We move one preprod pool's price. The agent executes from the vault, no signature.
-6. We make the agent try to overspend or pay itself. The chain rejects it.
-
-## 9. Build order
+## 8. Build order
 
 1. Vault + `vault_guard` + `vault_inbox` + attack tests (done), then deploy to preprod.
 2. Minswap adapter (wallet and vault).
@@ -208,8 +201,7 @@ second asset.
 
 Cut first if late: Dano, then limit orders.
 
-## 10. Open questions
+## 9. Open questions
 
-1. Product name.
-2. How to demo lending execution (Liqwid Preview, mainnet, or data only).
-3. Which lending protocol, if any, runs on preprod.
+1. How to demo lending execution (Liqwid Preview, mainnet, or data only).
+2. Which lending protocol, if any, runs on preprod.

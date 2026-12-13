@@ -1,5 +1,6 @@
 import type { CandleRow } from '@ch/data/candles';
 import type { SourceRef } from '@ch/data/source';
+import { ADA_DECIMALS, formatRawAmount, parseDecimalAmount } from '@ch/domain/amount';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type Freshness, getJson, postJson } from './api.ts';
@@ -136,10 +137,10 @@ export const tradeApi = {
 
 /** What a link to the trade page may prefill, for example from the assistant. Anything malformed is ignored. */
 export interface TradeSearch {
-  side?: Side;
-  venue?: Venue;
-  amount?: string;
-  price?: string;
+  side?: Side | undefined;
+  venue?: Venue | undefined;
+  amount?: string | undefined;
+  price?: string | undefined;
 }
 
 export function parseTradeSearch(search: Record<string, unknown>): TradeSearch {
@@ -147,23 +148,51 @@ export function parseTradeSearch(search: Record<string, unknown>): TradeSearch {
     const text = typeof value === 'number' ? String(value) : value;
     return typeof text === 'string' && /^\d{1,12}(\.\d{1,6})?$/.test(text) ? text : undefined;
   };
-  const amount = decimal(search.amount);
-  const price = decimal(search.price);
+  // The router merges validated keys into the raw search. Overwrite malformed keys explicitly.
   return {
-    ...(search.side === 'buy' || search.side === 'sell' ? { side: search.side } : {}),
-    ...(search.venue === 'minswap' || search.venue === 'sundae' ? { venue: search.venue } : {}),
-    ...(amount ? { amount } : {}),
-    ...(price ? { price } : {}),
+    side: search.side === 'buy' || search.side === 'sell' ? search.side : undefined,
+    venue: search.venue === 'minswap' || search.venue === 'sundae' ? search.venue : undefined,
+    amount: decimal(search.amount),
+    price: decimal(search.price),
   };
 }
 
-/** A rough result for the ticket while typing. The review shows the exact figures the Worker computed. */
-export function estimate(market: VenueMarket, side: Side, amount: number): number {
+/** Match the Worker's decimal input and minimums before showing a quote. Both assets have six decimals. */
+export function tradeInputError(text: string, side?: Side): string | null {
+  if (!text.trim()) return side ? 'Enter an amount.' : 'Enter a limit price.';
+  if (text.trim().length > 24) return 'Enter a shorter number.';
+  let raw: bigint;
+  try {
+    raw = parseDecimalAmount(text, ADA_DECIMALS);
+  } catch {
+    return 'Enter a plain number with up to 6 decimal places.';
+  }
+  if (side === 'buy' && raw < 5_000_000n) return 'The minimum is 5 ADA.';
+  if (side === 'sell' && raw < 2_000_000n) return 'The minimum is 2 tUSD.';
+  return raw === 0n ? 'Enter a price above zero.' : null;
+}
+
+/** The exchange fee budget and refundable deposit both leave the wallet up front, even on a sale. */
+export function upfrontCost(review: TradeReview): string {
+  const amounts = [review.exchangeFeeAda, review.depositAda, review.networkFeeAda];
+  if (review.side === 'buy') amounts.push(review.pay.amount);
+  const total = amounts.reduce((sum, amount) => sum + parseDecimalAmount(amount, ADA_DECIMALS), 0n);
+  const ada = `${formatRawAmount(total, ADA_DECIMALS)} ADA`;
+  return review.side === 'buy' ? ada : `${review.pay.amount} ${review.pay.symbol} + ${ada}`;
+}
+
+/** A rough result while typing. A fixed-price pool cannot fill a trade beyond its remaining reserves. */
+export function estimate(market: VenueMarket, side: Side, amount: number): number | null {
   const afterFee = amount * (1 - market.feePct / 100);
   const [reserveIn, reserveOut] =
     side === 'buy'
       ? [Number(market.reserveAda), Number(market.reserveToken)]
       : [Number(market.reserveToken), Number(market.reserveAda)];
-  if (market.fixedPrice) return side === 'buy' ? afterFee / market.adaPerToken : afterFee * market.adaPerToken;
+  if (market.fixedPrice) {
+    // Like the Worker, round the input after the pool fee before converting it to the other asset.
+    const net = Math.floor((Math.round(amount * 1e6) * (10_000 - Math.round(market.feePct * 100))) / 10_000);
+    const out = Math.floor(side === 'buy' ? net / market.adaPerToken : net * market.adaPerToken);
+    return out > Math.round(reserveOut * 1e6) ? null : out / 1e6;
+  }
   return (afterFee * reserveOut) / (reserveIn + afterFee);
 }

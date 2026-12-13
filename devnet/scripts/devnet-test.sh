@@ -97,8 +97,8 @@ teardown() {
   status=${1:-$?}
   trap - EXIT INT TERM # run once, even when a signal's exit re-fires EXIT
   if [ "$status" -ne 0 ]; then
-    echo "Recent devnet log:"
-    tail -n 80 "$LOG" 2>/dev/null || true
+    # Yaci logs private test wallet keys at startup. Keep the raw output off CI.
+    echo "Devnet failed. Inspect devnet/$LOG locally and keep the test wallet keys private."
   fi
   echo "Tearing down the ephemeral devnet ..."
   stop_devnet

@@ -12,7 +12,7 @@ import { Type } from 'typebox';
 import { holdingsTarget } from '../chain.ts';
 import type { Config } from '../config.ts';
 import { type Freshness, readSnapshot } from '../research/store.ts';
-import { PAIR } from '../trade/pair.ts';
+import { MIN_ADA, MIN_TOKEN, PAIR } from '../trade/pair.ts';
 import { AUTOMATION_LIMITS, type Proposal, statedTerms } from './proposals.ts';
 
 export const APPROVED_TOOLS = [
@@ -189,6 +189,15 @@ export function createTools(deps: ToolDeps): AgentTool[] {
     replay: 'safe',
     async run(args) {
       const [paySymbol, receiveSymbol] = args.side === 'buy' ? ['ADA', PAIR.symbol] : [PAIR.symbol, 'ADA'];
+      if (args.amount < Number(args.side === 'buy' ? MIN_ADA : MIN_TOKEN) / 1e6) {
+        return { text: 'The minimum order is 5 ADA to buy or 2 tUSD to sell. Ask for a larger amount.', isError: true };
+      }
+      if ([args.amount, args.limitPrice].some((value) => value !== undefined && Number(decimal(value)) !== value)) {
+        return {
+          text: 'Order amounts and prices support up to 6 decimal places. Ask for a revised value.',
+          isError: true,
+        };
+      }
       const pay = decimal(args.amount);
       const amountIn = parseDecimalAmount(pay, 6);
       const pools = await deps.pools();
@@ -204,6 +213,9 @@ export function createTools(deps: ToolDeps): AgentTool[] {
       const [best] = quotes;
       if (!best) return { text: 'Neither exchange can fill that right now. Suggest a smaller amount.', isError: true };
       const limitPrice = args.limitPrice === undefined ? null : decimal(args.limitPrice);
+      if (limitPrice && !quotes.some((quote) => quote.venue === 'minswap')) {
+        return { text: 'Limit orders require a Minswap quote. Try again later or change the amount.', isError: true };
+      }
       const proposal: Proposal = {
         kind: 'trade',
         side: args.side,
@@ -232,7 +244,7 @@ export function createTools(deps: ToolDeps): AgentTool[] {
     label: 'Draft automation',
     description:
       `Drafts an arbitrage rule for the user's vault: when the ${PAIR.symbol} price differs between Minswap and ` +
-      'SundaeSwap on preprod by more than minGapPct, the agent buys on the cheaper one and sells on the dearer one. ' +
+      'SundaeSwap on preprod by at least minGapPct, the agent buys on the cheaper one and sells on the dearer one. ' +
       'This is the only kind of automation that exists. Use it when the user asks to automate, monitor or arbitrage a ' +
       'price gap (50 bps is 0.5). Leave out anything the user did not say. It saves nothing: the user gets a card and ' +
       'decides.',
@@ -253,7 +265,7 @@ export function createTools(deps: ToolDeps): AgentTool[] {
       const net = minswap && sundae ? netAfterFees(minswap, sundae, tradeAda) : null;
       const proposal: Proposal = {
         kind: 'automation',
-        text: `Buy ${PAIR.symbol} where it is cheaper and sell where it is dearer when the gap is over ${args.minGapPct}%`,
+        text: `Trade ${PAIR.symbol} when prices differ by at least ${args.minGapPct}%`,
         minGapPct: args.minGapPct,
         tradeAda,
         slippagePct: stated.slippagePct ?? 1,
@@ -265,15 +277,15 @@ export function createTools(deps: ToolDeps): AgentTool[] {
       const now =
         gapPct === null
           ? 'One of the exchanges is not answering, so the current gap is unknown.'
-          : `The gap right now is ${gapPct.toFixed(2)}%, so this rule ${gapPct > args.minGapPct ? 'would' : 'would not'} match now.`;
+          : `The gap right now is ${gapPct.toFixed(2)}%, so the price gap ${gapPct >= args.minGapPct ? 'meets' : 'is below'} the threshold. Profit, balance and cooldown checks still apply.`;
       const outcome =
         net === null
           ? 'What a trade would earn right now is unknown.'
-          : `After every fee, one trade at current prices would ${net < 0 ? 'LOSE' : 'make'} about ${Math.abs(net).toFixed(2)} ADA: tell them.`;
+          : `After estimated fees, one trade at current prices would ${net < 0 ? 'LOSE' : 'make'} about ${Math.abs(net).toFixed(2)} ADA: tell them.`;
       return {
         text:
-          `Drafted: trade ${proposal.tradeAda} ADA when the gap is over ${proposal.minGapPct}%, ${proposal.slippagePct}% ` +
-          `slippage per leg, at least ${proposal.minProfitAda} ADA profit, ${proposal.cooldownSec} s between trades. ${now} ` +
+          `Drafted: trade ${proposal.tradeAda} ADA when the gap is at least ${proposal.minGapPct}%, ${proposal.slippagePct}% ` +
+          `slippage per leg, at least ${proposal.minProfitAda} ADA profit before processing fees, ${proposal.cooldownSec} s between trades. ${now} ` +
           `${outcome} A card with these numbers is on screen. Its button saves the rule to their vault; after that the agent trades on its own, without asking, inside the vault limits the chain enforces. ${REPLY_NOTE}`,
         details: { ...proposal },
       };
