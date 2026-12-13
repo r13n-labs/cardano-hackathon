@@ -37,8 +37,12 @@ export interface VaultInfo {
   agentKeyHash: string;
 }
 
+/** How far a wallet without a vault has come in creating one. A local keeper does not say. */
+export type Creating = 'members-confirming' | 'vault' | 'vault-confirming';
+
 export interface VaultStatus {
   vault: VaultInfo | null;
+  creating?: Creating | null;
   inbox?: { address: string; waiting: number };
 }
 

@@ -147,13 +147,14 @@ describe('who may change a vault', () => {
 
 describe('following a vault through its transactions', () => {
   it('registers the vault only once its transaction is on chain', async () => {
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: null }];
     await withDb((db) => {
       db.built(TX, record.owner, { kind: 'vault', deployment: record.deployment, place: record.place }, Date.now());
     });
-    expect(await (await api(`/vaults/${owner.address}`)).json()).toEqual({ vault: null });
+    expect(await (await api(`/vaults/${owner.address}`)).json()).toMatchObject({ vault: null });
     await withDb((db) => db.markSent(TX, Date.now()));
     koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: null }];
-    expect(await (await api(`/vaults/${owner.address}`)).json()).toEqual({ vault: null });
+    expect(await (await api(`/vaults/${owner.address}`)).json()).toMatchObject({ vault: null });
 
     koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 1 }];
     koios['/address_utxos'] = [
@@ -184,7 +185,7 @@ describe('following a vault through its transactions', () => {
     expect(waiting.status).toBe(409);
     await withDb((db) => db.markSent(TX, Date.now() - 20 * 60_000));
     await api(`/vaults/${owner.address}`);
-    expect(await withDb((db) => db.sent().length)).toBe(0);
+    expect(await withDb((db) => db.allSent().length)).toBe(0);
   });
 
   it('forgets a closed vault and its rules', async () => {
@@ -195,7 +196,7 @@ describe('following a vault through its transactions', () => {
       db.markSent(TX, Date.now());
     });
     koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 3 }];
-    expect(await (await api(`/vaults/${owner.address}`)).json()).toEqual({ vault: null });
+    expect(await (await api(`/vaults/${owner.address}`)).json()).toMatchObject({ vault: null });
     expect(await withDb((db) => db.rulesOf(record.owner).rules)).toEqual([]);
   });
 
@@ -239,6 +240,40 @@ describe('following a vault through its transactions', () => {
     await withDb((db) => db.addVault({ ...record, owner: stranger.keyHash }));
     koios['/address_utxos'] = [];
     expect((await api(`/vaults/${stranger.address}`)).status).toBe(503);
+  });
+});
+
+describe('picking up where the owner left off', () => {
+  const given = (db: KeeperDb) =>
+    db.built(TX, record.owner, { kind: 'members', seed: record.deployment.settingsSeed }, Date.now());
+  const creating = async () =>
+    (await (await api(`/vaults/${owner.address}`)).json<{ creating: string | null }>()).creating;
+
+  it('finds a member list that landed although sending it seemed to fail', async () => {
+    await withDb((db) => {
+      given(db);
+      db.markSent(TX, Date.now());
+      db.markSent(TX, null); // The same transaction, sent again from another tab and refused as already spent.
+    });
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: null }];
+    expect(await creating()).toBeNull();
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 1 }];
+    expect(await creating()).toBe('vault');
+    expect(await withDb((db) => db.members(record.owner))).toMatchObject({
+      seed: record.deployment.settingsSeed,
+      txHash: TX,
+    });
+  });
+
+  it('does not forget that a transaction was sent when the same one is built again', async () => {
+    await withDb((db) => {
+      given(db);
+      db.markSent(TX, Date.now());
+      given(db);
+    });
+    expect(await withDb((db) => db.isSent(TX))).toBe(true);
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: null }];
+    expect(await creating()).toBe('members-confirming');
   });
 });
 

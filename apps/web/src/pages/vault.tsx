@@ -4,7 +4,7 @@ import { Segmented } from '@ch/ui/components/segmented';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, CheckIcon, ExternalLinkIcon, LoaderIcon } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { ShareBar } from '../components/data-cells.tsx';
@@ -14,6 +14,7 @@ import { TxLink } from '../components/tx-link.tsx';
 import { Notice, signAndSubmit, VaultGate } from '../components/vault-gate.tsx';
 import { shortAddress } from '../lib/format.ts';
 import {
+  type Creating,
   explorerAddress,
   KeeperError,
   type KeeperHealth,
@@ -41,7 +42,9 @@ function VaultBody({ owner, health }: { owner: string; health: KeeperHealth }) {
   const status = useVault(owner);
   if (status.isLoadingError) return <ErrorNotice error={status.error} onRetry={() => void status.refetch()} />;
   if (!status.data) return <LoadingRows rows={5} />;
-  if (!status.data.vault) return <CreateVault owner={owner} agentKeyHash={health.agentKeyHash} />;
+  if (!status.data.vault) {
+    return <CreateVault owner={owner} agentKeyHash={health.agentKeyHash} reached={status.data.creating ?? null} />;
+  }
   return <VaultView owner={owner} status={status.data} vault={status.data.vault} />;
 }
 
@@ -347,7 +350,7 @@ function Close({ owner }: { owner: string }) {
   );
 }
 
-type CreateStep = 'members' | 'members-confirming' | 'vault' | 'vault-confirming';
+type CreateStep = 'members' | Creating;
 
 const STEPS: { key: CreateStep; label: string }[] = [
   { key: 'members', label: 'Sign the member list: you and the agent' },
@@ -358,12 +361,31 @@ const STEPS: { key: CreateStep; label: string }[] = [
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: string }) {
+function CreateVault({
+  owner,
+  agentKeyHash,
+  reached,
+}: {
+  owner: string;
+  agentKeyHash: string;
+  /** The step an earlier attempt got to, on this page or another: it continues from there. */
+  reached: Creating | null;
+}) {
   const { signTx } = useWallet();
   const [limit, setLimit] = useState('100');
   const [step, setStep] = useState<CreateStep | null>(null);
   const [txs, setTxs] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const client = useQueryClient();
+
+  // Leaving the page ends the attempt, so a forgotten one cannot ask the wallet to sign later. Coming back continues it.
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -373,7 +395,7 @@ function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: str
     setTxs([]);
     try {
       // The API answers twice: the member list, then (once that confirms) the vault. 409 means not yet.
-      for (;;) {
+      while (!left.current) {
         let unsigned: Awaited<ReturnType<typeof keeperTx.createVault>>;
         try {
           unsigned = await keeperTx.createVault(owner, dailyLimitAda);
@@ -385,6 +407,7 @@ function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: str
           }
           throw cause;
         }
+        if (left.current) return;
         const isVault = unsigned.step === 'vault';
         setStep(isVault ? 'vault' : 'members');
         const txHash = await signAndSubmit(unsigned, signTx);
@@ -398,10 +421,13 @@ function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: str
     } catch (cause) {
       setError(errorText(cause));
       setStep(null);
+      void client.invalidateQueries({ queryKey: ['keeper', 'vault', owner] });
     }
   }
 
-  const current = step ? STEPS.findIndex((s) => s.key === step) : -1;
+  const current = STEPS.findIndex((s) => s.key === (step ?? reached));
+  // Nothing is being waited for when the next step is the user's own signature.
+  const idle = step === null && reached !== 'members-confirming' && reached !== 'vault-confirming';
 
   return (
     <div className="enter grid gap-4 lg:grid-cols-12">
@@ -431,7 +457,7 @@ function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: str
           </label>
           <Button type="submit" size="lg" disabled={step !== null} className="self-start">
             {step ? <LoaderIcon className="animate-spin" /> : null}
-            Create vault
+            {step === null && reached ? 'Continue' : 'Create vault'}
           </Button>
         </form>
         {error ? <Notice>{error}</Notice> : null}
@@ -442,7 +468,7 @@ function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: str
         <Steps
           steps={STEPS.map((s, index) => ({
             label: s.label,
-            state: index < current ? 'done' : index === current ? 'active' : 'waiting',
+            state: index < current ? 'done' : index === current && !idle ? 'active' : 'waiting',
           }))}
         />
         {txs.length ? (

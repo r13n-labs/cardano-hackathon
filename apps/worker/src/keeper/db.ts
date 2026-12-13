@@ -52,10 +52,15 @@ const PendingData = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('close') }),
 ]);
 
-export interface SentTx {
+/** A published member list, ready for the vault that will use it. */
+const Members = z.object({ seed: Seed, txHash: z.string(), confirmedMs: z.number() });
+export type Members = z.infer<typeof Members>;
+
+export interface PendingTx {
   txHash: string;
   owner: string;
-  sentMs: number;
+  /** Null until it is sent. It may still have reached the chain: sending can fail after the network took it. */
+  sentMs: number | null;
   data: Pending;
 }
 
@@ -124,19 +129,23 @@ export class KeeperDb {
   }
 
   /** The confirmed member list a new vault will use, when the owner is half-way through creating one. */
-  members(owner: string): z.infer<typeof Seed> | null {
+  members(owner: string): Members | null {
     const [row] = this.#sql.exec('select seed from members where owner = ?', owner).toArray();
-    return row ? Seed.parse(JSON.parse(String(row.seed))) : null;
+    if (!row) return null;
+    const parsed = Members.safeParse(JSON.parse(String(row.seed)));
+    return parsed.success ? parsed.data : null;
   }
 
-  setMembers(owner: string, seed: z.infer<typeof Seed>): void {
-    this.#sql.exec('insert or replace into members (owner, seed) values (?, ?)', owner, JSON.stringify(seed));
+  setMembers(owner: string, members: Members): void {
+    this.#sql.exec('insert or replace into members (owner, seed) values (?, ?)', owner, JSON.stringify(members));
   }
 
   built(txHash: string, owner: string, data: Pending, nowMs: number): void {
     this.#sql.exec('delete from pending where sent_ms is null and built_ms < ?', nowMs - KEEP_BUILT_MS);
     this.#sql.exec(
-      'insert or replace into pending (tx_hash, owner, data, built_ms, sent_ms) values (?, ?, ?, ?, null)',
+      // Building twice from an unchanged wallet gives the same transaction: keep it marked if it was already sent.
+      `insert into pending (tx_hash, owner, data, built_ms, sent_ms) values (?, ?, ?, ?, null)
+       on conflict (tx_hash) do update set data = excluded.data, built_ms = excluded.built_ms`,
       txHash,
       owner,
       JSON.stringify(data),
@@ -148,16 +157,21 @@ export class KeeperDb {
     this.#sql.exec('update pending set sent_ms = ? where tx_hash = ?', sentMs, txHash);
   }
 
-  sent(owner?: string): SentTx[] {
-    const rows = owner
-      ? this.#sql.exec('select * from pending where sent_ms is not null and owner = ?', owner)
-      : this.#sql.exec('select * from pending where sent_ms is not null');
-    return rows.toArray().map((row) => ({
-      txHash: String(row.tx_hash),
-      owner: String(row.owner),
-      sentMs: Number(row.sent_ms),
-      data: PendingData.parse(JSON.parse(String(row.data))),
-    }));
+  isSent(txHash: string): boolean {
+    return this.#pending('where tx_hash = ? and sent_ms is not null', txHash).length > 0;
+  }
+
+  sent(owner: string): PendingTx[] {
+    return this.#pending('where sent_ms is not null and owner = ?', owner);
+  }
+
+  allSent(): PendingTx[] {
+    return this.#pending('where sent_ms is not null');
+  }
+
+  /** Everything an owner was given to sign since then, sent or not. */
+  given(owner: string, sinceMs: number): PendingTx[] {
+    return this.#pending('where owner = ? and (sent_ms is not null or built_ms >= ?)', owner, sinceMs);
   }
 
   forget(txHash: string): void {
@@ -295,6 +309,18 @@ export class KeeperDb {
         );
       },
     };
+  }
+
+  #pending(where: string, ...bindings: (string | number)[]): PendingTx[] {
+    return this.#sql
+      .exec(`select tx_hash, owner, sent_ms, data from pending ${where}`, ...bindings)
+      .toArray()
+      .map((row) => ({
+        txHash: String(row.tx_hash),
+        owner: String(row.owner),
+        sentMs: row.sent_ms === null ? null : Number(row.sent_ms),
+        data: PendingData.parse(JSON.parse(String(row.data))),
+      }));
   }
 
   #vaults(where: string, ...bindings: (string | number)[]): VaultRecord[] {

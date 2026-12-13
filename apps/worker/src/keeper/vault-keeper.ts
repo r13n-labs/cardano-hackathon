@@ -17,6 +17,9 @@ import { KeeperDb, type VaultRecord } from './db.ts';
 /** Errors do not keep their type between a Durable Object and its caller, so every method answers with one of these. */
 export type Outcome<T> = { ok: true; value: T } | { ok: false; code: ErrorCode; message: string };
 
+/** How far an owner without a vault has come in creating one. */
+export type Creating = 'members-confirming' | 'vault' | 'vault-confirming' | null;
+
 export interface UnsignedStep {
   tx: string;
   txHash: string;
@@ -29,6 +32,10 @@ const CHALLENGE_MS = 5 * 60_000;
 const SESSION_MS = 12 * 3_600_000;
 /** A signed transaction that has not landed by then never will: every one built here is valid for less. */
 const LOST_MS = 15 * 60_000;
+/** How far back to look for something the owner signed that landed without being noted as sent. */
+const GIVEN_MS = 2 * 3_600_000;
+/** For this long after a member list confirms, the wallet must show its change before the vault is built on it. */
+const CATCH_UP_MS = 3 * 60_000;
 const AGENT_LOST_MS = 5 * 60_000;
 /** How long after a trade its vault is still watched for what the exchanges pay out. */
 const PAYOUT_WATCH_MS = 6 * 3_600_000;
@@ -69,11 +76,11 @@ export class VaultKeeper extends DurableObject<Env> {
       const owner = ownerOf(address);
       await this.#settle(owner);
       const record = this.#db.vault(owner);
-      if (!record) return { vault: null };
+      if (!record) return { vault: null, creating: this.#creating(owner) };
       const { state, gone } = await this.#look(record);
       // The record stays until the closing transaction is confirmed, in case it never is.
       if (gone && this.#db.sent(owner).some((tx) => tx.data.kind === 'close')) this.#closing.add(owner);
-      if (this.#closing.has(owner)) return { vault: null };
+      if (this.#closing.has(owner)) return { vault: null, creating: null };
       if (!state) throw new AppError('unavailable', 'Your vault could not be read from the chain. Try again shortly.');
       const token = state.assets.find((asset) => `${asset.policyId}${asset.nameHex}` === PAIR.unit)?.quantity ?? 0n;
       return {
@@ -179,8 +186,8 @@ export class VaultKeeper extends DurableObject<Env> {
       }
       const { agentKeyHash, token } = { agentKeyHash: (await this.#key()).keyHash, token: this.#chain().koiosToken };
       const { buildMembers, buildVault } = await import('./build.ts');
-      const seed = this.#db.members(owner);
-      if (!seed) {
+      const listed = this.#db.members(owner);
+      if (!listed) {
         const members = await buildMembers(address, agentKeyHash, token);
         this.#db.built(members.unsigned.txHash, owner, { kind: 'members', seed: members.seed }, Date.now());
         return { step: 'members' as const, tx: members.unsigned.tx, txHash: members.unsigned.txHash };
@@ -189,9 +196,10 @@ export class VaultKeeper extends DurableObject<Env> {
         owner: address,
         ownerKeyHash: owner,
         agentKeyHash,
-        seed,
+        seed: listed.seed,
         dailyLimitLovelace,
         token,
+        after: Date.now() - listed.confirmedMs < CATCH_UP_MS ? listed.txHash : null,
       });
       this.#db.built(unsigned.txHash, owner, { kind: 'vault', deployment, place }, Date.now());
       return { step: 'vault' as const, tx: unsigned.tx, txHash: unsigned.txHash };
@@ -222,6 +230,8 @@ export class VaultKeeper extends DurableObject<Env> {
     return attempt(async () => {
       const { submitSigned, txHashOf } = await import('../trade/mesh.ts');
       const txHash = txHashOf(tx);
+      // Two tabs can be given the same transaction. Sending it again would be refused, though the first one is fine.
+      if (this.#db.isSent(txHash)) return { txHash };
       // Noted first: if this object stops right after sending, the vault is still found and registered.
       this.#db.markSent(txHash, Date.now());
       try {
@@ -339,13 +349,16 @@ export class VaultKeeper extends DurableObject<Env> {
 
   /** Records what the owner's transactions did, once they are on chain. */
   async #settle(owner?: string): Promise<void> {
-    const sent = this.#db.sent(owner);
-    if (sent.length === 0) return;
-    const confirmed = await this.#confirmed(sent.map((tx) => tx.txHash));
-    for (const tx of sent) {
+    // The chain decides what happened, not whether sending seemed to work: for one owner, look at all they were given.
+    const given = owner ? this.#db.given(owner, Date.now() - GIVEN_MS) : this.#db.allSent();
+    if (given.length === 0) return;
+    const confirmed = await this.#confirmed(given.map((tx) => tx.txHash));
+    for (const tx of given) {
       if (confirmed.has(tx.txHash)) {
         const { data } = tx;
-        if (data.kind === 'members') this.#db.setMembers(tx.owner, data.seed);
+        if (data.kind === 'members') {
+          this.#db.setMembers(tx.owner, { seed: data.seed, txHash: tx.txHash, confirmedMs: Date.now() });
+        }
         if (data.kind === 'vault') {
           const record = { owner: tx.owner, ...data };
           if ((await this.#look(record)).gone) continue; // Confirmed, but not yet where the vault is read from.
@@ -355,12 +368,19 @@ export class VaultKeeper extends DurableObject<Env> {
           this.#db.removeVault(tx.owner);
           this.#status.delete(tx.owner);
         }
-      } else if (Date.now() - tx.sentMs < LOST_MS) {
+      } else if (tx.sentMs === null || Date.now() - tx.sentMs < LOST_MS) {
         continue;
       }
       this.#db.forget(tx.txHash);
       this.#closing.delete(tx.owner);
     }
+  }
+
+  #creating(owner: string): Creating {
+    const sent = this.#db.sent(owner).map((tx) => tx.data.kind);
+    if (sent.includes('vault')) return 'vault-confirming';
+    if (this.#db.members(owner)) return 'vault';
+    return sent.includes('members') ? 'members-confirming' : null;
   }
 
   /** Which of these have a block on top of them, so the next transaction can safely spend what they made. */

@@ -50,11 +50,24 @@ export async function buildVault(p: {
   seed: Seed;
   dailyLimitLovelace: number;
   token: string | undefined;
+  /** The wallet's last transaction, when the wallet has to show its change before anything is built on it. */
+  after: string | null;
 }): Promise<{ unsigned: UnsignedTx; deployment: VaultDeployment; place: VaultPlace }> {
+  // Read once and build on that reading. The chain index runs on several servers, and one that is behind would offer
+  // coins the member list already spent: the network would turn the vault down after the owner had signed it.
+  const chain = provider(p.token);
+  const coins = await chain.fetchAddressUTxOs(p.owner);
+  if (p.after !== null && !coins.some((coin) => coin.input.txHash === p.after)) {
+    throw new AppError('conflict', 'Waiting for your wallet to show the last transaction.');
+  }
+  const read = chain.fetchAddressUTxOs.bind(chain);
+  chain.fetchAddressUTxOs = async (address, asset) => (address === p.owner && !asset ? coins : read(address, asset));
+
   let deployment: VaultDeployment | undefined;
   const unsigned = await build(async () => {
     const created = await createVault({
-      ...base(p.token),
+      provider: chain,
+      network: NETWORK,
       wallet: p.owner,
       settingsSeed: p.seed,
       agentKeyHash: p.agentKeyHash,
