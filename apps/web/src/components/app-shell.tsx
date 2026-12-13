@@ -18,6 +18,8 @@ import { useHealth } from '../lib/queries.ts';
 import { ChatPanel } from './chat-panel.tsx';
 import { WalletButton } from './wallet-button.tsx';
 
+const APP_NAME = 'AdaPilot';
+
 const NAV = [
   { to: '/', label: 'Overview', icon: LayoutGridIcon },
   { to: '/trade', label: 'Trade', icon: ArrowLeftRightIcon },
@@ -37,15 +39,11 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
       <Link
         to="/"
         onClick={onNavigate}
-        className="mb-8 flex items-center gap-3 rounded-lg px-3 hover:text-white"
-        aria-label="Cardano Hackathon, overview"
+        className="mb-8 flex items-center gap-3 rounded-lg px-3 transition-colors hover:text-white"
+        aria-label={`${APP_NAME}, overview`}
       >
-        <Mark className="size-7 shrink-0 text-sidebar-primary" />
-        <span className="font-pixel text-[26px] leading-[0.9] tracking-[0.02em]">
-          CARDANO
-          <br />
-          HACKATHON
-        </span>
+        <Mark className="size-8 shrink-0 text-sidebar-primary" />
+        <span className="font-pixel text-[40px] leading-none tracking-[0.02em]">{APP_NAME}</span>
       </Link>
       <nav className="mb-6 flex flex-col gap-1" aria-label="Main">
         {NAV.map((item) => (
@@ -103,7 +101,7 @@ export function AppShell() {
   const section = NAV.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
   const label = section?.label ?? 'Page not found';
   useEffect(() => {
-    document.title = `${label} · Cardano Hackathon`;
+    document.title = `${label} · ${APP_NAME}`;
   }, [label]);
 
   return (
@@ -123,10 +121,11 @@ export function AppShell() {
           <MobileMenu />
           <Link
             to="/"
-            className="hidden rounded-md p-1 min-[360px]:block lg:hidden"
-            aria-label="Cardano Hackathon, overview"
+            className="@container hidden h-10 w-24 min-w-8 items-center rounded-md text-link transition-colors hover:text-foreground min-[360px]:flex lg:hidden"
+            aria-label={`${APP_NAME}, overview`}
           >
-            <Mark className="size-6 text-link transition-colors hover:text-foreground" />
+            <Mark className="mx-1 size-6 @min-[4.5rem]:hidden" />
+            <span className="hidden font-pixel text-2xl @min-[4.5rem]:inline">{APP_NAME}</span>
           </Link>
           {section ? <section.icon className="hidden size-[18px] text-link lg:block" /> : null}
           <span className="hidden truncate text-sm min-[520px]:inline sm:text-[15px]">{label}</span>
