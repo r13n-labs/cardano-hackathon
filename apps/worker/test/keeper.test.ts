@@ -310,6 +310,17 @@ describe('the keeper', () => {
     expect(after).toEqual([{ ...held, enabled: false, lastFiredAt: 5 }]);
   });
 
+  it('starts a new vault with no history of the one before', async () => {
+    const left = await withDb((db) => {
+      db.addVault(record);
+      db.rulesOf(record.owner).log({ at: 1, kind: 'trade', message: 'Bought and sold' });
+      db.removeVault(record.owner);
+      db.addVault(record);
+      return db.rulesOf(record.owner).activity();
+    });
+    expect(left).toEqual([]);
+  });
+
   it('keeps the newest activity', async () => {
     const kept = await withDb((db) => {
       const store = db.rulesOf(record.owner);

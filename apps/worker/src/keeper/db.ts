@@ -120,6 +120,7 @@ export class KeeperDb {
       JSON.stringify(place),
     );
     this.#sql.exec('delete from members where owner = ?', owner);
+    this.#sql.exec('delete from activity where owner = ?', owner); // Of the vault this one replaces.
   }
 
   /** Forgets a closed vault with its rules. What the agent did stays readable until a new vault replaces it. */
