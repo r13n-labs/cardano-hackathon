@@ -5,7 +5,9 @@ import { Hono } from 'hono';
 import { createAgentRoutes } from './agent/routes.ts';
 import { ConfigError, decodeConfig } from './config.ts';
 import { createPortfolioRoutes } from './portfolio/routes.ts';
+import { remember } from './remember.ts';
 import { createResearchRoutes } from './research/routes.ts';
+import type { TradeChainDeps } from './trade/chain.ts';
 import { createTradeRoutes } from './trade/routes.ts';
 import { readDemoVault } from './vault/demo.ts';
 
@@ -13,6 +15,8 @@ export interface AppEnv {
   Bindings: Env;
   Variables: { requestId: string };
 }
+
+const demoVault = remember(60_000, (deps: TradeChainDeps) => readDemoVault(deps, Date.now()));
 
 export function createApp() {
   const app = new Hono<AppEnv>().basePath('/api');
@@ -46,7 +50,7 @@ export function createApp() {
   app.get('/vault/demo', async (c) => {
     const { network, koiosToken } = decodeConfig(c.env);
     if (network !== 'preprod') throw new AppError('not_found', 'The demo vault is on the preprod test network.');
-    const vault = await readDemoVault({ fetchFn: (input, init) => fetch(input, init), koiosToken }, Date.now());
+    const vault = await demoVault({ fetchFn: (input, init) => fetch(input, init), koiosToken });
     c.header('cache-control', 'public, max-age=60');
     return c.json(vault);
   });

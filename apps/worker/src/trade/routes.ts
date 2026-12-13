@@ -23,6 +23,7 @@ import { z } from 'zod';
 
 import type { AppEnv } from '../app.ts';
 import { decodeConfig } from '../config.ts';
+import { remember } from '../remember.ts';
 import { readOpenOrders, readPool, readPools, type TradeChainDeps } from './chain.ts';
 import { PAIR } from './pair.ts';
 
@@ -62,6 +63,9 @@ const Hex = (maxBytes: number) =>
     .regex(/^(?:[0-9a-f]{2})+$/i);
 const SubmitBody = z.strictObject({ tx: Hex(16_384), witnessSet: Hex(8_192) });
 
+/** For showing prices only: an order is always priced from a fresh read. */
+const shownPools = remember(10_000, readPools, (pools) => pools.minswap !== null && pools.sundae !== null);
+
 /** Manual trading on preprod. The Worker prices and builds; only the user's wallet can sign, so it never holds funds. */
 export function createTradeRoutes() {
   const routes = new Hono<AppEnv>();
@@ -76,7 +80,7 @@ export function createTradeRoutes() {
   routes.get('/market', async (c) => {
     // Building a transaction needs Mesh, which is slow to load once per isolate. Start now, while the user is typing.
     c.executionCtx.waitUntil(import('./mesh.ts'));
-    const pools = await readPools(chainDeps(c.env));
+    const pools = await shownPools(chainDeps(c.env));
     c.header('cache-control', 'public, max-age=10');
     return c.json({
       pair: { base: PAIR.symbol, quote: 'ADA', unit: PAIR.unit, decimals: PAIR.decimals },

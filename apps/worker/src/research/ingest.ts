@@ -1,7 +1,7 @@
 import { ADA_CANDLES_URL, adaCandlesSubset } from '@ch/data/candles';
 import { cardanoProtocolsSubset, cardanoYieldsSubset, chainTvlSubset, DEFILLAMA_URLS } from '@ch/data/defillama';
 import { LIQWID_QUERY, LIQWID_URL, lendingSubset } from '@ch/data/liqwid';
-import { claim, complete, type Db, enqueue, fail } from '@ch/jobs/jobs';
+import { claim, complete, type Db, enqueue, fail, prune } from '@ch/jobs/jobs';
 
 import { RESEARCH_DATASETS } from '../db/schema.ts';
 import { type Dataset, saveSnapshot } from './store.ts';
@@ -13,6 +13,8 @@ const WINDOW_MS = 15 * 60_000;
 const LEASE_MS = 5 * 60_000;
 const RETRY_DELAY_MS = 60_000;
 const MAX_ATTEMPTS = 3;
+/** Finished jobs are kept this long, for looking into a failure. */
+const KEEP_FINISHED_MS = 24 * 3_600_000;
 
 interface Source {
   url: string;
@@ -53,6 +55,8 @@ export async function runIngestionTick(db: Db, fetchFn: FetchFn, nowMs: number, 
     );
     if (job.created) enqueued += 1;
   }
+  // Once per window is plenty, and keeps the other ticks cheap.
+  if (enqueued > 0) await prune(db, nowMs - KEEP_FINISHED_MS);
   const lease = await claim(db, { owner, leaseMs: LEASE_MS, nowMs, kinds: [INGEST_KIND] });
   if (!lease) return { enqueued, ran: null };
   const dataset = datasetOf(lease.payload);
