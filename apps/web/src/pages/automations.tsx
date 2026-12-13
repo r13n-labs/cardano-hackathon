@@ -283,11 +283,11 @@ const DEFAULT_RULE: NewRule = {
 };
 
 const FIELDS: { key: Exclude<keyof NewRule, 'text'>; label: string; unit: string }[] = [
-  { key: 'minGapPct', label: 'Trade when prices differ by over', unit: '%' },
+  { key: 'minGapPct', label: 'Price difference over', unit: '%' },
   { key: 'tradeAda', label: 'ADA per trade', unit: 'ADA' },
-  { key: 'slippagePct', label: 'Max price slip per order', unit: '%' },
-  { key: 'minProfitAda', label: 'Smallest profit worth it', unit: 'ADA' },
-  { key: 'cooldownSec', label: 'Wait after each trade', unit: 's' },
+  { key: 'slippagePct', label: 'Max price slip', unit: '%' },
+  { key: 'minProfitAda', label: 'Min profit', unit: 'ADA' },
+  { key: 'cooldownSec', label: 'Wait after a trade', unit: 's' },
 ];
 
 function NewRuleForm({ owner, token }: { owner: string; token: string }) {
@@ -339,7 +339,11 @@ function NewRuleForm({ owner, token }: { owner: string; token: string }) {
         </label>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {FIELDS.map(({ key, label, unit }) => (
-            <label key={key} htmlFor={`rule-${key}`} className="flex flex-col gap-1.5 text-xs text-muted-foreground">
+            <label
+              key={key}
+              htmlFor={`rule-${key}`}
+              className="flex flex-col justify-between gap-1.5 text-xs text-muted-foreground"
+            >
               {label}
               <div className="relative">
                 <Input
@@ -378,6 +382,10 @@ const KIND_LABEL: Record<Activity['kind'], string> = {
 /** Older log entries were written in the keeper's internal terms; show them in the same plain words as new ones. */
 function plainMessage(entry: Activity): string {
   const { message } = entry;
+  // A vault spend the vault's own scripts reject fails while the transaction is built, before anything is sent.
+  if (entry.kind === 'error' && /script evaluation failed/.test(message)) {
+    return "The vault's on-chain rules refused this trade (for example the daily limit), so nothing was sent or spent";
+  }
   if (message.startsWith('Moved DEX results')) return 'Collected what the exchanges paid out and put it in your vault';
   const trade = /^Gap (-?[\d.]+)%: buy on (\w+) with ([\d.]+) ADA, sell on (\w+), expected \+([\d.]+) ADA/.exec(
     message,
@@ -442,7 +450,13 @@ function ActivityFeed({ owner, className }: { owner: string; className?: string 
                 {new Date(entry.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
               </span>
             </div>
-            <p className={entry.kind === 'error' ? 'text-[13px] text-destructive' : 'text-[13px] leading-snug'}>
+            <p
+              className={
+                entry.kind === 'error'
+                  ? 'text-[13px] break-words text-destructive'
+                  : 'text-[13px] leading-snug break-words'
+              }
+            >
               {plainMessage(entry)}
             </p>
             {entry.txHash ? <TxLink txHash={entry.txHash} label="View transaction" /> : null}
