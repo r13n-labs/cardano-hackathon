@@ -67,11 +67,18 @@ export async function buildSundaeCancel(p: {
   );
 }
 
-type PendingCreate = { settingsSeed: VaultDeployment["settingsSeed"]; confirmed: boolean };
+/**
+ * A vault half-way through creation. "built" means the member list was handed out for signing but never came back:
+ * the user may have declined, so asking again must build it again rather than wait for it.
+ */
+type PendingCreate = { settingsSeed: VaultDeployment["settingsSeed"]; state: "built" | "submitted" | "confirmed" };
+
+/** What to do once a transaction handed out for signing is sent, lands, or never lands. */
+type FollowUp = { submitted?: () => void; confirmed: () => void; lost?: () => void };
 
 export class TxApi {
   private readonly pending = new Map<string, PendingCreate>();
-  private readonly afterSubmit = new Map<string, () => Promise<void>>();
+  private readonly followUps = new Map<string, FollowUp>();
 
   constructor(private readonly hub: KeeperHub) {}
 
@@ -85,14 +92,6 @@ export class TxApi {
     return new AgentVault({ ...this.base, wallet: ownerAddress }, entry.deployment);
   }
 
-  /** Run `then` once `txHash` is on chain. */
-  private onConfirmed(txHash: string, then: () => void | Promise<void>): void {
-    this.afterSubmit.set(txHash, async () => {
-      await waitForTx(this.hub.opts.provider, txHash);
-      await then();
-    });
-  }
-
   /**
    * Create a vault in two signatures: first the member list (owner + agent),
    * then, once that is confirmed, the vault. Call again after each submit.
@@ -102,16 +101,23 @@ export class TxApi {
     if (this.hub.get(ownerKeyHash)) throw new Error("This wallet already has a vault");
     const agentKeyHash = this.hub.opts.agentKeyHash;
     const pending = this.pending.get(ownerKeyHash);
-    if (!pending) {
+    if (!pending || pending.state === "built") {
       const settings = await launchVaultSettings({ ...this.base, wallet: ownerAddress, agentKeyHash });
-      const entry: PendingCreate = { settingsSeed: settings.settingsSeed, confirmed: false };
+      const entry: PendingCreate = { settingsSeed: settings.settingsSeed, state: "built" };
       this.pending.set(ownerKeyHash, entry);
-      this.onConfirmed(settings.built.txHash, () => {
-        entry.confirmed = true;
+      const become = (state: PendingCreate["state"]) => () => {
+        // The user may sign an earlier copy of this transaction: the one that was sent is the one that counts.
+        this.pending.set(ownerKeyHash, entry);
+        entry.state = state;
+      };
+      this.followUps.set(settings.built.txHash, {
+        submitted: become("submitted"),
+        confirmed: become("confirmed"),
+        lost: () => this.pending.delete(ownerKeyHash),
       });
       return { step: "members", tx: settings.built.tx, txHash: settings.built.txHash };
     }
-    if (!pending.confirmed) throw new NotReady("Waiting for the member list to confirm");
+    if (pending.state !== "confirmed") throw new NotReady("Waiting for the member list to confirm");
     const created = await createVault({
       ...this.base,
       wallet: ownerAddress,
@@ -126,9 +132,11 @@ export class TxApi {
         dailyLimitLovelace: Math.round(dailyLimitAda * ADA),
       },
     });
-    this.onConfirmed(created.built.txHash, () => {
-      this.hub.add(created.deployment);
-      this.pending.delete(ownerKeyHash);
+    this.followUps.set(created.built.txHash, {
+      confirmed: () => {
+        this.hub.add(created.deployment);
+        this.pending.delete(ownerKeyHash);
+      },
     });
     return { step: "vault", tx: created.built.tx, txHash: created.built.txHash };
   }
@@ -141,7 +149,7 @@ export class TxApi {
   async close(ownerAddress: string): Promise<UnsignedTx> {
     const built = await this.vaultFor(ownerAddress).close();
     const owner = ownerKeyHashOf(ownerAddress);
-    this.onConfirmed(built.txHash, () => this.hub.remove(owner));
+    this.followUps.set(built.txHash, { confirmed: () => this.hub.remove(owner) });
     return { tx: built.tx, txHash: built.txHash };
   }
 
@@ -159,10 +167,14 @@ export class TxApi {
   async submit(tx: string, witnessSet: string): Promise<string> {
     const signed = await addWitnesses(tx, witnessSet);
     const txHash = await this.hub.opts.provider.submitTx(signed);
-    const follow = this.afterSubmit.get(txHash);
-    if (follow) {
-      this.afterSubmit.delete(txHash);
-      follow().catch((error) => console.error(`after ${txHash}:`, error));
+    const followUp = this.followUps.get(txHash);
+    if (followUp) {
+      this.followUps.delete(txHash);
+      followUp.submitted?.();
+      waitForTx(this.hub.opts.provider, txHash).then(followUp.confirmed, (error) => {
+        followUp.lost?.();
+        console.error(`after ${txHash}:`, error);
+      });
     }
     return txHash;
   }

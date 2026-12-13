@@ -26,6 +26,7 @@ import { FakePriceSource, type PriceSource } from "./sources.js";
 //   KEEPER_TOKEN      live mode: the token traded against ADA (policy id + hex name)
 //   KEEPER_INTERVAL_MS  tick interval, default 20000
 //   KEEPER_PORT       API port, default 8790
+//   KEEPER_HOST       address to listen on, default 127.0.0.1: the API has no sign-in, so keep it off the network
 //   KEEPER_VAULTS     folder of every user's vault + its rules and activity, default vaults
 
 const ADA = 1_000_000n;
@@ -88,7 +89,10 @@ async function main(): Promise<void> {
   });
 
   const port = Number(process.env.KEEPER_PORT ?? 8790);
-  createKeeperServer({ hub, txApi: new TxApi(hub), ...(fakes ? { fakes } : {}), tokenUnit }).listen(port);
+  createKeeperServer({ hub, txApi: new TxApi(hub), ...(fakes ? { fakes } : {}), tokenUnit }).listen(
+    port,
+    process.env.KEEPER_HOST ?? "127.0.0.1",
+  );
   console.log(`Keeper API on http://localhost:${port} (agent ${agentKeyHash}, ${registry.all().length} vault(s))`);
 
   const interval = Number(process.env.KEEPER_INTERVAL_MS ?? 20_000);

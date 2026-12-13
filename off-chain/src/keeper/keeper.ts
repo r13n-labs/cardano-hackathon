@@ -250,6 +250,18 @@ export class Keeper {
       ...this.opts.orders,
       inboxHash: this.opts.vault.scripts.inboxHash,
     });
+    const outflow = payouts.flatMap((p) => p.amount).reduce((sum, a) => sum + (a.unit === "lovelace" ? Number(a.quantity) : 0), 0);
+    const left = this.opts.vault.leftThisPeriod(vaultUtxo, this.now());
+    if (outflow > left) {
+      this.opts.store.log({
+        at: this.now(),
+        kind: "check",
+        ruleId: rule.id,
+        gapBps: plan.gapBps,
+        message: `Daily limit: ${(left / 1e6).toFixed(2)} ADA left today, the trade needs ${(outflow / 1e6).toFixed(2)} with the exchanges' fees and deposits`,
+      });
+      return false;
+    }
     const txHash = await this.opts.submit(await this.opts.vault.agentSpend(payouts));
     this.opts.store.upsertRule({ ...rule, lastFiredAt: this.now() });
     const ada = (l: bigint) => (Number(l) / 1e6).toFixed(2);

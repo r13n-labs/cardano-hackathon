@@ -9,8 +9,9 @@ import { NotReady, ownerKeyHashOf, type TxApi } from "./txapi.js";
 
 // The protocol API the web app talks to: every user's vault, its automations
 // and activity, the live market, and the transactions a user signs in their
-// browser wallet. JSON in, JSON out, CORS open. A vault is addressed by its
-// owner's wallet address.
+// browser wallet. JSON in, JSON out. A vault is addressed by its owner's
+// wallet address. There is no sign-in, so it is for this machine only: main.ts
+// listens on localhost, and only pages served from localhost may call it.
 //
 //   GET    /health                          { ok, prices: "live" | "fake", agentKeyHash, tokenUnit }
 //   GET    /market                          live prices and the gap
@@ -58,19 +59,31 @@ export function ruleFromRequest(body: Record<string, unknown>, id = randomUUID()
     }
     return value;
   };
+  const tradeAda = num("tradeAda", 100);
+  const slippagePct = num("slippagePct", 0.5);
+  // Either would make every check of this rule fail, and with it the checks of the rules after it.
+  if (tradeAda <= 0) throw new HttpError(400, "tradeAda must be above zero");
+  if (slippagePct > 100) throw new HttpError(400, "slippagePct cannot be above 100");
   return {
     id,
     text: typeof body.text === "string" && body.text.trim() ? body.text.trim() : "Arbitrage between Minswap and Sundae",
     enabled: true,
     minGapBps: Math.round(num("minGapPct", 1) * 100),
-    tradeLovelace: Math.round(num("tradeAda", 100) * ADA),
-    slippageBps: Math.round(num("slippagePct", 0.5) * 100),
+    tradeLovelace: Math.round(tradeAda * ADA),
+    slippageBps: Math.round(slippagePct * 100),
     minProfitLovelace: Math.round(num("minProfitAda", 0) * ADA),
     cooldownMs: Math.round(num("cooldownSec", 60) * 1000),
   };
 }
 
+/** Pages this API answers: the web app, served from this machine. */
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  // A browser sends other content types across origins without asking first, which would skip the check above.
+  if (req.headers["content-type"]?.split(";")[0]?.trim() !== "application/json") {
+    throw new HttpError(415, "send application/json");
+  }
   let raw = "";
   for await (const chunk of req) raw += chunk;
   if (!raw) return {};
@@ -82,9 +95,10 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> 
 }
 
 function send(res: ServerResponse, status: number, body: unknown): void {
+  const { origin } = res.req.headers;
   res.writeHead(status, {
     "content-type": "application/json",
-    "access-control-allow-origin": "*",
+    ...(origin !== undefined && LOCAL_ORIGIN.test(origin) ? { "access-control-allow-origin": origin, vary: "origin" } : {}),
     "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
     "access-control-allow-headers": "content-type",
   });
@@ -124,6 +138,9 @@ async function route(deps: ServerDeps, req: IncomingMessage, res: ServerResponse
   const url = new URL(req.url ?? "/", "http://keeper");
   const parts = url.pathname.split("/").filter(Boolean);
   const method = req.method ?? "GET";
+  if (req.headers.origin !== undefined && !LOCAL_ORIGIN.test(req.headers.origin)) {
+    throw new HttpError(403, "this API only answers pages on this machine");
+  }
   if (method === "OPTIONS") return send(res, 204, {});
 
   if (method === "GET" && parts[0] === "health") {

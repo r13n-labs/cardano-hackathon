@@ -89,6 +89,13 @@ const DEFAULT_MAX_BATCHER_FEE = 2_000_000;
 /** One day, the default spending period. */
 export const DAY_MS = 86_400_000;
 
+/**
+ * Anyone can pay into the inbox. These keep a sweep within a transaction's limits whatever is sent there: a few
+ * UTxOs at a time (the rest wait for the next sweep), and none stuffed with tokens a DEX would never pay out.
+ */
+const MAX_SWEEP_UTXOS = 8;
+const MAX_SWEEP_ASSETS = 4;
+
 /** How long an agent spend stays valid. */
 const SPEND_TTL_MS = 180_000;
 
@@ -509,6 +516,12 @@ export class AgentVault {
     return this.builder.build(parts, { payer: this.input.wallet });
   }
 
+  /** Lovelace the agent may still spend in the period `now` falls in. */
+  leftThisPeriod(vault: UTxO, now: number): number {
+    const { period, accSpend } = readPeriodState(vault, hashOf(this.scripts.periodLimit));
+    return this.deployment.rules.dailyLimitLovelace - (now < period ? accSpend : 0);
+  }
+
   /** UTxOs waiting in the vault's inbox (DEX results and refunds). */
   async fetchInbox(): Promise<UTxO[]> {
     const utxos = await this.input.provider.fetchAddressUTxOs(this.scripts.inboxAddress);
@@ -516,12 +529,14 @@ export class AgentVault {
   }
 
   /**
-   * Move everything in the inbox into the vault. Anyone may do this (the
-   * input wallet only pays the fee); the inbox script only lets it go to the
-   * vault. Returns null when the inbox is empty.
+   * Move what waits in the inbox into the vault, a few UTxOs at a time. Anyone
+   * may do this (the input wallet only pays the fee); the inbox script only
+   * lets it go to the vault. Returns null when there is nothing to move.
    */
   async sweepInbox(): Promise<BuiltTx | null> {
-    const inbox = await this.fetchInbox();
+    const inbox = (await this.fetchInbox())
+      .filter((utxo) => utxo.output.amount.length <= MAX_SWEEP_ASSETS)
+      .slice(0, MAX_SWEEP_UTXOS);
     if (inbox.length === 0) return null;
     const vault = await this.fetch();
     const datum = vaultDatum(this.scripts, readPeriodState(vault, hashOf(this.scripts.periodLimit)));
