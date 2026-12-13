@@ -104,7 +104,7 @@ function MarketStrip({ health, token }: { health: KeeperHealth; token: string })
         <div className="flex items-center gap-2">
           <span className="tag" data-tone={health.prices === 'live' ? 'signal' : 'warn'}>
             <span className="dot" />
-            {health.prices === 'live' ? 'Live preprod pools' : 'Simulated pools'}
+            {health.prices === 'live' ? 'Live pools' : 'Simulated pools'}
           </span>
           {age !== null ? <span className="text-xs text-muted-foreground">read {formatAge(age)}</span> : null}
         </div>
@@ -362,9 +362,6 @@ function NewRuleForm({ owner, token }: { owner: string; token: string }) {
           {create.isPending ? <LoaderIcon className="animate-spin" /> : <PlusIcon />}
           Add rule
         </Button>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Your wallet signs a short message the first time, to prove the vault is yours. It moves nothing.
-        </p>
         {error ? <Notice>{error}</Notice> : null}
         {create.isError ? <Notice>{create.error.message}</Notice> : null}
       </form>

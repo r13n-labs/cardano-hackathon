@@ -46,7 +46,7 @@ export function DemoVault() {
             </span>
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            A real vault on preprod that our agent trades from, read live from the chain.
+            A real vault our agent trades from, read live from the chain.
           </p>
         </div>
         {vault.data ? (

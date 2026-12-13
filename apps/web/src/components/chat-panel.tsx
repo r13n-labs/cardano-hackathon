@@ -45,7 +45,7 @@ export function ChatPanel({ className }: { className?: string }) {
           <div className="flex flex-col gap-2 pb-2">
             <p className="mb-3 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
               Ask about Cardano protocols, yields and lending rates, price a swap, or describe an automation in your own
-              words. The assistant drafts; only you can save a rule or sign a trade.
+              words.
             </p>
             {suggestions.map((suggestion) => (
               <button

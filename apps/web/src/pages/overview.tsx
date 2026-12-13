@@ -25,10 +25,6 @@ export function OverviewPage() {
       <section className="enter grid overflow-hidden rounded-2xl bg-card ring-1 ring-border lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
         <div className="flex flex-col justify-center gap-7 p-7 md:p-10">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="tag">
-              <span className="dot" />
-              Preprod
-            </span>
             {data ? <FreshnessBadge freshness={data.freshness.protocols} /> : null}
           </div>
           <div className="flex flex-col gap-4">

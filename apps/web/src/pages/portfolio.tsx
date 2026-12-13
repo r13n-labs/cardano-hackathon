@@ -30,10 +30,7 @@ export function PortfolioPage() {
 
   return (
     <>
-      <PageHeader
-        title="Portfolio"
-        description={`Balances on ${network ?? 'Cardano'}, read from the chain. Read-only.`}
-      />
+      <PageHeader title="Portfolio" description={`Balances on ${network ?? 'Cardano'}, read from the chain.`} />
       <form onSubmit={lookUp} className="mb-4 flex flex-wrap gap-2">
         <Input
           value={draft}

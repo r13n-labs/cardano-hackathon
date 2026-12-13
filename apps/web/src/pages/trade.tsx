@@ -50,16 +50,7 @@ export function TradePage() {
 
   return (
     <>
-      <PageHeader
-        title="Trade"
-        description={`Swap ADA and ${symbol} on Cardano's preprod test network, straight from your wallet. You review every order before your wallet signs it.`}
-        actions={
-          <span className="tag">
-            <span className="dot" />
-            Orders on preprod
-          </span>
-        }
-      />
+      <PageHeader title="Trade" description={`Swap ADA and ${symbol} straight from your wallet.`} />
       <div className="enter-2 grid items-start gap-4 lg:grid-cols-12">
         <div className="flex flex-col gap-4 lg:col-span-7 xl:col-span-8">
           <PriceChart />
@@ -99,9 +90,7 @@ function PriceChart() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-[15px]">ADA price</h2>
-          <p className="text-xs text-muted-foreground">
-            US dollars on Kraken, 4-hour candles. Orders here trade on preprod, at its own test prices.
-          </p>
+          <p className="text-xs text-muted-foreground">US dollars on Kraken, 4-hour candles.</p>
         </div>
         <div className="flex items-center gap-3">
           {latest ? <span className="text-lg font-medium tabular-nums">${latest.close.toFixed(4)}</span> : null}
@@ -438,10 +427,6 @@ function Review({
           </div>
         ))}
       </dl>
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        Only your wallet can place this order, and only your wallet can cancel it. The result and any refund go straight
-        to your address.
-      </p>
       {error ? <Notice>{error}</Notice> : null}
       <Button size="lg" onClick={() => void sign()} disabled={busy || !address}>
         {busy ? <LoaderIcon className="animate-spin" /> : null}
