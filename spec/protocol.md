@@ -63,7 +63,7 @@ One vault per owner, built from the library's `smart_wallet`
 | Rule | Script | Demo setting |
 | --- | --- | --- |
 | Where funds go, DEX orders | our `vault_guard` (4.2) | Allowed: Minswap V2 and Sundae V4 order scripts, the owner |
-| Daily limit | library `lovelace_spending_period_limit` | e.g. 500 ADA per 24 h |
+| Daily limit | library `lovelace_spending_period_limit` | e.g. 500 ADA a day, counted from midnight UTC (fixed periods, not a rolling window) |
 
 Left out on purpose: the library's `payment_staking_allow_list` checks every
 output including the signer's change, so allowing the agent's change address

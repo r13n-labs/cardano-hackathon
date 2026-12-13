@@ -63,9 +63,9 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
         className="enter grid gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border sm:grid-cols-2 xl:grid-cols-4"
       >
         <Readout label="Balance" value={`${fmt(vault.ada)} ADA`} detail="Held by the vault script" />
-        <Readout label={token} value={fmt(vault.token, 4)} detail="Bought by the agent, kept in the vault" />
+        <Readout label={token} value={fmt(vault.token, 4)} detail="The agent sells from this when it trades" />
         <Readout
-          label="Spent in the last 24 h"
+          label="ADA spent today"
           value={`${fmt(vault.spentThisPeriodAda)} / ${fmt(vault.dailyLimitAda)}`}
           detail={<ShareBar share={spentShare} lead={spentShare >= 80} />}
         />
@@ -85,7 +85,7 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
           <ul className="flex flex-col divide-y divide-border text-[13px]">
             <Rule ok>Place swaps on Minswap and SundaeSwap</Rule>
             <Rule ok>Send funds back to you</Rule>
-            <Rule ok>Spend at most {fmt(vault.dailyLimitAda)} ADA in any 24 hours</Rule>
+            <Rule ok>Spend at most {fmt(vault.dailyLimitAda)} ADA a day, counted from midnight UTC</Rule>
             <Rule ok>Have the exchanges pay into a holding address that can only pay this vault</Rule>
             <Rule>Pay itself or anyone else</Rule>
             <Rule>Cancel an order: only you can</Rule>

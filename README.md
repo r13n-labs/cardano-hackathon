@@ -256,7 +256,7 @@ parameterised per vault, so these are this vault's instances:
 | Vault (ContractsLibrary smart wallet) | `addr_test1wr6zc9cvhcqqdc0p2f9y9k0ty6lv233900yaqr4vcsqum2smlq04t` (script `f42c170cbe0006e1e1524a42d9eb26bec546257bc9d00eacc401cdaa`) |
 | Vault NFT | policy `f42c170cbe0006e1e1524a42d9eb26bec546257bc9d00eacc401cdaa`, name `VAULT` |
 | `vault_guard` (registered stake credential) | `083fbedeedea416b4f3a552d17b49a798cbf50f10299b7316b939e8d` |
-| Daily limit (`lovelace_spending_period_limit`, 500 ADA / 24 h) | `37fa2d9fbbd2db8face3c4f102cf653512509dcf09c37b845a6e9b64` |
+| Daily limit (`lovelace_spending_period_limit`, 500 ADA a day from midnight UTC) | `37fa2d9fbbd2db8face3c4f102cf653512509dcf09c37b845a6e9b64` |
 | `vault_inbox` | `addr_test1wrc7ln9h3ahatp4ml2v7w852f9a2agtswgndqvgd3h4406cfd8mw3` (script `f1efccb78f6fd586bbfa99e71e8a497aaea1707226d0310d8deb57eb`) |
 | Member list (ContractsLibrary Settings) | `addr_test1wzddpvradse3qcx8s8thuqvd0duwn3dyvkvqr46cg8cpuhsaxn8js` (policy `9ad0b07d6c331060c781d77e018d7b78e9c5a4659801d75841f01e5e`) |
 | `tusd` minting policy | `e020f3f2030b684ede8628a22ae4477bb0e2a54df76f4b0a9e4e3f05` |
