@@ -72,7 +72,7 @@ export function EarnPage() {
           Stablecoins only
         </ToggleChip>
       </div>
-      {yields.isError ? <ErrorNotice error={yields.error} onRetry={() => void yields.refetch()} /> : null}
+      {yields.isLoadingError ? <ErrorNotice error={yields.error} onRetry={() => void yields.refetch()} /> : null}
       <Card>
         <CardContent>
           {yields.isPending ? (

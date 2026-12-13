@@ -15,6 +15,10 @@ export function LoadingRows({ rows = 6 }: { rows?: number }) {
   );
 }
 
+/**
+ * For a query with nothing to show: check `isLoadingError`, not `isError`. A failed refresh keeps the last good data on
+ * screen, with its age, and the next one usually succeeds.
+ */
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const readable = error instanceof ApiError || error instanceof KeeperError;
   const message = readable ? error.message : 'Something went wrong while loading this.';

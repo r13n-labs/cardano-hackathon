@@ -45,7 +45,7 @@ export function LendingMarkets() {
           {lending.data ? <FreshnessBadge freshness={lending.data.freshness} source={lending.data.source} /> : null}
         </div>
       </header>
-      {lending.isError ? (
+      {lending.isLoadingError ? (
         <div className="px-5 pb-5">
           <ErrorNotice error={lending.error} onRetry={() => void lending.refetch()} />
         </div>

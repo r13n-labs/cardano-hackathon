@@ -22,7 +22,7 @@ export function ProtocolPage() {
         <ArrowLeftIcon />
         All protocols
       </Button>
-      {result.isError ? <ErrorNotice error={result.error} /> : null}
+      {result.isLoadingError ? <ErrorNotice error={result.error} /> : null}
       {result.isPending ? <LoadingRows rows={4} /> : null}
       {protocol && result.data ? (
         <>

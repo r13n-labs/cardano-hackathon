@@ -194,25 +194,51 @@ describe('following a vault through its transactions', () => {
       db.built(TX, record.owner, { kind: 'close' }, Date.now());
       db.markSent(TX, Date.now());
     });
-    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 0 }];
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 3 }];
     expect(await (await api(`/vaults/${owner.address}`)).json()).toEqual({ vault: null });
     expect(await withDb((db) => db.rulesOf(record.owner).rules)).toEqual([]);
   });
 
-  it('shows a vault as closed when it is gone before its closing transaction is listed', async () => {
-    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: null }];
+  it('rides out a chain index that has not caught up', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+    const status = async () => {
+      later(10_000);
+      const response = await api(`/vaults/${owner.address}`);
+      return response.status === 200 ? (await response.json<{ vault: unknown }>()).vault : response.status;
+    };
+    const there = [vaultUtxo({ ada: 5, token: 0, spent: 0 })];
+    await withDb((db) => {
+      db.built(TX, record.owner, { kind: 'vault', deployment: record.deployment, place: record.place }, Date.now());
+      db.markSent(TX, Date.now());
+    });
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 1 }];
     koios['/address_utxos'] = [];
-    await withDb((db) => db.addVault(record));
-    // Gone for no reason the owner gave: more likely the chain data than the vault.
-    expect((await api(`/vaults/${owner.address}`)).status).toBe(503);
-    await runInDurableObject(keeper(), () => vi.setSystemTime(Date.now() + 60_000));
+    expect(await status()).toBeNull(); // Confirmed, but nowhere to be read yet: still being created.
+    koios['/address_utxos'] = there;
+    expect(await status()).toMatchObject({ ada: 5 });
+    koios['/address_utxos'] = [];
+    expect(await status()).toMatchObject({ ada: 5 }); // A server that is behind does not make it disappear.
+
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: null }];
     await withDb((db) => {
       db.built(TX, record.owner, { kind: 'close' }, Date.now());
       db.markSent(TX, Date.now());
     });
-    expect(await (await api(`/vaults/${owner.address}`)).json()).toEqual({ vault: null });
-    expect(await withDb((db) => [db.vault(record.owner), db.sent().length])).toEqual([null, 0]);
+    expect(await status()).toBeNull(); // Gone, and its owner asked for that.
+    koios['/address_utxos'] = there;
+    expect(await status()).toBeNull(); // Nor does a server that is behind bring it back.
+    expect(await withDb((db) => db.vault(record.owner))).not.toBeNull(); // Kept until that is confirmed.
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 1 }];
+    expect(await status()).toBeNull();
+    expect(await withDb((db) => db.vault(record.owner))).toBeNull();
     vi.useRealTimers();
+  });
+
+  it('says so when a vault cannot be found and nobody closed it', async () => {
+    await withDb((db) => db.addVault({ ...record, owner: stranger.keyHash }));
+    koios['/address_utxos'] = [];
+    expect((await api(`/vaults/${stranger.address}`)).status).toBe(503);
   });
 });
 

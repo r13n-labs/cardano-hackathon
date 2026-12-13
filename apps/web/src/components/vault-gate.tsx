@@ -17,7 +17,7 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
   const { state } = useWallet();
 
   if (health.isPending) return <LoadingRows rows={4} />;
-  if (health.isError && localKeeper) {
+  if (health.isLoadingError && localKeeper) {
     return (
       <Notice>
         The keeper is not running, so the vault and automations cannot be read. Start it with{' '}
@@ -26,7 +26,7 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
       </Notice>
     );
   }
-  if (health.isError) {
+  if (health.isLoadingError) {
     return <DemoVault note="The agent is not answering right now, so you cannot open your own vault for the moment." />;
   }
   if (state.status !== 'connected') {

@@ -33,6 +33,8 @@ const AGENT_LOST_MS = 5 * 60_000;
 /** How long after a trade its vault is still watched for what the exchanges pay out. */
 const PAYOUT_WATCH_MS = 6 * 3_600_000;
 const STATUS_TTL_MS = 8_000;
+/** The chain index runs on several servers, some a minute behind: a vault one of them misses was last seen here. */
+const SEEN_TTL_MS = 3 * 60_000;
 const MAX_RULES = 10;
 
 const TxStatus = z.object({ tx_hash: z.string(), num_confirmations: z.number().nullable() });
@@ -45,7 +47,9 @@ const TxStatus = z.object({ tx_hash: z.string(), num_confirmations: z.number().n
 export class VaultKeeper extends DurableObject<Env> {
   readonly #db: KeeperDb;
   readonly #keepers = new Map<string, Keeper>();
-  readonly #status = new Map<string, { at: number; state: VaultState | null }>();
+  readonly #status = new Map<string, { readMs: number; seenMs: number; state: VaultState | null; gone: boolean }>();
+  /** Owners whose vault has left the chain, while its closing transaction is still being confirmed. */
+  readonly #closing = new Set<string>();
   #agent: Promise<SigningKey> | null = null;
   #pools: Market['pools'] | null = null;
   #ticking = false;
@@ -66,12 +70,10 @@ export class VaultKeeper extends DurableObject<Env> {
       await this.#settle(owner);
       const record = this.#db.vault(owner);
       if (!record) return { vault: null };
-      const state = await this.#stateOf(record);
-      // The vault can be gone from one index before another lists the transaction that closed it.
-      if (!state && this.#db.sent(owner).some((tx) => tx.data.kind === 'close')) {
-        this.#close(owner);
-        return { vault: null };
-      }
+      const { state, gone } = await this.#look(record);
+      // The record stays until the closing transaction is confirmed, in case it never is.
+      if (gone && this.#db.sent(owner).some((tx) => tx.data.kind === 'close')) this.#closing.add(owner);
+      if (this.#closing.has(owner)) return { vault: null };
       if (!state) throw new AppError('unavailable', 'Your vault could not be read from the chain. Try again shortly.');
       const token = state.assets.find((asset) => `${asset.policyId}${asset.nameHex}` === PAIR.unit)?.quantity ?? 0n;
       return {
@@ -228,7 +230,7 @@ export class VaultKeeper extends DurableObject<Env> {
         this.#db.markSent(txHash, null);
         throw error;
       }
-      this.#status.clear();
+      this.#refresh();
       return { txHash };
     });
   }
@@ -277,7 +279,7 @@ export class VaultKeeper extends DurableObject<Env> {
       await keeper.tick();
       if (this.#db.agentTx()) {
         this.#lastServed = record.owner;
-        this.#status.delete(record.owner);
+        this.#refresh();
         return 'sent';
       }
     }
@@ -344,40 +346,54 @@ export class VaultKeeper extends DurableObject<Env> {
       if (confirmed.has(tx.txHash)) {
         const { data } = tx;
         if (data.kind === 'members') this.#db.setMembers(tx.owner, data.seed);
-        if (data.kind === 'vault') this.#db.addVault({ owner: tx.owner, ...data });
-        if (data.kind === 'close') this.#close(tx.owner);
+        if (data.kind === 'vault') {
+          const record = { owner: tx.owner, ...data };
+          if ((await this.#look(record)).gone) continue; // Confirmed, but not yet where the vault is read from.
+          this.#db.addVault(record);
+        }
+        if (data.kind === 'close') {
+          this.#db.removeVault(tx.owner);
+          this.#status.delete(tx.owner);
+        }
       } else if (Date.now() - tx.sentMs < LOST_MS) {
         continue;
       }
       this.#db.forget(tx.txHash);
+      this.#closing.delete(tx.owner);
     }
   }
 
-  #close(owner: string): void {
-    this.#db.removeVault(owner);
-    for (const tx of this.#db.sent(owner)) if (tx.data.kind === 'close') this.#db.forget(tx.txHash);
-    this.#status.delete(owner);
-  }
-
-  /** Which of these are in a block. Koios counts the newest block as 0 confirmations, and an unknown one as null. */
+  /** Which of these have a block on top of them, so the next transaction can safely spend what they made. */
   async #confirmed(txHashes: string[]): Promise<Set<string>> {
     const rows = await koiosRows(this.#chain(), '/tx_status', { _tx_hashes: txHashes });
     return new Set(
       z
         .array(TxStatus)
         .parse(rows)
-        .flatMap((row) => (row.num_confirmations === null ? [] : [row.tx_hash])),
+        .flatMap((row) => ((row.num_confirmations ?? 0) > 0 ? [row.tx_hash] : [])),
     );
   }
 
-  /** The vault on chain, shared between the browser tabs asking about it. */
-  async #stateOf(record: VaultRecord): Promise<VaultState | null> {
+  /**
+   * The vault on chain, shared between the browser tabs asking about it. `gone` says the latest read did not find it;
+   * `state` is then what was last seen, if that was recent.
+   */
+  async #look(record: VaultRecord): Promise<{ state: VaultState | null; gone: boolean }> {
     const now = Date.now();
     const known = this.#status.get(record.owner);
-    if (known && now - known.at < STATUS_TTL_MS) return known.state;
-    const state = (await readVaults(this.#chain(), [record.place], now)).get(record.place.address) ?? null;
-    this.#status.set(record.owner, { at: now, state });
-    return state;
+    if (known && now - known.readMs < STATUS_TTL_MS) return known;
+    const found = (await readVaults(this.#chain(), [record.place], now)).get(record.place.address);
+    const recent = known && now - known.seenMs < SEEN_TTL_MS ? known : undefined;
+    const look = found
+      ? { readMs: now, seenMs: now, state: found, gone: false }
+      : { readMs: now, seenMs: recent?.seenMs ?? 0, state: recent?.state ?? null, gone: true };
+    this.#status.set(record.owner, look);
+    return look;
+  }
+
+  /** Reads the chain again next time, keeping what was last seen. */
+  #refresh(): void {
+    for (const look of this.#status.values()) look.readMs = 0;
   }
 
   async #authorize(address: string, token: string): Promise<string> {

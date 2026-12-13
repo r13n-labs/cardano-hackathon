@@ -61,7 +61,7 @@ export function TradePage() {
         </div>
         {/* On a phone the ticket comes first: trading is what the page is for. */}
         <div className="order-first lg:order-none lg:col-span-5 xl:col-span-4">
-          {market.isError ? (
+          {market.isLoadingError ? (
             <ErrorNotice error={market.error} onRetry={() => void market.refetch()} />
           ) : market.data ? (
             // A link from the assistant may arrive while this page is open: start the ticket over with its values.
@@ -104,7 +104,7 @@ function PriceChart() {
       </header>
       {candles.data ? (
         <CandleChart rows={candles.data.rows} />
-      ) : candles.isError ? (
+      ) : candles.isLoadingError ? (
         <ErrorNotice error={candles.error} onRetry={() => void candles.refetch()} />
       ) : (
         <LoadingRows rows={8} />
@@ -463,7 +463,7 @@ function OpenOrders({ address }: { address: string | null }) {
       </header>
       {address === null ? (
         <p className="py-4 text-[13px] text-muted-foreground">Connect a wallet on Preprod to see its open orders.</p>
-      ) : orders.isError ? (
+      ) : orders.isLoadingError ? (
         <ErrorNotice error={orders.error} onRetry={() => void orders.refetch()} />
       ) : !orders.data ? (
         <LoadingRows rows={2} />

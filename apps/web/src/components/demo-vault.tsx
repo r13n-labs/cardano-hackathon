@@ -55,7 +55,7 @@ export function DemoVault({ note }: { note: string }) {
           </a>
         ) : null}
       </section>
-      {vault.isError ? (
+      {vault.isLoadingError ? (
         <ErrorNotice error={vault.error} onRetry={() => void vault.refetch()} />
       ) : vault.data ? (
         <Details vault={vault.data} />

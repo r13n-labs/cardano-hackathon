@@ -83,7 +83,9 @@ export function ResearchPage() {
           ]}
         />
       </div>
-      {protocols.isError ? <ErrorNotice error={protocols.error} onRetry={() => void protocols.refetch()} /> : null}
+      {protocols.isLoadingError ? (
+        <ErrorNotice error={protocols.error} onRetry={() => void protocols.refetch()} />
+      ) : null}
       <section className="enter-3 overflow-hidden rounded-2xl bg-card ring-1 ring-border">
         <header className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2 text-xs text-muted-foreground">
           <span>

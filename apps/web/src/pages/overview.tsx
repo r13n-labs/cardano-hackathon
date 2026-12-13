@@ -50,7 +50,7 @@ export function OverviewPage() {
         <VaultScene className="h-[360px] border-t border-dashed sm:h-[420px] lg:h-auto lg:min-h-[500px] lg:border-t-0 lg:border-l" />
       </section>
 
-      {overview.isError ? <ErrorNotice error={overview.error} onRetry={() => void overview.refetch()} /> : null}
+      {overview.isLoadingError ? <ErrorNotice error={overview.error} onRetry={() => void overview.refetch()} /> : null}
 
       <section
         aria-label="Cardano DeFi at a glance"
@@ -88,7 +88,7 @@ export function OverviewPage() {
           </header>
           {tvl.data ? (
             <TvlChart points={tvl.data.points} height={300} />
-          ) : tvl.isError ? (
+          ) : tvl.isLoadingError ? (
             <ErrorNotice error={tvl.error} />
           ) : (
             <LoadingRows rows={6} />

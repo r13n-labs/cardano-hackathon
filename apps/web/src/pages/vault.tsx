@@ -38,7 +38,7 @@ export function VaultPage() {
 
 function VaultBody({ owner, health }: { owner: string; health: KeeperHealth }) {
   const status = useVault(owner);
-  if (status.isError) return <ErrorNotice error={status.error} onRetry={() => void status.refetch()} />;
+  if (status.isLoadingError) return <ErrorNotice error={status.error} onRetry={() => void status.refetch()} />;
   if (!status.data) return <LoadingRows rows={5} />;
   if (!status.data.vault) return <CreateVault owner={owner} agentKeyHash={health.agentKeyHash} />;
   return <VaultView owner={owner} status={status.data} vault={status.data.vault} />;

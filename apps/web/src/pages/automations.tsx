@@ -49,7 +49,7 @@ function AutomationsBody({ owner, health }: { owner: string; health: KeeperHealt
   const hasVault = Boolean(vault.data?.vault);
   const token = tokenName(health.tokenUnit);
 
-  if (vault.isError) return <ErrorNotice error={vault.error} onRetry={() => void vault.refetch()} />;
+  if (vault.isLoadingError) return <ErrorNotice error={vault.error} onRetry={() => void vault.refetch()} />;
   if (vault.isPending) return <LoadingRows rows={4} />;
   if (!hasVault) return <NoVaultYet />;
   return (
@@ -196,7 +196,7 @@ function Rules({ owner, token }: { owner: string; token: string }) {
         <h2 className="text-[15px]">Your rules</h2>
         <span className="text-xs text-muted-foreground">Checked in order, one trade at a time</span>
       </header>
-      {rules.isError ? (
+      {rules.isLoadingError ? (
         <div className="px-5 pb-5">
           <ErrorNotice error={rules.error} />
         </div>
@@ -412,7 +412,7 @@ function ActivityFeed({ owner, className }: { owner: string; className?: string 
           Show waiting
         </ToggleChip>
       </header>
-      {activity.isError ? (
+      {activity.isLoadingError ? (
         <div className="px-5 pb-5">
           <ErrorNotice error={activity.error} />
         </div>

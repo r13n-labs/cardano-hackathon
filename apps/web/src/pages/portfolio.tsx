@@ -58,7 +58,9 @@ export function PortfolioPage() {
           </CardContent>
         </Card>
       ) : null}
-      {portfolio.isError ? <ErrorNotice error={portfolio.error} onRetry={() => void portfolio.refetch()} /> : null}
+      {portfolio.isLoadingError ? (
+        <ErrorNotice error={portfolio.error} onRetry={() => void portfolio.refetch()} />
+      ) : null}
       {target && portfolio.isPending ? <LoadingRows rows={4} /> : null}
 
       {holdings ? (
