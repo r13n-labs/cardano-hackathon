@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from '@tanstack/react-router';
 
 import { AppShell } from './components/app-shell.tsx';
+import { LoadingRows } from './components/states.tsx';
 import { parseTradeSearch } from './lib/trade.ts';
 
 const rootRoute = createRootRoute({ component: AppShell });
@@ -63,7 +64,14 @@ const routeTree = rootRoute.addChildren([
   }),
 ]);
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' });
+export const router = createRouter({
+  routeTree,
+  defaultPreload: 'intent',
+  // While a page's code is still arriving, show the app around it instead of nothing.
+  defaultPendingComponent: () => <LoadingRows rows={6} />,
+  defaultPendingMs: 150,
+  defaultPendingMinMs: 0,
+});
 
 declare module '@tanstack/react-router' {
   interface Register {
