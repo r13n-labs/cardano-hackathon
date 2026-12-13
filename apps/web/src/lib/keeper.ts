@@ -167,6 +167,7 @@ export function useRules(owner: string | null, enabled: boolean) {
     queryKey: ['keeper', 'rules', owner],
     queryFn: ({ signal }) => call<ArbRule[]>(`${vaultPath(owner ?? '')}/rules`, { signal }),
     enabled: owner !== null && enabled,
+    refetchInterval: 15_000,
     retry: false,
   });
 }
@@ -186,6 +187,14 @@ type SignMessage = (message: string) => Promise<{ signature: string; key: string
 
 const sessionKey = (owner: string) => `ch.session.${owner}`;
 
+export function forgetSession(owner: string) {
+  try {
+    sessionStorage.removeItem(sessionKey(owner));
+  } catch {
+    // Storage may be disabled.
+  }
+}
+
 /** The owner's session token for this tab, if they have signed in and it has not expired. */
 function readSession(owner: string): string | null {
   try {
@@ -204,7 +213,11 @@ async function signIn(owner: string, signMessage: SignMessage): Promise<string> 
     message,
     ...signed,
   });
-  sessionStorage.setItem(sessionKey(owner), JSON.stringify(session));
+  try {
+    sessionStorage.setItem(sessionKey(owner), JSON.stringify(session));
+  } catch {
+    // Sign in again next time if the browser cannot remember the session.
+  }
   return session.token;
 }
 
@@ -217,7 +230,7 @@ async function asOwner<T>(owner: string, signMessage: SignMessage, run: (token?:
       return await run(saved);
     } catch (error) {
       if (!(error instanceof KeeperError) || error.status !== 401) throw error;
-      sessionStorage.removeItem(sessionKey(owner));
+      forgetSession(owner);
     }
   }
   return run(await signIn(owner, signMessage));

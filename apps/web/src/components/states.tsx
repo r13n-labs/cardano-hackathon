@@ -25,10 +25,10 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
   return (
     <div
       role="alert"
-      className="flex items-center gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm"
+      className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm"
     >
       <AlertTriangleIcon className="size-4 shrink-0 text-destructive" />
-      <span className="flex-1">{message}</span>
+      <span className="min-w-0 flex-[1_1_9rem] wrap-anywhere">{message}</span>
       {onRetry ? (
         <Button size="sm" variant="outline" onClick={onRetry}>
           Try again

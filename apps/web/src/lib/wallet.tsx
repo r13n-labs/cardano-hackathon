@@ -1,6 +1,7 @@
 import { addressFromHex } from '@ch/domain/address';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { forgetSession } from './keeper.ts';
 import { knownWalletFor } from './wallets.ts';
 
 /** The parts of the CIP-30 API this app reads. Everything a wallet returns is treated as untrusted input. */
@@ -72,7 +73,9 @@ const WalletContext = createContext<WalletContextValue | null>(null);
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<DetectedWallet[]>([]);
   const [state, setState] = useState<WalletState>({ status: 'disconnected' });
-  const session = useRef<Cip30Api | null>(null);
+  const session = useRef<{ api: Cip30Api; address: string; networkId: number } | null>(null);
+  // A late reply from a remembered extension must never replace a connection the user chose.
+  const attempt = useRef(0);
 
   // Polled while the connect panel is open, so keep the same array when nothing changed and skip a re-render.
   const refreshWallets = useCallback(
@@ -86,6 +89,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const connect = useCallback(async (walletId: string) => {
+    const id = ++attempt.current;
+    session.current = null;
     const wallet = findWallet(walletId);
     if (!wallet) {
       setState({ status: 'error', walletId, message: 'That wallet is no longer available in this browser.' });
@@ -97,20 +102,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       api = await withTimeout(wallet.enable(), ENABLE_TIMEOUT_MS);
     } catch (error) {
+      if (id !== attempt.current) return;
       console.warn(`${label} did not enable`, error);
       setState({ status: 'error', walletId, message: enableFailure(label, error) });
       return;
     }
     try {
-      const account = await readAccount(api);
+      const account = await withTimeout(readAccount(api), ENABLE_TIMEOUT_MS);
+      if (id !== attempt.current) return;
       if (!account) {
         setState({ status: 'error', walletId, message: `${label} returned an address this app cannot read.` });
         return;
       }
-      session.current = api;
-      localStorage.setItem(STORAGE_KEY, walletId);
+      session.current = { api, address: account.address, networkId: account.networkId };
+      rememberWallet(walletId);
       setState({ status: 'connected', walletId, name: label, icon: safeIcon(wallet.icon), ...account });
     } catch (error) {
+      if (id !== attempt.current) return;
       console.warn(`${label} did not share an address`, error);
       const { info } = walletError(error);
       setState({
@@ -122,72 +130,119 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshAccount = useCallback(async () => {
-    const api = session.current;
-    if (!api) return false;
+    const previous = session.current;
+    if (!previous) return false;
     try {
-      const account = await readAccount(api);
-      if (!account) return false;
+      const account = await readAccount(previous.api);
+      if (!account || session.current !== previous) return false;
+      if (previous.address !== account.address || previous.networkId !== account.networkId) {
+        forgetSession(previous.address);
+        session.current = { api: previous.api, address: account.address, networkId: account.networkId };
+      }
       setState((current) =>
         current.status === 'connected' &&
-        (current.networkId !== account.networkId || current.address !== account.address)
+        (current.networkId !== account.networkId ||
+          current.address !== account.address ||
+          current.stakeAddress !== account.stakeAddress)
           ? { ...current, ...account }
           : current,
       );
       return true;
-    } catch {
+    } catch (error) {
+      if (walletError(error).code === -4 && session.current === previous) {
+        forgetSession(previous.address);
+        session.current = null;
+        rememberWallet(null);
+        setState({ status: 'disconnected' });
+      }
       return false;
     }
   }, []);
 
-  const signTx = useCallback(async (tx: string) => {
-    const api = session.current;
-    if (!api) throw new Error('Connect a wallet first.');
-    try {
-      return await api.signTx(tx, true);
-    } catch (error) {
-      const { code, info } = walletError(error);
-      if (code === 2 || code === -3) throw new Error('The wallet declined to sign.');
-      throw new Error(info ? `The wallet could not sign: ${info}` : 'The wallet could not sign this transaction.');
-    }
-  }, []);
+  // Extensions can switch accounts or networks while the app is in the background.
+  useEffect(() => {
+    const check = () => void refreshAccount();
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
+  }, [refreshAccount]);
 
-  const signMessage = useCallback(async (message: string) => {
-    const api = session.current;
-    if (!api) throw new Error('Connect a wallet first.');
-    const payload = Array.from(new TextEncoder().encode(message), (byte) => byte.toString(16).padStart(2, '0')).join(
-      '',
-    );
-    try {
-      const { signature, key } = await api.signData(await api.getChangeAddress(), payload);
-      return { signature, key };
-    } catch (error) {
-      const { code, info } = walletError(error);
-      if (code === 3 || code === 2 || code === -3) throw new Error('The wallet declined to sign in.');
-      throw new Error(info ? `The wallet could not sign in: ${info}` : 'The wallet could not sign in.');
-    }
-  }, []);
+  // A wallet prompt can outlive its page. Never hand a late signature to a submitter after a switch or disconnect.
+  const withAccount = useCallback(
+    async <T,>(sign: (api: Cip30Api) => Promise<T>) => {
+      const active = session.current;
+      if (!active || state.status !== 'connected') throw new Error('Connect a wallet first.');
+      if (active.address !== state.address || active.networkId !== state.networkId) {
+        throw new Error('The account changed. Review the request again.');
+      }
+      const signed = await sign(active.api);
+      if (session.current !== active) throw new Error('The wallet changed. Nothing was sent.');
+      return signed;
+    },
+    [state],
+  );
+
+  const signTx = useCallback(
+    (tx: string) =>
+      withAccount(async (api) => {
+        try {
+          return await api.signTx(tx, true);
+        } catch (error) {
+          const { code, info } = walletError(error);
+          if (code === 2 || code === -3) throw new Error('The wallet declined to sign.');
+          throw new Error(info ? `The wallet could not sign: ${info}` : 'The wallet could not sign this transaction.');
+        }
+      }),
+    [withAccount],
+  );
+
+  const signMessage = useCallback(
+    (message: string) =>
+      withAccount(async (api) => {
+        const payload = Array.from(new TextEncoder().encode(message), (byte) =>
+          byte.toString(16).padStart(2, '0'),
+        ).join('');
+        try {
+          const { signature, key } = await api.signData(await api.getChangeAddress(), payload);
+          return { signature, key };
+        } catch (error) {
+          const { code, info } = walletError(error);
+          if (code === 3 || code === 2 || code === -3) throw new Error('The wallet declined to sign in.');
+          throw new Error(info ? `The wallet could not sign in: ${info}` : 'The wallet could not sign in.');
+        }
+      }),
+    [withAccount],
+  );
 
   const disconnect = useCallback(() => {
+    if (state.status === 'connected') forgetSession(state.address);
+    attempt.current++;
     session.current = null;
-    localStorage.removeItem(STORAGE_KEY);
+    rememberWallet(null);
     setState({ status: 'disconnected' });
-  }, []);
+  }, [state]);
 
   useEffect(() => {
-    // Wallet extensions inject themselves after load, so look again shortly after mounting.
-    refreshWallets();
-    const timer = setTimeout(refreshWallets, 1_000);
-    const remembered = localStorage.getItem(STORAGE_KEY);
-    const wallet = remembered ? findWallet(remembered) : undefined;
-    if (remembered && wallet) {
+    let disposed = false;
+    const restore = () => {
+      refreshWallets();
+      const remembered = rememberedWallet();
+      const wallet = remembered ? findWallet(remembered) : undefined;
+      if (attempt.current || !remembered || !wallet) return false;
       void wallet.isEnabled().then(
         (enabled) => {
-          if (enabled) void connect(remembered);
+          if (enabled && !disposed && !attempt.current) void connect(remembered);
         },
         () => undefined,
       );
-    }
-    return () => clearTimeout(timer);
+      return true;
+    };
+    // Give a late-injected extension the same chance to reconnect.
+    const found = restore();
+    const timer = setTimeout(found ? refreshWallets : restore, 1_000);
+    return () => {
+      disposed = true;
+      clearTimeout(timer);
+    };
   }, [connect, refreshWallets]);
 
   const value = useMemo(
@@ -217,6 +272,24 @@ async function readAccount(
   const stakeAddress = typeof firstReward === 'string' ? addressFromHex(firstReward) : null;
   if (!address || (networkId !== 0 && networkId !== 1)) return null;
   return { networkId, address, stakeAddress };
+}
+
+// Private browsing or disabled site storage must not prevent a manual connection.
+function rememberedWallet() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberWallet(id: string | null) {
+  try {
+    if (id) localStorage.setItem(STORAGE_KEY, id);
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // The connection can still be used until this page is closed.
+  }
 }
 
 function cardanoGlobal(): Record<string, unknown> {

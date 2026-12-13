@@ -138,6 +138,19 @@
   select {
     font-family: inherit;
   }
+  button:enabled,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
+  :is(aside, [data-side="left"]) :focus-visible {
+    outline-color: var(--sidebar-ring);
+  }
   h1,
   h2 {
     font-weight: 500;
@@ -203,7 +216,9 @@
   .enter-3 {
     animation: none;
   }
-  [data-slot="button"] {
+  button,
+  a,
+  [data-slot="sheet-content"] {
     transition-property: background-color, border-color, color;
     translate: none;
     scale: none;

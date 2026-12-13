@@ -1,6 +1,6 @@
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import { Toaster as Sonner, type ToasterProps, toast } from 'sonner';
 
 const THEME_VARIABLES = {
   '--normal-bg': 'var(--popover)',
@@ -29,4 +29,4 @@ function Toaster({ theme = 'light', ...props }: ToasterProps) {
   );
 }
 
-export { Toaster };
+export { Toaster, toast };

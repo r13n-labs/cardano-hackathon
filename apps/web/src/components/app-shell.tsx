@@ -5,13 +5,14 @@ import {
   ArrowLeftRightIcon,
   LayoutGridIcon,
   LockIcon,
+  MenuIcon,
   MessageSquareIcon,
   PercentIcon,
   SearchIcon,
   WalletIcon,
   ZapIcon,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { useHealth } from '../lib/queries.ts';
 import { ChatPanel } from './chat-panel.tsx';
@@ -28,20 +29,82 @@ const NAV = [
   { to: '/chat', label: 'Assistant', icon: MessageSquareIcon },
 ] as const;
 
-function sectionFor(pathname: string) {
-  return NAV.find((item) => (item.to === '/' ? pathname === '/' : pathname.startsWith(item.to))) ?? NAV[0];
+function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  const health = useHealth();
+  const network = health.data?.network;
+  return (
+    <>
+      <Link
+        to="/"
+        onClick={onNavigate}
+        className="mb-8 flex items-center gap-3 rounded-lg px-3 hover:text-white"
+        aria-label="Cardano Hackathon, overview"
+      >
+        <Mark className="size-7 shrink-0 text-sidebar-primary" />
+        <span className="font-pixel text-[26px] leading-[0.9] tracking-[0.02em]">
+          CARDANO
+          <br />
+          HACKATHON
+        </span>
+      </Link>
+      <nav className="mb-6 flex flex-col gap-1" aria-label="Main">
+        {NAV.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={onNavigate}
+            activeOptions={{ exact: item.to === '/', includeSearch: false }}
+            className="group/nav flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] text-sidebar-foreground/85 transition-colors duration-150 hover:bg-white/10 hover:text-sidebar-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+          >
+            <item.icon className="size-[18px] text-sidebar-muted transition-colors group-hover/nav:text-sidebar-foreground group-data-[status=active]/nav:text-sidebar-accent-foreground" />
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <dl className="mt-auto flex flex-col gap-2.5 rounded-xl border border-sidebar-border p-3 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <dt className="text-sidebar-muted">App network</dt>
+          <dd className="flex items-center gap-2 capitalize">
+            {network ? <span className="size-1.5 bg-[#4cc38a]" /> : null}
+            {network ?? (health.isError ? 'Unknown' : 'Checking…')}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <dt className="text-sidebar-muted">Research data</dt>
+          <dd>Mainnet</dd>
+        </div>
+      </dl>
+    </>
+  );
+}
+
+function MobileMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        render={<Button size="icon" variant="outline" aria-label="Open navigation" className="lg:hidden" />}
+      >
+        <MenuIcon />
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        className="gap-0 overflow-y-auto border-none bg-sidebar px-3 pt-6 pb-3 text-sidebar-foreground [&_[data-slot=sheet-close]]:text-sidebar-foreground [&_[data-slot=sheet-close]]:hover:bg-white/10"
+      >
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <Navigation onNavigate={() => setOpen(false)} />
+      </SheetContent>
+    </Sheet>
+  );
 }
 
 export function AppShell() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const network = useHealth().data?.network;
-  const main = useRef<HTMLElement>(null);
-  const section = sectionFor(pathname);
-
-  // The paper panel scrolls on its own on wide screens, so a new page starts at its top.
+  const section = NAV.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+  const label = section?.label ?? 'Page not found';
   useEffect(() => {
-    if (pathname) main.current?.scrollTo({ top: 0 });
-  }, [pathname]);
+    document.title = `${label} · Cardano Hackathon`;
+  }, [label]);
 
   return (
     <div className="flex min-h-svh gap-2 bg-frame p-2 md:h-svh md:min-h-0">
@@ -51,81 +114,45 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <aside className="hidden w-60 shrink-0 flex-col rounded-2xl bg-sidebar px-3 pt-6 pb-3 text-sidebar-foreground md:flex">
-        <Link to="/" className="mb-10 flex items-center gap-3 px-3" aria-label="Cardano Hackathon, overview">
-          <Mark className="size-7 shrink-0 text-sidebar-primary" />
-          <span className="font-pixel text-[26px] leading-[0.9] tracking-[0.02em]">
-            CARDANO
-            <br />
-            HACKATHON
-          </span>
-        </Link>
-        <nav className="flex flex-col gap-1" aria-label="Main">
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.to === '/' }}
-              className="group/nav flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] text-sidebar-foreground/85 transition-colors duration-150 hover:bg-white/5 hover:text-sidebar-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-            >
-              <item.icon className="size-[18px] text-sidebar-muted transition-colors group-hover/nav:text-sidebar-foreground group-data-[status=active]/nav:text-sidebar-accent-foreground" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <dl className="mt-auto flex flex-col gap-2.5 rounded-xl border border-sidebar-border p-3 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-sidebar-muted">Network</dt>
-            <dd className="flex items-center gap-2 capitalize">
-              <span className="size-1.5 bg-[#4cc38a]" />
-              {network ?? '—'}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-sidebar-muted">Mode</dt>
-            <dd>Vault-bound agent</dd>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <dt className="text-sidebar-muted">Data</dt>
-            <dd>DefiLlama, Koios</dd>
-          </div>
-        </dl>
+      <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto rounded-2xl bg-sidebar px-3 pt-6 pb-3 text-sidebar-foreground lg:flex">
+        <Navigation />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col rounded-2xl bg-background md:overflow-hidden">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b px-4 md:px-8">
-          <Link to="/" className="md:hidden" aria-label="Cardano Hackathon, overview">
-            <Mark className="size-6 text-primary" />
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4 md:px-8">
+          <MobileMenu />
+          <Link
+            to="/"
+            className="hidden rounded-md p-1 min-[360px]:block lg:hidden"
+            aria-label="Cardano Hackathon, overview"
+          >
+            <Mark className="size-6 text-link transition-colors hover:text-foreground" />
           </Link>
-          <div className="flex min-w-0 items-center gap-2.5 text-[15px]">
-            <section.icon className="hidden size-[18px] text-link md:block" />
-            <span className="hidden truncate sm:inline">{section.label}</span>
-          </div>
+          {section ? <section.icon className="hidden size-[18px] text-link lg:block" /> : null}
+          <span className="hidden truncate text-sm min-[520px]:inline sm:text-[15px]">{label}</span>
           <div className="ml-auto flex items-center gap-2">
-            {pathname !== '/chat' ? <AssistantSheet /> : null}
+            {section?.to !== '/chat' ? <AssistantSheet /> : null}
             <WalletButton />
           </div>
         </header>
-        <nav className="flex gap-1 overflow-x-auto border-b px-3 py-2 md:hidden" aria-label="Sections">
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.to === '/' }}
-              className="flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm text-muted-foreground data-[status=active]:bg-card data-[status=active]:text-foreground data-[status=active]:ring-1 data-[status=active]:ring-border"
-            >
-              <item.icon className="size-4" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <main id="main" ref={main} className="flex-1 md:overflow-y-auto">
+        <main id="main" data-scroll-restoration-id="main" className="flex-1 md:overflow-y-auto">
           <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-8 md:py-8">
             <Outlet />
           </div>
         </main>
       </div>
     </div>
+  );
+}
+
+export function PageNotFound() {
+  return (
+    <>
+      <PageHeader title="Page not found" description="Check the link or choose a section from the menu." />
+      <Button nativeButton={false} render={<Link to="/" />}>
+        Go to overview
+      </Button>
+    </>
   );
 }
 
@@ -142,11 +169,11 @@ function Mark({ className }: { className?: string }) {
 
 function AssistantSheet() {
   const [open, setOpen] = useState(false);
-  const href = useRouterState({ select: (state) => state.location.href });
+  const location = useRouterState({ select: (state) => state.location });
   // A card in the chat can open another page; get out of its way. The conversation itself is kept.
   useEffect(() => {
-    if (href) setOpen(false);
-  }, [href]);
+    if (location) setOpen(false);
+  }, [location]);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -155,9 +182,9 @@ function AssistantSheet() {
         <span className="hidden sm:inline">Ask</span>
       </SheetTrigger>
       <SheetContent side="right" className="w-full sm:max-w-md">
-        <SheetHeader>
+        <SheetHeader className="pr-12">
           <SheetTitle>Assistant</SheetTitle>
-          <SheetDescription>Answers from Cardano data, and drafts you approve.</SheetDescription>
+          <SheetDescription>Ask a question or draft a trade or rule.</SheetDescription>
         </SheetHeader>
         <ChatPanel className="flex-1 px-4 pb-4" />
       </SheetContent>
@@ -182,7 +209,7 @@ export function PageHeader({
           <p className="max-w-[72ch] text-sm leading-relaxed text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }
