@@ -1,10 +1,12 @@
-# Cardano Hackathon: an AI assistant and agent vault for Cardano DeFi
+# AdaPilot
 
-This app is a workspace for researching and acting on Cardano DeFi. It brings protocol research, yields, wallet
-balances and an assistant into one place, and is built so the assistant can watch markets around the clock and trade
-for you without ever holding your keys: it acts from an **agent vault**, an on-chain wallet whose rules (where funds
-may go, how much per day) are enforced by Cardano validators, not by the assistant. The vault runs on **preprod**
-today, trading on Minswap V2 and SundaeSwap V4; see [Deployed on preprod](#deployed-on-preprod).
+[Pitch deck (PDF)](docs/pitch.pdf) · [Written pitch](docs/pitch.md) · [Three-minute demo](spec/protocol.md#8-demo-about-3-minutes)
+
+AdaPilot helps you research Cardano DeFi and automate trades within a daily ADA limit. An AI assistant compares
+quotes and drafts rules for you to review. If you enable a rule, a separate bot can trade from your **agent vault**
+without access to your wallet keys. Cardano validators check how much ADA can leave the vault each day and where
+funds can go. Research uses mainnet data. Trading runs on **Preprod** with test funds on Minswap V2 and
+SundaeSwap V4. See [Deployed on preprod](#deployed-on-preprod) for the transaction records.
 
 **Live app:** https://cardano-hackathon.r13n.workers.dev. Everything runs there, on one Cloudflare Worker: research, trades
 from your wallet, your own agent vault, and the keeper that runs its automations. Connect a wallet that is on Preprod;

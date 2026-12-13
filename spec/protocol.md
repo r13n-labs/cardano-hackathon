@@ -1,4 +1,4 @@
-# Protocol specification (working name TBD)
+# AdaPilot protocol specification
 
 Status, 2026-12-13: the vault, `vault_guard`, `vault_inbox`, the keeper, and the Trade, Earn, Vault and Automations
 pages are built and run on preprod, with mainnet data where section 2 says so. The chat bot drafts trades and
@@ -188,13 +188,20 @@ second asset.
 
 ## 8. Demo (about 3 minutes)
 
-1. Earn: real yields and Liqwid rates.
-2. Trade: manual swap and limit order from the wallet.
-3. Vault: create it with rules (venues only, 500 ADA/day, outputs back to the vault).
-4. Automations: "arb ADA/tUSD between Minswap and Sundae if the gap is over 1%".
-   The monitor goes live.
-5. We move one preprod pool's price. The agent executes from the vault, no signature.
-6. We make the agent try to overspend or pay itself. The chain rejects it.
+Use the [pitch deck](../docs/pitch.pdf) and [written pitch](../docs/pitch.md) alongside this walkthrough.
+
+1. **0:00–0:30** Open Research without a wallet. Show where the data comes from. Switch to Trade
+   and compare the two quotes for 15 test ADA. Explain the switch from mainnet data to Preprod.
+2. **0:30–1:15** Ask the assistant to draft a 15 ADA trade when tUSD prices differ by at least
+   1% on Minswap and SundaeSwap. Compare the current gap with the result after fees. Leave the draft
+   off. Slide 5 shows a repeatable example if prices or the assistant are unavailable.
+3. **1:15–2:00** Open the demo vault. Show its daily ADA limit, allowed exchanges and return address.
+   In Automations, explain the keeper's minute-by-minute checks and the owner's pause control.
+4. **2:00–2:35** Open the [recorded orders and fills](../README.md#deployed-on-preprod). Point out
+   the single submission and separate settlements. Contrast this with the 600 ADA attempt that failed
+   against a 500 ADA cap before submission.
+5. **2:35–3:00** Explain the proposed $15 monthly plan for multiple rules and alerts. At 100 paying
+   traders that would bring in $1,500 per month before costs. Invite the audience to test the free demo.
 
 ## 9. Build order
 
@@ -210,6 +217,5 @@ Cut first if late: Dano, then limit orders.
 
 ## 10. Open questions
 
-1. Product name.
-2. How to demo lending execution (Liqwid Preview, mainnet, or data only).
-3. Which lending protocol, if any, runs on preprod.
+1. How to demo lending execution (Liqwid Preview, mainnet, or data only).
+2. Which lending protocol, if any, runs on preprod.
