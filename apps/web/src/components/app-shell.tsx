@@ -11,7 +11,7 @@ import {
   WalletIcon,
   ZapIcon,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useHealth } from '../lib/queries.ts';
 import { ChatPanel } from './chat-panel.tsx';
@@ -141,8 +141,15 @@ function Mark({ className }: { className?: string }) {
 }
 
 function AssistantSheet() {
+  const [open, setOpen] = useState(false);
+  const href = useRouterState({ select: (state) => state.location.href });
+  // A card in the chat can open another page; get out of its way. The conversation itself is kept.
+  useEffect(() => {
+    if (href) setOpen(false);
+  }, [href]);
+
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={<Button size="sm" variant="outline" aria-label="Ask the assistant" />}>
         <MessageSquareIcon />
         <span className="hidden sm:inline">Ask</span>
@@ -150,7 +157,7 @@ function AssistantSheet() {
       <SheetContent side="right" className="w-full sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Assistant</SheetTitle>
-          <SheetDescription>Research answers from Cardano data. Read-only.</SheetDescription>
+          <SheetDescription>Answers from Cardano data, and drafts you approve.</SheetDescription>
         </SheetHeader>
         <ChatPanel className="flex-1 px-4 pb-4" />
       </SheetContent>

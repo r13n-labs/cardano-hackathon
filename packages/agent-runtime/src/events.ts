@@ -4,7 +4,8 @@ import type { AgentEvent } from '@earendil-works/pi-agent-core';
 export type PublicAgentEvent =
   | { type: 'text_delta'; delta: string }
   | { type: 'tool_started'; toolCallId: string; name: string }
-  | { type: 'tool_completed'; toolCallId: string; name: string; isError: boolean }
+  /** `proposal`: a draft for the user to act on, which the application validated. Never raw tool output. */
+  | { type: 'tool_completed'; toolCallId: string; name: string; isError: boolean; proposal?: unknown }
   | { type: 'settled' }
   /** `stopped`: the user stopped it. `lost`: the process running it went away. */
   | { type: 'interrupted'; reason: 'stopped' | 'lost' }

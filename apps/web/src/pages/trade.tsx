@@ -35,6 +35,7 @@ const VENUES: readonly Venue[] = ['minswap', 'sundae'];
 const PREPROD_ID = 0;
 
 export function TradePage() {
+  const search = useSearch({ from: '/trade' });
   const market = useTradeMarket();
   const { state } = useWallet();
   const address = state.status === 'connected' && state.networkId === PREPROD_ID ? state.address : null;
@@ -62,7 +63,8 @@ export function TradePage() {
           {market.isError ? (
             <ErrorNotice error={market.error} onRetry={() => void market.refetch()} />
           ) : market.data ? (
-            <Ticket market={market.data} address={address} />
+            // A link from the assistant may arrive while this page is open: start the ticket over with its values.
+            <Ticket key={JSON.stringify(search)} market={market.data} address={address} />
           ) : (
             <Panel>
               <LoadingRows rows={7} />

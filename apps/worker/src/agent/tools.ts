@@ -1,7 +1,9 @@
+import { adaPerToken, quoteVenue, type Venue, type VenuePool } from '@ch/adapters/venue';
 import { defineTool, untrusted } from '@ch/agent-runtime/tools';
 import type { ChainReader } from '@ch/cardano/chain';
 import type { ProtocolRow, YieldRow } from '@ch/data/defillama';
-import { ADA_DECIMALS, formatRawAmount, rawFromText } from '@ch/domain/amount';
+import type { LendingRow } from '@ch/data/liqwid';
+import { ADA_DECIMALS, formatRawAmount, parseDecimalAmount, rawFromText } from '@ch/domain/amount';
 import { AppError } from '@ch/domain/errors';
 import type { Db } from '@ch/jobs/jobs';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
@@ -10,8 +12,18 @@ import { Type } from 'typebox';
 import { holdingsTarget } from '../chain.ts';
 import type { Config } from '../config.ts';
 import { type Freshness, readSnapshot } from '../research/store.ts';
+import { PAIR } from '../trade/pair.ts';
+import { AUTOMATION_LIMITS, type Proposal } from './proposals.ts';
 
-export const APPROVED_TOOLS = ['list_protocols', 'get_protocol', 'list_yields', 'get_wallet_balances'] as const;
+export const APPROVED_TOOLS = [
+  'list_protocols',
+  'get_protocol',
+  'list_yields',
+  'list_lending_markets',
+  'get_wallet_balances',
+  'quote_trade',
+  'draft_automation',
+] as const;
 
 const DEFAULT_LIMIT = 10;
 const MAX_ASSETS_SHOWN = 15;
@@ -22,9 +34,11 @@ export interface ToolDeps {
   /** Created lazily: only a balance lookup needs the chain. */
   reader: () => ChainReader;
   nowMs: () => number;
+  /** Live preprod pools of the pair the app trades. */
+  pools: () => Promise<Record<Venue, VenuePool | null>>;
 }
 
-/** The complete, read-only tool set. Nothing here can sign, submit, fetch arbitrary URLs or write state. */
+/** The complete tool set. Tools read or draft; none can sign, submit, save, fetch arbitrary URLs or write state. */
 export function createTools(deps: ToolDeps): AgentTool[] {
   const listProtocols = defineTool({
     name: 'list_protocols',
@@ -134,12 +148,176 @@ export function createTools(deps: ToolDeps): AgentTool[] {
     },
   });
 
-  return [listProtocols, getProtocol, listYields, getWalletBalances];
+  const listLendingMarkets = defineTool({
+    name: 'list_lending_markets',
+    label: 'Liqwid lending markets',
+    description:
+      'Lists lending markets on Liqwid (Cardano mainnet) with supply and borrow APY, utilization and size. Markets ' +
+      'being delisted are marked: never recommend those.',
+    parameters: Type.Object({
+      symbol: Type.Optional(Type.String({ minLength: 1, maxLength: 20 })),
+      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 25 })),
+    }),
+    replay: 'safe',
+    async run(args) {
+      const { snapshot, freshness } = await readSnapshot(deps.db, 'lending', deps.nowMs());
+      const symbol = args.symbol?.toLowerCase();
+      const rows = snapshot.rows
+        .filter((row) => !symbol || row.symbol.toLowerCase().includes(symbol))
+        .slice(0, args.limit ?? DEFAULT_LIMIT);
+      if (rows.length === 0) return { text: `${sourceLine(freshness, 'Liqwid')}\nNo markets match.` };
+      const lines = rows.map((row, index) => `${index + 1}. ${lendingLine(row)}`);
+      return { text: `${sourceLine(freshness, 'Liqwid')}\n${untrusted('liqwid', lines.join('\n'))}` };
+    },
+  });
+
+  const quoteTrade = defineTool({
+    name: 'quote_trade',
+    label: 'Trade quote',
+    description:
+      `Quotes a swap between ADA and ${PAIR.symbol} on the preprod test network at Minswap and SundaeSwap, and shows ` +
+      'the user a card that opens it on the Trade page. Use it whenever the user wants a price, a swap or a limit ' +
+      `order. side "buy" spends ADA to get ${PAIR.symbol}; "sell" spends ${PAIR.symbol} to get ADA. amount is what they ` +
+      'pay. Set limitPrice (ADA per token) only for a limit order. It places nothing: the user reviews and signs.',
+    parameters: Type.Object({
+      side: Type.Union([Type.Literal('buy'), Type.Literal('sell')]),
+      amount: Type.Number({ exclusiveMinimum: 0, maximum: 1_000_000 }),
+      limitPrice: Type.Optional(Type.Number({ exclusiveMinimum: 0, maximum: 1_000_000 })),
+    }),
+    replay: 'safe',
+    async run(args) {
+      const [paySymbol, receiveSymbol] = args.side === 'buy' ? ['ADA', PAIR.symbol] : [PAIR.symbol, 'ADA'];
+      const pay = decimal(args.amount);
+      const amountIn = parseDecimalAmount(pay, 6);
+      const pools = await deps.pools();
+      const quotes = VENUES.flatMap((venue) => {
+        const pool = pools[venue];
+        if (!pool) return [];
+        try {
+          return [{ venue, price: adaPerToken(pool), out: quoteVenue(pool, args.side, amountIn).amountOut }];
+        } catch {
+          return []; // Too large for this pool, or nothing left after rounding.
+        }
+      }).sort((a, b) => (b.out > a.out ? 1 : -1));
+      const [best] = quotes;
+      if (!best) return { text: 'Neither exchange can fill that right now. Suggest a smaller amount.', isError: true };
+      const limitPrice = args.limitPrice === undefined ? null : decimal(args.limitPrice);
+      const proposal: Proposal = {
+        kind: 'trade',
+        side: args.side,
+        venue: limitPrice ? 'minswap' : best.venue,
+        pay: { symbol: paySymbol ?? '', amount: pay },
+        receive: limitPrice ? null : { symbol: receiveSymbol ?? '', amount: formatRawAmount(best.out, 6) },
+        limitPrice,
+      };
+      const lines = quotes.map(
+        ({ venue, price, out }) =>
+          `${VENUE_LABELS[venue]}: about ${formatRawAmount(out, 6)} ${receiveSymbol}, at ${price.toFixed(4)} ADA per ${PAIR.symbol}`,
+      );
+      return {
+        text:
+          `Live preprod quotes for ${pay} ${paySymbol} (test network, not real money):\n${lines.join('\n')}\n` +
+          'Each order also costs up to 2 ADA in exchange fees, plus a 2 ADA deposit that comes back. ' +
+          (limitPrice ? `A limit order at ${limitPrice} ADA would wait on Minswap. ` : '') +
+          `A card with these numbers is on screen. Its button opens the Trade page, where they review the order and sign it in their own wallet. ${REPLY_NOTE}`,
+        details: { ...proposal },
+      };
+    },
+  });
+
+  const draftAutomation = defineTool({
+    name: 'draft_automation',
+    label: 'Draft automation',
+    description:
+      `Drafts an arbitrage rule for the user's vault: when the ${PAIR.symbol} price differs between Minswap and ` +
+      'SundaeSwap on preprod by more than minGapPct, the agent buys on the cheaper one and sells on the dearer one. ' +
+      'This is the only kind of automation that exists. Use it when the user asks to automate, monitor or arbitrage a ' +
+      'price gap (50 bps is 0.5). Leave out anything the user did not say. It saves nothing: the user gets a card and ' +
+      'decides.',
+    parameters: Type.Object({
+      minGapPct: bounded(AUTOMATION_LIMITS.minGapPct),
+      tradeAda: Type.Optional(bounded(AUTOMATION_LIMITS.tradeAda)),
+      slippagePct: Type.Optional(bounded(AUTOMATION_LIMITS.slippagePct)),
+      minProfitAda: Type.Optional(bounded(AUTOMATION_LIMITS.minProfitAda)),
+      cooldownSec: Type.Optional(bounded(AUTOMATION_LIMITS.cooldownSec)),
+    }),
+    replay: 'safe',
+    async run(args) {
+      const { minswap, sundae } = await deps.pools();
+      const gapPct =
+        minswap && sundae ? Math.abs((adaPerToken(sundae) - adaPerToken(minswap)) / adaPerToken(minswap)) * 100 : null;
+      const tradeAda = args.tradeAda ?? 15;
+      const net = minswap && sundae ? netAfterFees(minswap, sundae, tradeAda) : null;
+      const proposal: Proposal = {
+        kind: 'automation',
+        text: `Buy ${PAIR.symbol} where it is cheaper and sell where it is dearer when the gap is over ${args.minGapPct}%`,
+        minGapPct: args.minGapPct,
+        tradeAda,
+        slippagePct: args.slippagePct ?? 1,
+        minProfitAda: args.minProfitAda ?? 0,
+        cooldownSec: args.cooldownSec ?? 60,
+        currentGapPct: gapPct === null ? null : round2(gapPct),
+        netAdaNow: net === null ? null : round2(net),
+      };
+      const now =
+        gapPct === null
+          ? 'One of the exchanges is not answering, so the current gap is unknown.'
+          : `The gap right now is ${gapPct.toFixed(2)}%, so this rule ${gapPct > args.minGapPct ? 'would' : 'would not'} match now.`;
+      const outcome =
+        net === null
+          ? 'What a trade would earn right now is unknown.'
+          : `After every fee, one trade at current prices would ${net < 0 ? 'LOSE' : 'make'} about ${Math.abs(net).toFixed(2)} ADA: tell them.`;
+      return {
+        text:
+          `Drafted: trade ${proposal.tradeAda} ADA when the gap is over ${proposal.minGapPct}%, ${proposal.slippagePct}% ` +
+          `slippage per leg, at least ${proposal.minProfitAda} ADA profit, ${proposal.cooldownSec} s between trades. ${now} ` +
+          `${outcome} A card with these numbers is on screen. Its button saves the rule to their vault; after that the agent trades on its own, without asking, inside the vault limits the chain enforces. ${REPLY_NOTE}`,
+        details: { ...proposal },
+      };
+    },
+  });
+
+  return [listProtocols, getProtocol, listYields, listLendingMarkets, getWalletBalances, quoteTrade, draftAutomation];
 }
 
-function sourceLine(freshness: Freshness): string {
+/** Appended to a draft's result so the answer adds to the card instead of reading it out. */
+const REPLY_NOTE = 'Reply to them as "you" in one or two short sentences, with only what the card does not say.';
+
+/** Both exchanges' fill fees plus the network fee for one round trip, as paid by the keeper's preprod trades. */
+const ROUND_TRIP_FEES_ADA = 3.3;
+
+/** What one arbitrage of this size would make right now: buy on the cheaper exchange, sell on the dearer one. */
+function netAfterFees(minswap: VenuePool, sundae: VenuePool, tradeAda: number): number | null {
+  const [cheap, dear] = adaPerToken(minswap) <= adaPerToken(sundae) ? [minswap, sundae] : [sundae, minswap];
+  const spent = parseDecimalAmount(decimal(tradeAda), ADA_DECIMALS);
+  try {
+    const bought = quoteVenue(cheap, 'buy', spent).amountOut;
+    const returned = quoteVenue(dear, 'sell', bought).amountOut;
+    return Number(returned - spent) / 1e6 - ROUND_TRIP_FEES_ADA;
+  } catch {
+    return null; // One pool cannot fill a trade this large.
+  }
+}
+
+const VENUES: readonly Venue[] = ['minswap', 'sundae'];
+const VENUE_LABELS: Record<Venue, string> = { minswap: 'Minswap', sundae: 'SundaeSwap' };
+
+function bounded({ min, max }: { min: number; max: number }) {
+  return Type.Number({ minimum: min, maximum: max });
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** A plain decimal with at most 6 places, as the trade page and the ledger need it. */
+function decimal(value: number): string {
+  return value.toFixed(6).replace(/\.?0+$/, '');
+}
+
+function sourceLine(freshness: Freshness, provider = 'DefiLlama'): string {
   const origin = freshness.origin === 'live' ? 'live snapshot' : 'bundled snapshot';
-  return `Source: DefiLlama ${origin} fetched ${freshness.fetchedAt}${freshness.stale ? ' (stale: say so)' : ''}.`;
+  return `Source: ${provider} ${origin} fetched ${freshness.fetchedAt}${freshness.stale ? ' (stale: say so)' : ''}.`;
 }
 
 function protocolLine(row: ProtocolRow): string {
@@ -157,6 +335,18 @@ function yieldLine(row: YieldRow): string {
     `IL risk ${row.ilRisk ?? 'unknown'}`,
   ];
   if (row.outlier) parts.push('flagged as an outlier');
+  return parts.join(', ');
+}
+
+function lendingLine(row: LendingRow): string {
+  const parts = [
+    `${row.symbol}: supply APY ${pct(row.supplyApyPct, false)}, borrow APY ${pct(row.borrowApyPct, false)}`,
+    `utilization ${pct(row.utilizationPct, false)}`,
+    `supplied ${usd(row.suppliedUsd)}`,
+    `available ${usd(row.availableUsd)}`,
+  ];
+  if (row.delisting) parts.push('BEING DELISTED: do not recommend');
+  if (row.frozen) parts.push('frozen');
   return parts.join(', ');
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError, postJson } from './api.ts';
 
@@ -6,10 +6,36 @@ import { ApiError, postJson } from './api.ts';
 type AgentEvent =
   | { type: 'text_delta'; delta: string }
   | { type: 'tool_started'; toolCallId: string; name: string }
-  | { type: 'tool_completed'; toolCallId: string; name: string; isError: boolean }
+  | { type: 'tool_completed'; toolCallId: string; name: string; isError: boolean; proposal?: Proposal }
   | { type: 'settled' }
   | { type: 'interrupted'; reason: 'stopped' | 'lost' }
   | { type: 'error'; code: string; message: string };
+
+/** A rule the assistant drafted. It exists only in the chat until the user adds it to their vault. */
+export interface AutomationProposal {
+  kind: 'automation';
+  text: string;
+  minGapPct: number;
+  tradeAda: number;
+  slippagePct: number;
+  minProfitAda: number;
+  cooldownSec: number;
+  currentGapPct: number | null;
+  netAdaNow: number | null;
+}
+
+/** A trade the assistant priced. Opening it fills in the Trade page, where the user reviews and signs. */
+export interface TradeProposal {
+  kind: 'trade';
+  side: 'buy' | 'sell';
+  venue: 'minswap' | 'sundae';
+  pay: { symbol: string; amount: string };
+  receive: { symbol: string; amount: string } | null;
+  limitPrice: string | null;
+}
+
+/** Drafts the Worker has validated; see `apps/worker/src/agent/proposals.ts`. */
+type Proposal = AutomationProposal | TradeProposal;
 
 interface ToolActivity {
   id: string;
@@ -22,6 +48,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   tools: ToolActivity[];
+  proposals: { id: string; proposal: Proposal }[];
   status: 'streaming' | 'done' | 'stopped' | 'error';
   error?: string;
 }
@@ -30,11 +57,14 @@ export const TOOL_LABELS: Record<string, string> = {
   list_protocols: 'Looking up protocols',
   get_protocol: 'Reading protocol details',
   list_yields: 'Looking up yields',
+  list_lending_markets: 'Looking up lending rates',
   get_wallet_balances: 'Reading wallet balances',
+  quote_trade: 'Pricing the trade',
+  draft_automation: 'Drafting the rule',
 };
 
 /** One chat conversation with the assistant: sends turns and streams each answer over server-sent events. */
-export function useChat() {
+function useChatState() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const conversation = useRef<string | null>(null);
@@ -53,8 +83,8 @@ export function useChat() {
       const assistantId = crypto.randomUUID();
       setMessages((current) => [
         ...current,
-        { id: crypto.randomUUID(), role: 'user', text: trimmed, tools: [], status: 'done' },
-        { id: assistantId, role: 'assistant', text: '', tools: [], status: 'streaming' },
+        { id: crypto.randomUUID(), role: 'user', text: trimmed, tools: [], proposals: [], status: 'done' },
+        { id: assistantId, role: 'assistant', text: '', tools: [], proposals: [], status: 'streaming' },
       ]);
       setBusy(true);
       try {
@@ -94,6 +124,9 @@ export function useChat() {
                 tools: message.tools.map((tool) =>
                   tool.id === event.toolCallId ? { ...tool, status: event.isError ? 'failed' : 'done' } : tool,
                 ),
+                proposals: event.proposal
+                  ? [...message.proposals, { id: event.toolCallId, proposal: event.proposal }]
+                  : message.proposals,
               }));
               break;
             case 'settled':
@@ -136,7 +169,20 @@ export function useChat() {
     setBusy(false);
   }, []);
 
-  return { messages, busy, send, stop, reset };
+  return useMemo(() => ({ messages, busy, send, stop, reset }), [messages, busy, send, stop, reset]);
+}
+
+const ChatContext = createContext<ReturnType<typeof useChatState> | null>(null);
+
+/** Holds the conversation above the pages, so it survives moving between the side panel, the chat page and a card. */
+export function ChatProvider({ children }: { children: ReactNode }) {
+  return <ChatContext value={useChatState()}>{children}</ChatContext>;
+}
+
+export function useChat() {
+  const context = useContext(ChatContext);
+  if (!context) throw new Error('useChat must be used inside ChatProvider.');
+  return context;
 }
 
 function parseEvent(raw: Event): AgentEvent | null {

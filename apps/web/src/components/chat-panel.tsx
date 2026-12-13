@@ -3,13 +3,15 @@ import { cn } from 'cn';
 import { ArrowRightIcon, ArrowUpIcon, LoaderIcon, LockIcon, RotateCcwIcon, SquareIcon } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 
-import { type ChatMessage, TOOL_LABELS, useChat } from '../lib/chat.ts';
+import { type ChatMessage, TOOL_LABELS, useChat } from '../lib/chat.tsx';
 import { useWallet } from '../lib/wallet.tsx';
+import { ProposalCard } from './proposal-card.tsx';
 
 const SUGGESTIONS = [
+  'Arb ADA/tUSD between Minswap and Sundae when the gap is over 1%, 15 ADA a trade.',
+  'How much tUSD would I get for 20 ADA?',
+  'Where can I lend ADA, and at what rate?',
   'Which Cardano DEXs hold the most TVL right now?',
-  'Show the highest-TVL stablecoin yields on Cardano.',
-  'Compare the Cardano lending protocols.',
 ];
 
 export function ChatPanel({ className }: { className?: string }) {
@@ -25,7 +27,7 @@ export function ChatPanel({ className }: { className?: string }) {
 
   const suggestions =
     state.status === 'connected'
-      ? [...SUGGESTIONS.slice(0, 2), `What is in my wallet ${state.stakeAddress ?? state.address}?`]
+      ? [...SUGGESTIONS.slice(0, 3), `What is in my wallet ${state.stakeAddress ?? state.address}?`]
       : SUGGESTIONS;
 
   function submit(event: FormEvent) {
@@ -42,8 +44,8 @@ export function ChatPanel({ className }: { className?: string }) {
         {messages.length === 0 ? (
           <div className="flex flex-col gap-2 pb-2">
             <p className="mb-3 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-              Ask about Cardano protocols, yields or a wallet's balances. Answers use the app's research data and say
-              how fresh it is. The assistant is read-only and cannot move funds.
+              Ask about Cardano protocols, yields and lending rates, price a swap, or describe an automation in your own
+              words. The assistant drafts; only you can save a rule or sign a trade.
             </p>
             {suggestions.map((suggestion) => (
               <button
@@ -73,7 +75,7 @@ export function ChatPanel({ className }: { className?: string }) {
         <div className="flex items-center gap-2">
           <span className="tag h-6">
             <LockIcon className="size-3" />
-            Read-only
+            Drafts only
           </span>
           {messages.length > 0 && !busy ? (
             <Button type="button" size="xs" variant="ghost" className="ml-auto text-muted-foreground" onClick={reset}>
@@ -139,6 +141,9 @@ function Message({ message }: { message: ChatMessage }) {
         </ul>
       ) : null}
       {message.text ? <div className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</div> : null}
+      {message.proposals.map(({ id, proposal }) => (
+        <ProposalCard key={id} proposal={proposal} />
+      ))}
       {message.status === 'streaming' && !message.text ? <Thinking /> : null}
       {message.status === 'stopped' ? <p className="text-xs text-muted-foreground">Stopped</p> : null}
       {message.status === 'error' ? <p className="text-sm text-destructive">{message.error}</p> : null}

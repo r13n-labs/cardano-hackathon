@@ -8,7 +8,9 @@ import { drizzle } from 'drizzle-orm/d1';
 
 import { chainReaderFor } from '../chain.ts';
 import { decodeAgentConfig, decodeConfig } from '../config.ts';
+import { readPools } from '../trade/chain.ts';
 import { SYSTEM_PROMPT } from './prompt.ts';
+import { proposalFrom } from './proposals.ts';
 import { APPROVED_TOOLS, createTools } from './tools.ts';
 
 export type StartResult =
@@ -32,7 +34,7 @@ const MAX_RUNS = 5;
 const encoder = new TextEncoder();
 
 /**
- * One guest conversation. It admits one turn at a time, runs it with the read-only tools, and keeps the events so the
+ * One guest conversation. It admits one turn at a time, runs it with tools that read or draft, and keeps the events so the
  * browser can stream and reconnect. History lives in memory only: guest chat is not saved.
  */
 export class ConversationAgent extends DurableObject<Env> {
@@ -101,6 +103,7 @@ export class ConversationAgent extends DurableObject<Env> {
         config,
         reader: () => chainReaderFor(config),
         nowMs: () => Date.now(),
+        pools: () => readPools({ fetchFn: (input, init) => fetch(input, init), koiosToken: config.koiosToken }),
       });
       assertExactTools(tools, APPROVED_TOOLS);
       const agent = createAgent({
@@ -117,7 +120,10 @@ export class ConversationAgent extends DurableObject<Env> {
       const known = new Set<string>(APPROVED_TOOLS);
       const unsubscribe = agent.subscribe((event) => {
         const visible = toPublicEvent(event, known);
-        if (visible) this.#push(run, visible);
+        if (!visible) return;
+        const proposal =
+          event.type === 'tool_execution_end' && !event.isError ? proposalFrom(event.toolName, event.result) : null;
+        this.#push(run, proposal && visible.type === 'tool_completed' ? { ...visible, proposal } : visible);
       });
       const outcome = await runTurn(agent, text, DEFAULT_TURN_LIMITS.deadlineMs).finally(unsubscribe);
       if (outcome.status === 'settled') {

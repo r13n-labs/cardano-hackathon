@@ -9,6 +9,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { ChatProvider } from './lib/chat.tsx';
 import { WalletProvider } from './lib/wallet.tsx';
 import { router } from './router.tsx';
 
@@ -23,10 +24,12 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <WalletProvider>
-        <TooltipProvider>
-          <RouterProvider router={router} />
-          <Toaster />
-        </TooltipProvider>
+        <ChatProvider>
+          <TooltipProvider>
+            <RouterProvider router={router} />
+            <Toaster />
+          </TooltipProvider>
+        </ChatProvider>
       </WalletProvider>
     </QueryClientProvider>
   </StrictMode>,
