@@ -7,6 +7,7 @@ import { ConfigError, decodeConfig } from './config.ts';
 import { createPortfolioRoutes } from './portfolio/routes.ts';
 import { createResearchRoutes } from './research/routes.ts';
 import { createTradeRoutes } from './trade/routes.ts';
+import { readDemoVault } from './vault/demo.ts';
 
 export interface AppEnv {
   Bindings: Env;
@@ -42,6 +43,13 @@ export function createApp() {
   app.route('/research', createResearchRoutes());
   app.route('/portfolio', createPortfolioRoutes());
   app.route('/trade', createTradeRoutes());
+  app.get('/vault/demo', async (c) => {
+    const { network, koiosToken } = decodeConfig(c.env);
+    if (network !== 'preprod') throw new AppError('not_found', 'The demo vault is on the preprod test network.');
+    const vault = await readDemoVault({ fetchFn: (input, init) => fetch(input, init), koiosToken }, Date.now());
+    c.header('cache-control', 'public, max-age=60');
+    return c.json(vault);
+  });
   app.route('/agent', createAgentRoutes());
   return app;
 }

@@ -35,7 +35,7 @@ export async function readPool(deps: TradeChainDeps, venue: Venue): Promise<Venu
 }
 
 async function minswapPool(deps: TradeChainDeps): Promise<VenuePool | null> {
-  const rows = await koios(deps, `/asset_utxos?payment_cred=eq.${MINSWAP_V2_PREPROD.poolScriptHash}`, {
+  const rows = await koiosRows(deps, `/asset_utxos?payment_cred=eq.${MINSWAP_V2_PREPROD.poolScriptHash}`, {
     _asset_list: [[PAIR.policyId, PAIR.assetNameHex]],
     _extended: true,
   });
@@ -90,7 +90,7 @@ export async function readOpenOrders(
   deps: TradeChainDeps,
   owner: { paymentKeyHash: string; stakeKeyHash: string | null },
 ): Promise<OpenOrder[]> {
-  const rows = await koios(deps, '/address_utxos', {
+  const rows = await koiosRows(deps, '/address_utxos', {
     _addresses: [orderAddress(owner.stakeKeyHash, 'preprod')],
     _extended: true,
   });
@@ -121,7 +121,8 @@ export async function readOpenOrders(
     .sort((a, b) => b.placedAt.localeCompare(a.placedAt));
 }
 
-async function koios(deps: TradeChainDeps, path: string, body: unknown): Promise<unknown[]> {
+/** Rows from a preprod Koios endpoint, still undecoded. */
+export async function koiosRows(deps: TradeChainDeps, path: string, body: unknown): Promise<unknown[]> {
   const rows = await requestJson(
     deps,
     `${KOIOS}${path}`,

@@ -6,7 +6,8 @@ import { type FormEvent, type ReactNode, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
-import { Notice, NoVaultYet, TxLink, VaultGate } from '../components/vault-gate.tsx';
+import { TxLink } from '../components/tx-link.tsx';
+import { Notice, NoVaultYet, VaultGate } from '../components/vault-gate.tsx';
 import { formatAge } from '../lib/format.ts';
 import {
   type Activity,

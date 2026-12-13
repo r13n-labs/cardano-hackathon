@@ -8,7 +8,8 @@ import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { PageHeader } from '../components/app-shell.tsx';
 import { ShareBar } from '../components/data-cells.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
-import { Notice, signAndSubmit, TxLink, VaultGate } from '../components/vault-gate.tsx';
+import { TxLink } from '../components/tx-link.tsx';
+import { Notice, signAndSubmit, VaultGate } from '../components/vault-gate.tsx';
 import { shortAddress } from '../lib/format.ts';
 import {
   explorerAddress,

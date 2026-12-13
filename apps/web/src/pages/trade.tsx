@@ -12,7 +12,8 @@ import { PageHeader } from '../components/app-shell.tsx';
 import { CandleChart } from '../components/candle-chart.tsx';
 import { FreshnessBadge } from '../components/freshness-badge.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
-import { Notice, TxLink } from '../components/vault-gate.tsx';
+import { TxLink } from '../components/tx-link.tsx';
+import { Notice } from '../components/vault-gate.tsx';
 import { formatAge } from '../lib/format.ts';
 import {
   estimate,
