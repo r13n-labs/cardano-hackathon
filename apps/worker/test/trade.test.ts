@@ -46,8 +46,7 @@ describe('trade requests are refused before anything is read or built', () => {
     expect(answer.message).toMatch(message);
   });
 
-  // This one loads Mesh, which the test runner compiles on first use.
-  it('rejects a malformed order reference and an unsigned submission', { timeout: 60_000 }, async () => {
+  it('rejects a malformed order reference and an unsigned submission', async () => {
     expect((await post('/cancel', { address: ME, order: 'nope' })).status).toBe(400);
     expect((await post('/submit', { tx: '84a0a0f5f6', witnessSet: 'a0' })).status).toBe(400);
     expect((await post('/submit', { tx: 'zz', witnessSet: 'a0' })).status).toBe(400);

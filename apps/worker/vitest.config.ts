@@ -37,6 +37,8 @@ export default defineConfig({
   ],
   test: {
     fsModuleCachePath: 'node_modules/.vitest-cache',
+    // The first test in each file waits for the Worker's modules to compile, which is slow when packages test together.
+    testTimeout: 30_000,
     setupFiles: ['./test/apply-migrations.ts'],
   },
 });

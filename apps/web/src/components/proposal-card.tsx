@@ -68,8 +68,8 @@ function AutomationCard({ rule }: { rule: AutomationProposal }) {
           {netAdaNow < 0 ? (
             <>
               At current prices one trade would{' '}
-              <span className="text-negative">lose {Math.abs(netAdaNow).toFixed(2)} ADA</span> after fees. A wider gap
-              or a larger trade can change that.
+              <span className="text-negative">lose {Math.abs(netAdaNow).toFixed(2)} ADA</span> after fees. It takes a
+              wider gap to pay.
             </>
           ) : (
             <>
