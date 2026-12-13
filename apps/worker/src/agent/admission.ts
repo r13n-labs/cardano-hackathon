@@ -24,6 +24,9 @@ export class AgentAdmission extends DurableObject<Env> {
 
   admit(clientKey: string, limits: AdmissionLimits, nowMs: number): AdmissionResult {
     for (const [permit, expiresMs] of this.#permits) if (expiresMs <= nowMs) this.#permits.delete(permit);
+    for (const [key, turns] of this.#turns) {
+      if ((turns.at(-1) ?? 0) <= nowMs - WINDOW_MS) this.#turns.delete(key);
+    }
     const recent = (this.#turns.get(clientKey) ?? []).filter((at) => at > nowMs - WINDOW_MS);
     const oldest = recent[0];
     if (recent.length >= limits.turnsPerWindow && oldest !== undefined) {

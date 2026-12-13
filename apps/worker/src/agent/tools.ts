@@ -13,7 +13,7 @@ import { holdingsTarget } from '../chain.ts';
 import type { Config } from '../config.ts';
 import { type Freshness, readSnapshot } from '../research/store.ts';
 import { PAIR } from '../trade/pair.ts';
-import { AUTOMATION_LIMITS, type Proposal } from './proposals.ts';
+import { AUTOMATION_LIMITS, type Proposal, statedTerms } from './proposals.ts';
 
 export const APPROVED_TOOLS = [
   'list_protocols',
@@ -34,6 +34,8 @@ export interface ToolDeps {
   /** Created lazily: only a balance lookup needs the chain. */
   reader: () => ChainReader;
   nowMs: () => number;
+  /** Everything the user has written in this conversation. */
+  said: () => string;
   /** Live preprod pools of the pair the app trades. */
   pools: () => Promise<Record<Venue, VenuePool | null>>;
 }
@@ -244,18 +246,19 @@ export function createTools(deps: ToolDeps): AgentTool[] {
     replay: 'safe',
     async run(args) {
       const { minswap, sundae } = await deps.pools();
+      const stated = statedTerms(args, deps.said());
       const gapPct =
         minswap && sundae ? Math.abs((adaPerToken(sundae) - adaPerToken(minswap)) / adaPerToken(minswap)) * 100 : null;
-      const tradeAda = args.tradeAda ?? 15;
+      const tradeAda = stated.tradeAda ?? 15;
       const net = minswap && sundae ? netAfterFees(minswap, sundae, tradeAda) : null;
       const proposal: Proposal = {
         kind: 'automation',
         text: `Buy ${PAIR.symbol} where it is cheaper and sell where it is dearer when the gap is over ${args.minGapPct}%`,
         minGapPct: args.minGapPct,
         tradeAda,
-        slippagePct: args.slippagePct ?? 1,
-        minProfitAda: args.minProfitAda ?? 0,
-        cooldownSec: args.cooldownSec ?? 60,
+        slippagePct: stated.slippagePct ?? 1,
+        minProfitAda: stated.minProfitAda ?? 0,
+        cooldownSec: stated.cooldownSec ?? 60,
         currentGapPct: gapPct === null ? null : round2(gapPct),
         netAdaNow: net === null ? null : round2(net),
       };

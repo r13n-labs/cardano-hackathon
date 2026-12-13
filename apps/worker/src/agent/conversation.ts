@@ -28,6 +28,8 @@ interface Run {
 
 /** Finalized messages kept as context; older ones are dropped from the front. */
 const MAX_MESSAGES = 40;
+/** What the user wrote, kept so a drafted value can be checked against their own words. */
+const MAX_SAID = 20;
 /** Finished runs kept so a reconnecting browser can replay them. */
 const MAX_RUNS = 5;
 
@@ -39,6 +41,7 @@ const encoder = new TextEncoder();
  */
 export class ConversationAgent extends DurableObject<Env> {
   #messages: AgentMessage[] = [];
+  #said: string[] = [];
   #runs = new Map<string, Run>();
   #runByMessageId = new Map<string, string>();
   #active: string | null = null;
@@ -52,6 +55,7 @@ export class ConversationAgent extends DurableObject<Env> {
     this.#runByMessageId.set(input.messageId, run.id);
     this.#active = run.id;
     this.#forgetOldRuns();
+    this.#said = [...this.#said, input.text].slice(-MAX_SAID);
     this.ctx.waitUntil(this.#execute(run, input.text, input.permit));
     return { ok: true, runId: run.id, started: true };
   }
@@ -103,6 +107,7 @@ export class ConversationAgent extends DurableObject<Env> {
         config,
         reader: () => chainReaderFor(config),
         nowMs: () => Date.now(),
+        said: () => this.#said.join('\n'),
         pools: () => readPools({ fetchFn: (input, init) => fetch(input, init), koiosToken: config.koiosToken }),
       });
       assertExactTools(tools, APPROVED_TOOLS);

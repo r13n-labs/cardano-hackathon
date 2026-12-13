@@ -4,7 +4,7 @@ import { assertExactTools } from '@ch/agent-runtime/tools';
 import { drizzle } from 'drizzle-orm/d1';
 import { describe, expect, it } from 'vitest';
 
-import { proposalFrom } from '../src/agent/proposals.ts';
+import { proposalFrom, statedTerms } from '../src/agent/proposals.ts';
 import { APPROVED_TOOLS, createTools } from '../src/agent/tools.ts';
 
 const minswap: VenuePool = {
@@ -22,7 +22,7 @@ const sundae: VenuePool = {
   fixedTokenPerAda: { numerator: 53n, denominator: 100n },
 };
 
-function tools(pools: Record<'minswap' | 'sundae', VenuePool | null> = { minswap, sundae }) {
+function tools(pools: Record<'minswap' | 'sundae', VenuePool | null> = { minswap, sundae }, said = 'arb the gap') {
   return createTools({
     db: drizzle(env.DB),
     config: { network: 'preprod', koiosToken: undefined, devnetIndexerUrl: undefined },
@@ -30,6 +30,7 @@ function tools(pools: Record<'minswap' | 'sundae', VenuePool | null> = { minswap
       throw new Error('a draft never reads a wallet');
     },
     nowMs: () => Date.now(),
+    said: () => said,
     pools: async () => pools,
   });
 }
@@ -65,16 +66,41 @@ describe('drafts from the assistant', () => {
 
   it('counts every fee, so a wide gap and a large trade can pay', async () => {
     const dear: VenuePool = { ...minswap, reserveToken: 3_800_000_000n };
-    const result = await run('draft_automation', { minGapPct: 5, tradeAda: 200 }, tools({ minswap: dear, sundae }));
+    const result = await run(
+      'draft_automation',
+      { minGapPct: 5, tradeAda: 200 },
+      tools({ minswap: dear, sundae }, 'arb over 5%, 200 ADA'),
+    );
     const proposal = proposalFrom('draft_automation', result);
     if (proposal?.kind !== 'automation') throw new Error('expected a rule');
     expect(proposal.currentGapPct).toBeGreaterThan(20);
     expect(proposal.netAdaNow).toBeGreaterThan(0);
   });
 
+  it('ignores terms the model made up', async () => {
+    const said = 'Arb ADA/tUSD between Minswap and Sundae when the gap is over 1%, 20 ADA a trade.';
+    const invented = { minGapPct: 1, tradeAda: 20, slippagePct: 0.1, minProfitAda: 2, cooldownSec: 300 };
+    const result = await run('draft_automation', invented, tools(undefined, said));
+    expect(proposalFrom('draft_automation', result)).toMatchObject({
+      tradeAda: 20,
+      slippagePct: 1,
+      minProfitAda: 0,
+      cooldownSec: 60,
+    });
+  });
+
+  it('keeps the terms the user did ask for, however they put them', () => {
+    const drafted = { tradeAda: 1500, slippagePct: 0.5, minProfitAda: 2, cooldownSec: 300 };
+    const said = 'trade 1,500 ADA, slippage half a percent, only if it earns 2, wait 5 minutes between trades';
+    expect(statedTerms(drafted, said)).toEqual(drafted);
+    expect(statedTerms({ tradeAda: 50 }, 'fifty ADA a go').tradeAda).toBe(50);
+    expect(statedTerms({ tradeAda: 100 }, 'gap over 1.5%').tradeAda).toBeUndefined();
+  });
+
   it('refuses to show a rule outside the limits, whatever the model asked for', async () => {
+    const asked = tools(undefined, '50,000 ADA a trade with 90% slippage');
     for (const args of [{ minGapPct: 1, tradeAda: 50_000 }, { minGapPct: 0 }, { minGapPct: 1, slippagePct: 90 }]) {
-      expect(proposalFrom('draft_automation', await run('draft_automation', args))).toBeNull();
+      expect(proposalFrom('draft_automation', await run('draft_automation', args, asked))).toBeNull();
     }
   });
 

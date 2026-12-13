@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import type { AppEnv } from '../app.ts';
+import { clientKey } from '../client.ts';
 import { decodeAgentConfig } from '../config.ts';
 
 const Id = z.uuid();
@@ -21,7 +22,7 @@ export function createAgentRoutes() {
     const config = decodeAgentConfig(c.env);
     const admission = c.env.ADMISSION.getByName('global');
     const admitted = await admission.admit(
-      c.req.header('cf-connecting-ip') ?? 'local',
+      clientKey(c.req.raw.headers),
       { turnsPerWindow: config.guestTurnsPer15Min, maxActiveRuns: config.maxActiveRuns },
       Date.now(),
     );

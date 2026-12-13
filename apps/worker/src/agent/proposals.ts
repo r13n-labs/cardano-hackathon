@@ -53,3 +53,34 @@ export function proposalFrom(toolName: string, result: unknown): Proposal | null
   const parsed = ProposalSchema.safeParse(result.details);
   return parsed.success ? parsed.data : null;
 }
+
+interface OptionalTerms {
+  tradeAda?: number | undefined;
+  slippagePct?: number | undefined;
+  minProfitAda?: number | undefined;
+  cooldownSec?: number | undefined;
+}
+
+const NUMBER_WORD = /\b(five|ten|fifteen|twenty|thirty|forty|fifty|hundred|thousand)\b/i;
+
+/**
+ * The optional terms the user actually asked for. Small models fill in the ones nobody mentioned, so a value counts
+ * only when the user's own words bring it up; the rest fall back to the app's defaults.
+ */
+export function statedTerms(drafted: OptionalTerms, said: string): OptionalTerms {
+  const when = <T>(stated: boolean, value: T) => (stated ? value : undefined);
+  const size = drafted.tradeAda;
+  return {
+    tradeAda: when(size !== undefined && (saysNumber(said, size) || NUMBER_WORD.test(said)), size),
+    slippagePct: when(/slip/i.test(said), drafted.slippagePct),
+    minProfitAda: when(/profit|earn|gain/i.test(said), drafted.minProfitAda),
+    cooldownSec: when(
+      /wait|cool.?down|pause|every|second|minute|hour|\b(sec|min)s?\b/i.test(said),
+      drafted.cooldownSec,
+    ),
+  };
+}
+
+function saysNumber(text: string, value: number): boolean {
+  return (text.replace(/(\d),(?=\d{3})/g, '$1').match(/\d+(?:\.\d+)?/g) ?? []).some((found) => Number(found) === value);
+}
