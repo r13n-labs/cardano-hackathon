@@ -423,10 +423,12 @@ export class AgentVault {
   readonly scripts: VaultScripts;
   private readonly builder: TxBuilder;
 
-  constructor(
-    private readonly input: VaultInput,
-    readonly deployment: VaultDeployment,
-  ) {
+  private readonly input: VaultInput;
+  readonly deployment: VaultDeployment;
+
+  constructor(input: VaultInput, deployment: VaultDeployment) {
+    this.input = input;
+    this.deployment = deployment;
     this.scripts = vaultScripts(deployment, networkIdOf(input.network));
     this.builder = new TxBuilder({ network: input.network, provider: input.provider });
   }

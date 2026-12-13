@@ -1,5 +1,3 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-
 import type { BuiltTx } from "@meshsdk/core";
 
 import type { AgentVault } from "../vault.js";
@@ -17,50 +15,20 @@ export type Activity = {
   kind: "check" | "trade" | "sweep" | "error";
   message: string;
   ruleId?: string;
-  gapBps?: number;
+  gapBps?: number | undefined;
   txHash?: string;
 };
 
-export type KeeperState = { rules: ArbRule[]; activity: Activity[] };
+/** How much activity a store keeps. */
+export const MAX_ACTIVITY = 500;
 
-const MAX_ACTIVITY = 500;
-
-/** Rules and activity, kept in memory and optionally in a JSON file. */
-export class KeeperStore {
-  private state: KeeperState = { rules: [], activity: [] };
-
-  constructor(private readonly path?: string) {
-    if (path && existsSync(path)) this.state = JSON.parse(readFileSync(path, "utf-8")) as KeeperState;
-  }
-
-  get rules(): ArbRule[] {
-    return this.state.rules;
-  }
-
-  activity(limit = 100): Activity[] {
-    return this.state.activity.slice(-limit).reverse();
-  }
-
-  upsertRule(rule: ArbRule): void {
-    this.state.rules = [...this.state.rules.filter((r) => r.id !== rule.id), rule];
-    this.save();
-  }
-
-  removeRule(id: string): boolean {
-    const before = this.state.rules.length;
-    this.state.rules = this.state.rules.filter((r) => r.id !== id);
-    this.save();
-    return this.state.rules.length < before;
-  }
-
-  log(entry: Activity): void {
-    this.state.activity = [...this.state.activity, entry].slice(-MAX_ACTIVITY);
-    this.save();
-  }
-
-  private save(): void {
-    if (this.path) writeFileSync(this.path, `${JSON.stringify(this.state, null, 2)}\n`);
-  }
+/** Where a keeper finds its rules and writes down what it did. */
+export interface RuleStore {
+  readonly rules: ArbRule[];
+  /** Newest first. */
+  activity(limit?: number): Activity[];
+  upsertRule(rule: ArbRule): void;
+  log(entry: Activity): void;
 }
 
 /** The latest prices the keeper read, for the UI. */
@@ -77,7 +45,7 @@ export type KeeperOptions = {
   /** The vault, opened with the agent's wallet. */
   vault: AgentVault;
   sources: { minswap: PriceSource; sundae: PriceSource };
-  store: KeeperStore;
+  store: RuleStore;
   orders: Omit<OrderContext, "inboxHash">;
   /** Sign, submit and wait for a transaction; returns its hash. */
   submit: (built: BuiltTx) => Promise<string>;
@@ -121,7 +89,11 @@ export class Keeper {
   /** Vault UTxOs (txHash#index) this keeper's own transactions spent, newest last. */
   private spentVault: string[] = [];
 
-  constructor(private readonly opts: KeeperOptions) {}
+  private readonly opts: KeeperOptions;
+
+  constructor(opts: KeeperOptions) {
+    this.opts = opts;
+  }
 
   private markSpent(ref: string): void {
     this.spentVault = [...this.spentVault, ref].slice(-20);

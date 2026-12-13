@@ -11,7 +11,11 @@ export interface PriceSource {
  * no live pools. `set` moves its price; `push` moves it by a percentage.
  */
 export class FakePriceSource implements PriceSource {
-  constructor(private snapshot: PoolSnapshot) {}
+  private snapshot: PoolSnapshot;
+
+  constructor(snapshot: PoolSnapshot) {
+    this.snapshot = snapshot;
+  }
 
   get venue(): Venue {
     return this.snapshot.venue;

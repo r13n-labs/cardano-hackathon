@@ -5,8 +5,9 @@ import type { BuiltTx, NetworkInput, TxWallet } from "@meshsdk/core";
 
 import type { ChainProvider } from "../chain.js";
 import { AgentVault, type VaultDeployment } from "../vault.js";
-import { Keeper, KeeperStore, type Market } from "./keeper.js";
+import { Keeper, type Market } from "./keeper.js";
 import type { PriceSource } from "./sources.js";
+import { KeeperStore } from "./store.js";
 
 // Every user's vault and its keeper. A vault is saved per owner key hash in
 // `<dir>/<ownerKeyHash>.json`, its rules and activity in

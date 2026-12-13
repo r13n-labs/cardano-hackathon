@@ -15,7 +15,11 @@
     "./node": {
       "types": "./dist/node.d.ts",
       "import": "./dist/node.js"
-    }
+    },
+    "./vault": "./src/vault.ts",
+    "./keeper": "./src/keeper/keeper.ts",
+    "./keeper/plan": "./src/keeper/plan.ts",
+    "./keeper/settled": "./src/keeper/settled.ts"
   },
   "files": [
     "dist"

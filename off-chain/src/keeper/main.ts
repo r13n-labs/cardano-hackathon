@@ -76,7 +76,7 @@ async function main(): Promise<void> {
     sources,
     tokenUnit,
     networkId: env.networkId,
-    ...(live ? { ordersSettled: preprodOrdersSettled } : {}),
+    ...(live ? { ordersSettled: (txHash: string) => preprodOrdersSettled(txHash) } : {}),
     submit: async (built) => {
       await built.sign();
       await built.submit();
