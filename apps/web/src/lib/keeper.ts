@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 // The protocol API (off-chain/src/keeper/server.ts): every user's agent vault, its automations and activity, the
-// live market, and unsigned transactions for the browser wallet to sign. It runs beside the app (`just frontend`),
-// on VITE_KEEPER_URL or localhost:8790.
+// live market, and unsigned transactions for the browser wallet to sign. In development it runs beside the app on
+// localhost:8790 (`just frontend`). A production build uses it only when VITE_KEEPER_URL names a hosted one, so a
+// public site never sends its visitors' browsers to their own localhost.
 
-const KEEPER_URL = (import.meta.env.VITE_KEEPER_URL as string | undefined) ?? 'http://localhost:8790';
+const KEEPER_URL: string | undefined =
+  import.meta.env.VITE_KEEPER_URL || (import.meta.env.DEV ? 'http://localhost:8790' : undefined);
+
+/** False on a deployment without a protocol API: the vault and automations cannot be reached there. */
+export const keeperConfigured = KEEPER_URL !== undefined;
 
 export type Venue = 'minswap' | 'sundae';
 
@@ -91,6 +96,7 @@ export class KeeperError extends Error {
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  if (KEEPER_URL === undefined) throw new KeeperError('The vault service is not online here yet.', 0);
   let response: Response;
   try {
     response = await fetch(`${KEEPER_URL}${path}`, {
@@ -120,6 +126,7 @@ export function useKeeperHealth() {
   return useQuery({
     queryKey: ['keeper', 'health'],
     queryFn: ({ signal }) => call<KeeperHealth>('/health', { signal }),
+    enabled: keeperConfigured,
     retry: false,
     refetchInterval: (query) => (query.state.status === 'error' ? 5_000 : 60_000),
   });
@@ -129,6 +136,7 @@ export function useMarket() {
   return useQuery({
     queryKey: ['keeper', 'market'],
     queryFn: ({ signal }) => call<Market | null>('/market', { signal }),
+    enabled: keeperConfigured,
     refetchInterval: 5_000,
     retry: false,
   });

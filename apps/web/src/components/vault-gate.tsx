@@ -3,7 +3,14 @@ import { Link } from '@tanstack/react-router';
 import { AlertTriangleIcon, ExternalLinkIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { explorerTx, type KeeperHealth, keeperTx, type UnsignedTx, useKeeperHealth } from '../lib/keeper.ts';
+import {
+  explorerTx,
+  type KeeperHealth,
+  keeperConfigured,
+  keeperTx,
+  type UnsignedTx,
+  useKeeperHealth,
+} from '../lib/keeper.ts';
 import { useWallet } from '../lib/wallet.tsx';
 import { LoadingRows } from './states.tsx';
 
@@ -15,6 +22,7 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
   const health = useKeeperHealth();
   const { state } = useWallet();
 
+  if (!keeperConfigured) return <ServiceOffline />;
   if (health.isPending) return <LoadingRows rows={4} />;
   if (health.isError) {
     return (
@@ -38,6 +46,31 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
     return <Notice>The vault runs on preprod. Switch your wallet to preprod, then reconnect.</Notice>;
   }
   return children(state.address, health.data);
+}
+
+const EVIDENCE_URL = 'https://github.com/r13n-labs/cardano-hackathon#deployed-on-preprod';
+
+/** A deployment without the agent's service: says so plainly and points at what the vault has done on preprod. */
+function ServiceOffline() {
+  return (
+    <Card>
+      <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
+        <p className="max-w-[60ch] leading-relaxed">
+          The agent's service is not online here yet, so vaults cannot be opened from this site. The vault itself runs
+          on preprod, and every trade it has made is public.
+        </p>
+        <a
+          href={EVIDENCE_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-link hover:underline"
+        >
+          See its transactions
+          <ExternalLinkIcon className="size-3.5" />
+        </a>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function Notice({ children }: { children: ReactNode }) {
