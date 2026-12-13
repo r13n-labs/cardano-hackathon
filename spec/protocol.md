@@ -109,8 +109,9 @@ from the inbox (`lib/vault_inbox_logic.ak`).
 
 ### 4.3 tUSD (demo token)
 
-Open mint, capped per transaction, preprod only. It gives the demo pair a
-second asset.
+The keeper integration test mints its own tUSD, capped at 10,000 per transaction.
+The live Preprod pools use a different token with the same name. The
+[policy IDs](../README.md#deployed-on-preprod) distinguish the two.
 
 ## 5. Invariants (each gets an attack test)
 
@@ -186,24 +187,7 @@ second asset.
   venues, last check, status), activity feed.
 - **Chat:** a panel available on every tab.
 
-## 8. Demo (about 3 minutes)
-
-Use the [pitch deck](../docs/pitch.pdf) and [written pitch](../docs/pitch.md) alongside this walkthrough.
-
-1. **0:00–0:30** Open Research without a wallet. Show where the data comes from. Switch to Trade
-   and compare the two quotes for 15 test ADA. Explain the switch from mainnet data to Preprod.
-2. **0:30–1:15** Ask the assistant to draft a 15 ADA trade when tUSD prices differ by at least
-   1% on Minswap and SundaeSwap. Compare the current gap with the result after fees. Leave the draft
-   off. Slide 5 shows a repeatable example if prices or the assistant are unavailable.
-3. **1:15–2:00** Open the demo vault. Show its daily ADA limit, allowed exchanges and return address.
-   In Automations, explain the keeper's minute-by-minute checks and the owner's pause control.
-4. **2:00–2:35** Open the [recorded orders and fills](../README.md#deployed-on-preprod). Point out
-   the single submission and separate settlements. Contrast this with the 600 ADA attempt that failed
-   against a 500 ADA cap before submission.
-5. **2:35–3:00** Explain the proposed $15 monthly plan for multiple rules and alerts. At 100 paying
-   traders that would bring in $1,500 per month before costs. Invite the audience to test the free demo.
-
-## 9. Build order
+## 8. Build order
 
 1. Vault + `vault_guard` + `vault_inbox` + attack tests (done), then deploy to preprod.
 2. Minswap adapter (wallet and vault).
@@ -215,7 +199,7 @@ Use the [pitch deck](../docs/pitch.pdf) and [written pitch](../docs/pitch.md) al
 
 Cut first if late: Dano, then limit orders.
 
-## 10. Open questions
+## 9. Open questions
 
 1. How to demo lending execution (Liqwid Preview, mainnet, or data only).
 2. Which lending protocol, if any, runs on preprod.

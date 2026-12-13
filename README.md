@@ -1,6 +1,6 @@
 # AdaPilot
 
-[Pitch deck (PDF)](docs/pitch.pdf) · [Written pitch](docs/pitch.md) · [Three-minute demo](spec/protocol.md#8-demo-about-3-minutes)
+[Pitch deck (PDF)](docs/pitch.pdf) · [Written pitch](docs/pitch.md)
 
 AdaPilot helps you research Cardano DeFi and automate trades within a daily ADA limit. An AI assistant compares
 quotes and drafts rules for you to review. If you enable a rule, a separate bot can trade from your **agent vault**
@@ -106,13 +106,31 @@ flowchart LR
 
 ## Getting started
 
+### Run the frontend on Preprod
+
+Install Node 26, pnpm 12.29.0, Just and Aiken v1.1.24. Then run this command from the repository root.
+
+```bash
+just preprod
+```
+
+This installs the locked packages, builds the contracts, migrates a local D1 database and starts the web app
+with its Worker. Open the URL Vite prints. Research, the demo vault and Preprod quotes work with public data.
+
+To use your own Preprod provider key, copy [apps/worker/.env.example](apps/worker/.env.example) to
+`apps/worker/.dev.vars`, set `KOIOS_API_TOKEN` and restart the command. Keep this file private.
+For the assistant set `OPENROUTER_API_KEY`. To run your own vault, set `AGENT_SIGNING_KEY` to a fresh
+64-character hex test key and fund its address with test ADA. The Worker never needs your wallet seed.
+
+### Manual setup
+
 Requirements: Node 26 (see `.nvmrc`) and pnpm 12.
 
 ```bash
 npm install -g pnpm@12.29.0
 pnpm install
 pnpm --filter @ch/worker db:migrate:local   # create the local D1 database
-cp apps/worker/.dev.vars.example apps/worker/.dev.vars
+cp -n apps/worker/.env.example apps/worker/.dev.vars
 pnpm dev                                         # one dev server: the web app and the Worker
 ```
 
@@ -178,7 +196,13 @@ just test     # validator tests, off-chain tests, then the devnet integration te
 just clean
 ```
 
-Our validators (`on-chain/validators/`), built on IOG's ContractsLibrary:
+To reproduce the full CI run on Linux x64, install Yaci with
+`npm install -g @bloxbean/yaci-devkit@0.12.0`, then run `just build` and
+`CARDANO_INIT_REQUIRE_DEVNET=1 just test`. The first off-chain pass runs unit tests.
+The second pass exercises the vault and keeper against a fresh local chain.
+Without Yaci installed, plain `just test` skips that chain.
+
+Our validators (`on-chain/validators/`) use IOG's ContractsLibrary.
 
 | Validator | Kind | What it enforces |
 | --- | --- | --- |
@@ -261,7 +285,10 @@ parameterised per vault, so these are this vault's instances:
 | Daily limit (`lovelace_spending_period_limit`, 500 ADA a day from midnight UTC) | `37fa2d9fbbd2db8face3c4f102cf653512509dcf09c37b845a6e9b64` |
 | `vault_inbox` | `addr_test1wrc7ln9h3ahatp4ml2v7w852f9a2agtswgndqvgd3h4406cfd8mw3` (script `f1efccb78f6fd586bbfa99e71e8a497aaea1707226d0310d8deb57eb`) |
 | Member list (ContractsLibrary Settings) | `addr_test1wzddpvradse3qcx8s8thuqvd0duwn3dyvkvqr46cg8cpuhsaxn8js` (policy `9ad0b07d6c331060c781d77e018d7b78e9c5a4659801d75841f01e5e`) |
-| `tusd` minting policy | `e020f3f2030b684ede8628a22ae4477bb0e2a54df76f4b0a9e4e3f05` |
+| `vault_guard` stake address | `stake_test17qyrl0k7ah4yz6608f2j69a5nfuce06s7ypfnde3dwfeargmjec6p` |
+| Daily limit stake address | `stake_test17qml5tvlh0fdhravu0z0zqk0v563y5yaeuyux7uytfhfkeqnv3pyj` |
+| tUSD traded on both exchanges (external policy) | `2683585ff7507ed47ab20d4343a30bd656bed81d8e9c510ffed820b0` |
+| Project's `tusd` minting policy (local build) | `e020f3f2030b684ede8628a22ae4477bb0e2a54df76f4b0a9e4e3f05` |
 | Minswap V2 order script (allowed) | `da9525463841173ad1230b1d5a1b5d0a3116bbdeb4412327148a1b7a` |
 | SundaeSwap V4 order script (allowed) | `2d066c461f37f3a41d2b2e57df0bff04cdf1ac799d06cb103f685ff2` |
 

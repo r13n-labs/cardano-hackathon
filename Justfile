@@ -34,6 +34,13 @@ test-integration:
     @just -f devnet/Justfile test
 
 # --- The app ---
+# Run the web app and its Worker on Preprod. Local secrets stay in apps/worker/.dev.vars.
+preprod:
+    @pnpm install --frozen-lockfile
+    @just build
+    @pnpm --filter @ch/worker db:migrate:local
+    @pnpm dev
+
 # Run everything against preprod with one command: the protocol API (the
 # keeper, http://localhost:8790) and the web app with its Worker, pointed at that
 # keeper instead of the one inside the Worker. Needs
