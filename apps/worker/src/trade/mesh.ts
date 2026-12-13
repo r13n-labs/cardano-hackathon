@@ -143,7 +143,11 @@ function orderGone(cause?: unknown): AppError {
 function submitError(cause: unknown): AppError {
   const text = cause instanceof Error ? cause.message : String(cause);
   console.warn(JSON.stringify({ event: 'trade_submit_rejected', error: text.slice(0, 500) }));
-  return /BadInputs|already been spent|ValueNotConserved|unknown.{0,20}input/i.test(text)
-    ? new AppError('conflict', "The wallet's funds changed since this was prepared. Review the trade again.", { cause })
+  return /BadInputs|already been spent|All inputs are spent|ValueNotConserved|unknown.{0,20}input/i.test(text)
+    ? new AppError(
+        'conflict',
+        "Your wallet's last transaction is still settling, so this one was out of date. Wait a few seconds and try again.",
+        { cause },
+      )
     : new AppError('conflict', 'The network rejected the transaction. Nothing was spent.', { cause });
 }
