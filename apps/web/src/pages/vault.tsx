@@ -11,7 +11,7 @@ import { ShareBar } from '../components/data-cells.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
 import { Steps } from '../components/steps.tsx';
 import { TxLink } from '../components/tx-link.tsx';
-import { Notice, signAndSubmit, VaultGate } from '../components/vault-gate.tsx';
+import { Notice, PHASE_LABELS, signAndSubmit, type TxPhase, VaultGate } from '../components/vault-gate.tsx';
 import { shortAddress } from '../lib/format.ts';
 import {
   type Creating,
@@ -188,7 +188,8 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
   const client = useQueryClient();
   const [amount, setAmount] = useState('50');
   const [unit, setUnit] = useState('ADA');
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<TxPhase | null>(null);
+  const busy = phase !== null;
   const [state, setState] = useState<DepositState | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -219,19 +220,21 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0)
       return setState({ kind: 'error', message: `Enter an amount of ${unit} above zero.` });
-    setBusy(true);
+    if (busy) return;
+    setPhase('preparing');
     setState(null);
     try {
       const txHash = await signAndSubmit(
-        await keeperTx.deposit(owner, unit === 'ADA' ? { ada: value } : { token: value }),
+        () => keeperTx.deposit(owner, unit === 'ADA' ? { ada: value } : { token: value }),
         signTx,
+        setPhase,
       );
       setNow(Date.now());
       setState({ kind: 'confirming', txHash, amount: value, unit, from: balance, since: Date.now() });
     } catch (error) {
       setState({ kind: 'error', message: errorText(error) });
     } finally {
-      setBusy(false);
+      setPhase(null);
     }
   }
 
@@ -264,7 +267,7 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
         </div>
         <Button type="submit" disabled={busy || confirming !== null}>
           {busy ? <LoaderIcon className="animate-spin" /> : null}
-          {busy ? 'Sign in wallet' : 'Deposit'}
+          {phase ? PHASE_LABELS[phase] : 'Deposit'}
         </Button>
       </form>
       {state?.kind === 'confirming' ? (
@@ -306,19 +309,21 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
 function Close({ owner }: { owner: string }) {
   const { signTx } = useWallet();
   const [armed, setArmed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<TxPhase | null>(null);
+  const busy = phase !== null;
   const [result, setResult] = useState<{ txHash: string } | { error: string } | null>(null);
 
   async function close() {
     if (!armed) return setArmed(true);
-    setBusy(true);
+    if (busy) return;
+    setPhase('preparing');
     setResult(null);
     try {
-      setResult({ txHash: await signAndSubmit(await keeperTx.close(owner), signTx) });
+      setResult({ txHash: await signAndSubmit(() => keeperTx.close(owner), signTx, setPhase) });
     } catch (error) {
       setResult({ error: errorText(error) });
     } finally {
-      setBusy(false);
+      setPhase(null);
       setArmed(false);
     }
   }
@@ -332,7 +337,7 @@ function Close({ owner }: { owner: string }) {
       <div className="flex gap-2">
         <Button variant="destructive" onClick={() => void close()} disabled={busy}>
           {busy ? <LoaderIcon className="animate-spin" /> : null}
-          {armed ? 'Sign to close' : 'Close vault'}
+          {phase ? PHASE_LABELS[phase] : armed ? 'Sign to close' : 'Close vault'}
         </Button>
         {armed && !busy ? (
           <Button variant="ghost" onClick={() => setArmed(false)}>
@@ -359,6 +364,13 @@ const STEPS: { key: CreateStep; label: string }[] = [
   { key: 'vault-confirming', label: 'Wait for the vault to confirm' },
 ];
 
+const STEP_DETAILS: Record<TxPhase | 'confirming', string> = {
+  preparing: 'Preparing the transaction, a few seconds',
+  signing: 'Your wallet is asking you to approve it',
+  sending: 'Sending it to Cardano',
+  confirming: 'Usually 20 to 60 seconds',
+};
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function CreateVault({
@@ -374,6 +386,7 @@ function CreateVault({
   const { signTx } = useWallet();
   const [limit, setLimit] = useState('100');
   const [step, setStep] = useState<CreateStep | null>(null);
+  const [phase, setPhase] = useState<TxPhase | null>(null);
   const [txs, setTxs] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const client = useQueryClient();
@@ -390,9 +403,13 @@ function CreateVault({
   async function create(event: FormEvent) {
     event.preventDefault();
     const dailyLimitAda = Number(limit);
+    if (step !== null) return;
     if (!Number.isFinite(dailyLimitAda) || dailyLimitAda <= 0) return setError('Enter a daily limit above zero.');
     setError(null);
     setTxs([]);
+    // Before the first answer, which takes a few seconds: the click must show at once, and count only once.
+    setStep(reached ?? 'members');
+    setPhase('preparing');
     try {
       // The API answers twice: the member list, then (once that confirms) the vault. 409 means not yet.
       while (!left.current) {
@@ -402,6 +419,7 @@ function CreateVault({
         } catch (cause) {
           if (cause instanceof KeeperError && cause.notReady) {
             setStep('members-confirming');
+            setPhase(null);
             await sleep(5_000);
             continue;
           }
@@ -409,8 +427,10 @@ function CreateVault({
         }
         if (left.current) return;
         const isVault = unsigned.step === 'vault';
+        const ready = unsigned;
         setStep(isVault ? 'vault' : 'members');
-        const txHash = await signAndSubmit(unsigned, signTx);
+        const txHash = await signAndSubmit(async () => ready, signTx, setPhase);
+        setPhase(null);
         setTxs((current) => [...current, txHash]);
         if (isVault) break;
         setStep('members-confirming');
@@ -421,6 +441,7 @@ function CreateVault({
     } catch (cause) {
       setError(errorText(cause));
       setStep(null);
+      setPhase(null);
       void client.invalidateQueries({ queryKey: ['keeper', 'vault', owner] });
     }
   }
@@ -457,7 +478,13 @@ function CreateVault({
           </label>
           <Button type="submit" size="lg" disabled={step !== null} className="self-start">
             {step ? <LoaderIcon className="animate-spin" /> : null}
-            {step === null && reached ? 'Continue' : 'Create vault'}
+            {step
+              ? phase
+                ? PHASE_LABELS[phase]
+                : 'Waiting for Cardano to confirm'
+              : reached
+                ? 'Continue'
+                : 'Create vault'}
           </Button>
         </form>
         {error ? <Notice>{error}</Notice> : null}
@@ -469,6 +496,7 @@ function CreateVault({
           steps={STEPS.map((s, index) => ({
             label: s.label,
             state: index < current ? 'done' : index === current && !idle ? 'active' : 'waiting',
+            detail: index === current && step ? STEP_DETAILS[phase ?? 'confirming'] : null,
           }))}
         />
         {txs.length ? (

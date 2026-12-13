@@ -629,7 +629,7 @@ function OrderRow({ order, address }: { order: OpenOrder; address: string }) {
         ) : (
           <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancel()}>
             {busy ? <LoaderIcon className="animate-spin" /> : <XIcon />}
-            Cancel
+            {busy ? 'Approve in wallet' : 'Cancel'}
           </Button>
         )}
       </div>

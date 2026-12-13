@@ -106,8 +106,25 @@ export function NoVaultYet() {
   );
 }
 
-/** Has the wallet sign a transaction the vault service built, then submits it through the service. */
-export async function signAndSubmit(unsigned: UnsignedTx, signTx: (tx: string) => Promise<string>) {
+/** Prepares a transaction, has the wallet sign it and sends it, saying where it is at each point. */
+export async function signAndSubmit(
+  prepare: () => Promise<UnsignedTx>,
+  signTx: (tx: string) => Promise<string>,
+  onPhase: (phase: TxPhase) => void,
+): Promise<string> {
+  onPhase('preparing');
+  const unsigned = await prepare();
+  onPhase('signing');
   const witnessSet = await signTx(unsigned.tx);
+  onPhase('sending');
   return (await keeperTx.submit(unsigned.tx, witnessSet)).txHash;
 }
+
+/** What is happening between a click and a sent transaction. Preparing alone takes a few seconds. */
+export type TxPhase = 'preparing' | 'signing' | 'sending';
+
+export const PHASE_LABELS: Record<TxPhase, string> = {
+  preparing: 'Preparing',
+  signing: 'Approve it in your wallet',
+  sending: 'Sending',
+};
