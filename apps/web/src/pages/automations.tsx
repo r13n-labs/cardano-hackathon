@@ -30,7 +30,7 @@ export function AutomationsPage() {
     <>
       <PageHeader
         title="Automations"
-        description="Rules the keeper checks every 20 seconds. When one fires, it trades from your vault, inside the vault's limits."
+        description="The agent checks your rules every 20 seconds. When one matches, it trades from your vault, within the vault's limits."
       />
       <div className="flex flex-col gap-4">
         {/* Prices are public: shown before any wallet connects. */}
@@ -72,7 +72,7 @@ function MarketStrip({ health, token }: { health: KeeperHealth; token: string })
   return (
     <section className="enter flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
-        <h2 className="text-[15px]">ADA / {token} on two DEXes</h2>
+        <h2 className="text-[15px]">{token} price on two exchanges</h2>
         <div className="flex items-center gap-2">
           <span className="tag" data-tone={health.prices === 'live' ? 'signal' : 'warn'}>
             <span className="dot" />
@@ -93,9 +93,9 @@ function MarketStrip({ health, token }: { health: KeeperHealth; token: string })
           detail={data ? `ADA per ${token}${cheaper === 'sundae' ? ' · cheaper' : ''}` : null}
         />
         <Readout
-          label="Gap"
-          value={data ? pct(data.gapBps, true) : '—'}
-          detail={data ? 'SundaeSwap vs Minswap' : null}
+          label="Price difference"
+          value={data ? pct(Math.abs(data.gapBps)) : '—'}
+          detail={data && cheaper ? `${token} cheaper on ${cheaper === 'minswap' ? 'Minswap' : 'SundaeSwap'}` : null}
           signal={data ? Math.abs(data.gapBps) >= 100 : false}
         />
       </div>
@@ -206,11 +206,11 @@ function Rules({ owner, token }: { owner: string; token: string }) {
 
 function RuleTerms({ rule, token }: { rule: ArbRule; token: string }) {
   const terms = [
-    ['When the gap is over', pct(rule.minGapBps)],
+    ['Trades when prices differ by over', pct(rule.minGapBps)],
     [`Buy ${token} with`, `${ada(rule.tradeLovelace)} ADA`],
-    ['Slippage per leg', pct(rule.slippageBps)],
+    ['Max price slip', pct(rule.slippageBps)],
     ['Min profit', `${ada(rule.minProfitLovelace)} ADA`],
-    ['Then wait', `${Math.round(rule.cooldownMs / 1000)} s`],
+    ['Waits after a trade', `${Math.round(rule.cooldownMs / 1000)} s`],
   ];
   return (
     <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
@@ -240,11 +240,11 @@ const DEFAULT_RULE: NewRule = {
 };
 
 const FIELDS: { key: Exclude<keyof NewRule, 'text'>; label: string; unit: string }[] = [
-  { key: 'minGapPct', label: 'Trade when the gap is over', unit: '%' },
+  { key: 'minGapPct', label: 'Trade when prices differ by over', unit: '%' },
   { key: 'tradeAda', label: 'ADA per trade', unit: 'ADA' },
-  { key: 'slippagePct', label: 'Slippage per leg', unit: '%' },
+  { key: 'slippagePct', label: 'Max price slip per order', unit: '%' },
   { key: 'minProfitAda', label: 'Smallest profit worth it', unit: 'ADA' },
-  { key: 'cooldownSec', label: 'Quiet time after a trade', unit: 's' },
+  { key: 'cooldownSec', label: 'Wait after each trade', unit: 's' },
 ];
 
 function NewRuleForm({ owner, token }: { owner: string; token: string }) {
@@ -264,7 +264,7 @@ function NewRuleForm({ owner, token }: { owner: string; token: string }) {
     setError(null);
     const text =
       draft.text.trim() ||
-      `Buy ${token} where it is cheaper and sell where it is dearer when the gap is over ${draft.minGapPct}%`;
+      `Buy ${token} where it is cheaper and sell where it is dearer when prices differ by over ${draft.minGapPct}%`;
     create.mutate(
       { ...(Object.fromEntries(numbers) as Omit<NewRule, 'text'>), text },
       {
@@ -278,7 +278,8 @@ function NewRuleForm({ owner, token }: { owner: string; token: string }) {
       <header className="flex flex-col gap-1">
         <h2 className="text-[15px]">New arbitrage rule</h2>
         <p className="text-xs text-muted-foreground">
-          Buys {token} on the cheaper DEX and sells it on the dearer one, both paid from the vault in one transaction.
+          Buys {token} on the exchange where it is cheaper and sells it where it is dearer, both from your vault in one
+          transaction.
         </p>
       </header>
       <form onSubmit={submit} className="flex flex-col gap-4">
@@ -320,7 +321,36 @@ function NewRuleForm({ owner, token }: { owner: string; token: string }) {
   );
 }
 
-const KIND_LABEL: Record<Activity['kind'], string> = { check: 'Check', trade: 'Trade', sweep: 'Sweep', error: 'Error' };
+const KIND_LABEL: Record<Activity['kind'], string> = {
+  check: 'Waiting',
+  trade: 'Bought & sold',
+  sweep: 'Collected',
+  error: 'Failed',
+};
+
+/** Older log entries were written in the keeper's internal terms; show them in the same plain words as new ones. */
+function plainMessage(entry: Activity): string {
+  const { message } = entry;
+  if (message.startsWith('Moved DEX results')) return 'Collected what the exchanges paid out and put it in your vault';
+  const trade = /^Gap (-?[\d.]+)%: buy on (\w+) with ([\d.]+) ADA, sell on (\w+), expected \+([\d.]+) ADA/.exec(
+    message,
+  );
+  if (trade) {
+    const venue = (v: string | undefined) => (v === 'sundae' ? 'SundaeSwap' : 'Minswap');
+    return `Bought on ${venue(trade[2])} with ${trade[3]} ADA and sold on ${venue(trade[4])}. Prices differed by ${Math.abs(Number(trade[1])).toFixed(2)}%; expected +${trade[5]} ADA before the exchanges' fees`;
+  }
+  if (message === "No trade: the last trade's orders are still open")
+    return 'Waiting for the exchanges to finish the last trade';
+  if (message === 'No trade: cooling down after the last trade') return 'Waiting a moment after the last trade';
+  if (message === "No trade: gap below the rule's minimum") return 'Prices are too close to trade';
+  if (entry.kind === 'error' && /BadInputsUTxO|All inputs are spent/.test(message)) {
+    return 'Chain data was a few seconds behind, so the network turned this transaction down. Nothing was spent';
+  }
+  if (entry.kind === 'error' && message.startsWith('the ledger refused')) {
+    return 'The network turned this transaction down. Nothing was spent';
+  }
+  return message;
+}
 
 function ActivityFeed({ owner, className }: { owner: string; className?: string }) {
   const activity = useActivity(owner, true);
@@ -332,7 +362,7 @@ function ActivityFeed({ owner, className }: { owner: string; className?: string 
       <header className="flex items-center justify-between gap-2 px-5 pt-5 pb-3">
         <h2 className="text-[15px]">Activity</h2>
         <ToggleChip pressed={showChecks} onPressedChange={setShowChecks} className="h-8 text-xs">
-          Show checks
+          Show waiting
         </ToggleChip>
       </header>
       {activity.isError ? (
@@ -347,7 +377,7 @@ function ActivityFeed({ owner, className }: { owner: string; className?: string 
       ) : null}
       {activity.data && entries.length === 0 ? (
         <p className="px-5 pb-5 text-[13px] text-muted-foreground">
-          {showChecks ? 'Nothing yet.' : 'No trades or sweeps yet. Turn on checks to see every price check.'}
+          {showChecks ? 'Nothing yet.' : 'No trades yet. Turn on "Show waiting" to see every price check.'}
         </p>
       ) : null}
       <ol className="flex flex-col divide-y divide-border overflow-y-auto border-t empty:border-t-0">
@@ -366,7 +396,7 @@ function ActivityFeed({ owner, className }: { owner: string; className?: string 
               </span>
             </div>
             <p className={entry.kind === 'error' ? 'text-[13px] text-destructive' : 'text-[13px] leading-snug'}>
-              {entry.message}
+              {plainMessage(entry)}
             </p>
             {entry.txHash ? <TxLink txHash={entry.txHash} label="View transaction" /> : null}
           </li>

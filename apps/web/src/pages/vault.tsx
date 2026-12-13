@@ -3,7 +3,7 @@ import { Input } from '@ch/ui/components/input';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, CheckIcon, ExternalLinkIcon, LoaderIcon } from 'lucide-react';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { ShareBar } from '../components/data-cells.tsx';
@@ -64,9 +64,9 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
           detail={<ShareBar share={spentShare} lead={spentShare >= 80} />}
         />
         <Readout
-          label="Inbox"
+          label="Waiting to collect"
           value={String(waiting)}
-          detail={waiting ? 'DEX results waiting; the keeper sweeps them' : 'Nothing waiting'}
+          detail={waiting ? 'Exchange payouts the agent will collect shortly' : 'Nothing waiting'}
         />
       </section>
 
@@ -74,13 +74,13 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
         <section className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-border lg:col-span-7">
           <header className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-[15px]">What the agent can do</h2>
-            <span className="text-xs text-muted-foreground">Checked on-chain by vault_guard</span>
+            <span className="text-xs text-muted-foreground">Enforced by Cardano, not by the agent</span>
           </header>
           <ul className="flex flex-col divide-y divide-border text-[13px]">
-            <Rule ok>Pay Minswap V2 and SundaeSwap V4 swap orders</Rule>
+            <Rule ok>Place swaps on Minswap and SundaeSwap</Rule>
             <Rule ok>Send funds back to you</Rule>
             <Rule ok>Spend at most {fmt(vault.dailyLimitAda)} ADA in any 24 hours</Rule>
-            <Rule ok>Every order pays its result to the vault's inbox, which only sweeps into the vault</Rule>
+            <Rule ok>Have the exchanges pay into a holding address that can only pay this vault</Rule>
             <Rule>Pay itself or anyone else</Rule>
             <Rule>Cancel an order: only you can</Rule>
             <Rule>Take fees from the vault: the agent pays its own</Rule>
@@ -92,7 +92,7 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
             </dd>
             {status.inbox ? (
               <>
-                <dt className="text-muted-foreground">Inbox</dt>
+                <dt className="text-muted-foreground">Holding address</dt>
                 <dd>
                   <AddressLink address={status.inbox.address} />
                 </dd>
@@ -104,11 +104,11 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
         </section>
 
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <Deposit owner={owner} />
+          <Deposit owner={owner} balance={vault.ada} />
           <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border">
             <h2 className="text-[15px]">Automations</h2>
             <p className="text-[13px] leading-relaxed text-muted-foreground">
-              Tell the keeper when to trade. It watches Minswap and SundaeSwap and trades from this vault, within the
+              Tell the agent when to trade. It watches Minswap and SundaeSwap and trades from this vault, within the
               rules on the left.
             </p>
             <Button variant="outline" nativeButton={false} render={<Link to="/automations" />} className="self-start">
@@ -172,25 +172,52 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
-function Deposit({ owner }: { owner: string }) {
+type DepositState =
+  | { kind: 'confirming'; txHash: string; ada: number; from: number; since: number }
+  | { kind: 'confirmed'; txHash: string; ada: number; seconds: number }
+  | { kind: 'error'; message: string };
+
+function Deposit({ owner, balance }: { owner: string; balance: number }) {
   const { signTx } = useWallet();
   const client = useQueryClient();
-  const [amount, setAmount] = useState('25');
+  const [amount, setAmount] = useState('5');
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ txHash: string } | { error: string } | null>(null);
+  const [state, setState] = useState<DepositState | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  // While a deposit confirms, re-read the vault every 3 s (blocks land about every 20 s) and tick the clock.
+  const confirming = state?.kind === 'confirming' ? state : null;
+  useEffect(() => {
+    if (!confirming) return;
+    if (balance > confirming.from) {
+      setState({
+        kind: 'confirmed',
+        txHash: confirming.txHash,
+        ada: confirming.ada,
+        seconds: Math.round((Date.now() - confirming.since) / 1000),
+      });
+      return;
+    }
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      void client.invalidateQueries({ queryKey: ['keeper', 'vault', owner] });
+    }, 3_000);
+    return () => clearInterval(timer);
+  }, [confirming, balance, client, owner]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const ada = Number(amount);
-    if (!Number.isFinite(ada) || ada <= 0) return setResult({ error: 'Enter an amount of ADA above zero.' });
+    if (!Number.isFinite(ada) || ada <= 0)
+      return setState({ kind: 'error', message: 'Enter an amount of ADA above zero.' });
     setBusy(true);
-    setResult(null);
+    setState(null);
     try {
       const txHash = await signAndSubmit(await keeperTx.deposit(owner, ada), signTx);
-      setResult({ txHash });
-      void client.invalidateQueries({ queryKey: ['keeper', 'vault', owner] });
+      setNow(Date.now());
+      setState({ kind: 'confirming', txHash, ada, from: balance, since: Date.now() });
     } catch (error) {
-      setResult({ error: errorText(error) });
+      setState({ kind: 'error', message: errorText(error) });
     } finally {
       setBusy(false);
     }
@@ -212,18 +239,33 @@ function Deposit({ owner }: { owner: string }) {
             ADA
           </span>
         </div>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || confirming !== null}>
           {busy ? <LoaderIcon className="animate-spin" /> : null}
-          Deposit
+          {busy ? 'Sign in wallet' : 'Deposit'}
         </Button>
       </form>
-      <p className="text-xs text-muted-foreground">Your wallet shows the transaction before you sign.</p>
-      {result && 'txHash' in result ? (
-        <p className="text-xs">
-          Sent <TxLink txHash={result.txHash} />. The balance updates once it confirms, in about 20 s.
+      {state?.kind === 'confirming' ? (
+        <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="status">
+          <LoaderIcon className="size-3.5 animate-spin" />
+          <span className="flex-1">
+            +{fmt(state.ada)} ADA confirming on preprod · {Math.max(0, Math.round((now - state.since) / 1000))} s
+          </span>
+          <TxLink txHash={state.txHash} />
+        </div>
+      ) : state?.kind === 'confirmed' ? (
+        <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="status">
+          <CheckIcon className="size-3.5 text-positive" strokeWidth={3} />
+          <span className="flex-1">
+            +{fmt(state.ada)} ADA in the vault, confirmed in {state.seconds} s
+          </span>
+          <TxLink txHash={state.txHash} />
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Your wallet shows the transaction before you sign. Preprod confirms in about 20–60 s.
         </p>
-      ) : null}
-      {result && 'error' in result ? <Notice>{result.error}</Notice> : null}
+      )}
+      {state?.kind === 'error' ? <Notice>{state.message}</Notice> : null}
     </section>
   );
 }
@@ -337,8 +379,9 @@ function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: str
         <div className="flex flex-col gap-2">
           <h2 className="text-[20px]">Create your vault</h2>
           <p className="max-w-[52ch] text-[13px] leading-relaxed text-muted-foreground">
-            A wallet on Cardano that you own and the agent can co-sign. Its scripts let the agent pay only DEX swap
-            orders whose results come back to the vault, and never more than your daily limit.
+            A wallet on Cardano that you own and the agent can co-sign. Its rules, enforced by Cardano, let the agent
+            only place swaps on Minswap and SundaeSwap that pay back into the vault, and never spend more than your
+            daily limit.
           </p>
         </div>
         <form onSubmit={create} className="flex flex-col gap-3">

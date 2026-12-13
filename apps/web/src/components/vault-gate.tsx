@@ -19,7 +19,7 @@ export function VaultGate({ children }: { children: (owner: string, health: Keep
   if (health.isError) {
     return (
       <Notice>
-        The protocol API is not running, so the vault and automations cannot be read. Start it with{' '}
+        The agent's service is not running, so the vault and automations cannot be read. Start it with{' '}
         <code className="rounded bg-secondary px-1.5 py-0.5 text-xs">just frontend</code> and this page connects on its
         own.
       </Notice>
