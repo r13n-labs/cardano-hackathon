@@ -288,11 +288,17 @@ parameterised per vault, so these are this vault's instances:
 | `vault_guard` stake address | `stake_test17qyrl0k7ah4yz6608f2j69a5nfuce06s7ypfnde3dwfeargmjec6p` |
 | Daily limit stake address | `stake_test17qml5tvlh0fdhravu0z0zqk0v563y5yaeuyux7uytfhfkeqnv3pyj` |
 | tUSD traded on both exchanges (external policy) | `2683585ff7507ed47ab20d4343a30bd656bed81d8e9c510ffed820b0` |
-| Project's `tusd` minting policy (local build) | `e020f3f2030b684ede8628a22ae4477bb0e2a54df76f4b0a9e4e3f05` |
+| AdaPilot demo tUSD (Plutus V3 minting policy) | `e020f3f2030b684ede8628a22ae4477bb0e2a54df76f4b0a9e4e3f05` |
 | Minswap V2 order script (allowed) | `da9525463841173ad1230b1d5a1b5d0a3116bbdeb4412327148a1b7a` |
 | SundaeSwap V4 order script (allowed) | `2d066c461f37f3a41d2b2e57df0bff04cdf1ac799d06cb103f685ff2` |
 
-The flow on preprod, end to end:
+**Demo token.** The [first mint on Preprod](https://preprod.cardanoscan.io/transaction/fb922b501d327cb97b57a05028905208a46c7e7e0cc3d3db60c7445527311881)
+ran the [AdaPilot tUSD validator](on-chain/validators/tusd.ak) in block 5,525,003.
+It minted 1,000,000 base units, or 1 demo tUSD using the [six-decimal convention](off-chain/src/tusd.ts).
+The keeper integration test uses this policy. Minswap and SundaeSwap trade the separate
+`2683585f…` asset listed above. Check the policy ID before funding a vault.
+
+**Vault transactions on Preprod**
 
 1. Member list published: [`29509a2b…`](https://preprod.cardanoscan.io/transaction/29509a2bb5c12ba133ec18fdf670dc6db7b0c55dc62dac1ad51250b243f167df)
 2. Vault created, rules registered: [`032ef9c3…`](https://preprod.cardanoscan.io/transaction/032ef9c3c807f5165d9846f39eb9e65a489aaf49df216ef7beb8cf66ca3ba3ad)

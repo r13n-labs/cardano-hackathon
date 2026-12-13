@@ -109,7 +109,9 @@ from the inbox (`lib/vault_inbox_logic.ak`).
 
 ### 4.3 tUSD (demo token)
 
-The keeper integration test mints its own tUSD, capped at 10,000 per transaction.
+The keeper integration test uses the project's tUSD policy, capped at 10,000 per transaction.
+The [first Preprod mint](https://preprod.cardanoscan.io/transaction/fb922b501d327cb97b57a05028905208a46c7e7e0cc3d3db60c7445527311881)
+issued 1 demo tUSD using six decimal places.
 The live Preprod pools use a different token with the same name. The
 [policy IDs](../README.md#deployed-on-preprod) distinguish the two.
 
