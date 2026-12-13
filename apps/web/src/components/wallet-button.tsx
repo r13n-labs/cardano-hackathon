@@ -4,7 +4,15 @@ import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigg
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@ch/ui/components/tooltip';
 import { cn } from 'cn';
-import { ArrowRightIcon, ArrowUpRightIcon, LoaderIcon, LogOutIcon, WalletIcon } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  CheckIcon,
+  CopyIcon,
+  LoaderIcon,
+  LogOutIcon,
+  WalletIcon,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { shortAddress } from '../lib/format.ts';
@@ -41,10 +49,7 @@ export function WalletButton() {
             appNetwork={network}
           />
         ) : null}
-        <span className="inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-2.5 text-xs whitespace-nowrap">
-          {state.icon ? <img src={state.icon} alt="" className="size-4" /> : <WalletIcon className="size-4" />}
-          {shortAddress(state.address)}
-        </span>
+        <CopyAddress address={state.address} icon={state.icon} />
         <Tooltip>
           <TooltipTrigger
             render={<Button size="icon-sm" variant="ghost" aria-label="Disconnect" onClick={disconnect} />}
@@ -71,8 +76,8 @@ export function WalletButton() {
         <SheetHeader className="gap-2 border-b p-5 pr-12">
           <SheetTitle className="text-lg font-medium">Connect a Cardano wallet</SheetTitle>
           <SheetDescription className="leading-relaxed">
-            The app reads your address to show balances and find your vault. It asks your wallet to sign only the vault
-            transactions you start, and never needs your recovery phrase.
+            The app reads your address to show balances and find your vault. It asks your wallet to sign only the trades
+            and vault changes you start, and never needs your recovery phrase.
           </SheetDescription>
         </SheetHeader>
 
@@ -243,6 +248,50 @@ function NetworkSwitch({
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+const COPY_LABELS = { idle: 'Copy address', copied: 'Copied', failed: 'Your browser blocked copying' } as const;
+
+/** The connected wallet's address. The whole chip copies the full address, since only its ends are shown. */
+function CopyAddress({ address, icon }: { address: string; icon: string | null }) {
+  const [result, setResult] = useState<keyof typeof COPY_LABELS>('idle');
+  const label = COPY_LABELS[result];
+
+  useEffect(() => {
+    if (result === 'idle') return;
+    const timer = window.setTimeout(() => setResult('idle'), 2_000);
+    return () => window.clearTimeout(timer);
+  }, [result]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(address);
+      setResult('copied');
+    } catch {
+      setResult('failed');
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void copy()}
+      title={label}
+      aria-label={`Copy address ${shortAddress(address)}`}
+      className="group/copy inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-2.5 text-xs whitespace-nowrap outline-none transition-colors duration-150 hover:border-[#1b1a1740] hover:bg-[#fbfaf6] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
+    >
+      {icon ? <img src={icon} alt="" className="size-4" /> : <WalletIcon className="size-4" />}
+      {shortAddress(address)}
+      {result === 'copied' ? (
+        <CheckIcon className="size-3.5 text-positive" strokeWidth={3} />
+      ) : (
+        <CopyIcon className="size-3.5 text-muted-foreground transition-colors group-hover/copy:text-foreground" />
+      )}
+      <span className="sr-only" role="status">
+        {result === 'idle' ? '' : label}
+      </span>
+    </button>
   );
 }
 
