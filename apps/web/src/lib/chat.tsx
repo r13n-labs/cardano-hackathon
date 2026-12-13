@@ -66,14 +66,21 @@ export const TOOL_LABELS: Record<string, string> = {
 /** Reconnections in a row, without a new event, before an answer counts as lost. */
 const MAX_DROPS = 3;
 
+interface PendingAnswer {
+  id: string;
+  source?: EventSource;
+  stopPath?: string;
+}
+
 /** One chat conversation with the assistant: sends turns and streams each answer over server-sent events. */
 function useChatState() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const conversation = useRef<string | null>(null);
-  const active = useRef<{ runId: string; source: EventSource } | null>(null);
+  const active = useRef<PendingAnswer | null>(null);
 
-  useEffect(() => () => active.current?.source.close(), []);
+  useEffect(() => () => active.current?.source?.close(), []);
 
   const update = useCallback((id: string, change: (message: ChatMessage) => ChatMessage) => {
     setMessages((current) => current.map((message) => (message.id === id ? change(message) : message)));
@@ -82,8 +89,10 @@ function useChatState() {
   const send = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || busy) return;
+      if (!trimmed || active.current) return;
       const assistantId = crypto.randomUUID();
+      const answer: PendingAnswer = { id: assistantId };
+      active.current = answer;
       setMessages((current) => [
         ...current,
         { id: crypto.randomUUID(), role: 'user', text: trimmed, tools: [], proposals: [], status: 'done' },
@@ -93,6 +102,7 @@ function useChatState() {
       try {
         if (!conversation.current) {
           const created = await postJson<{ conversationId: string }>('/api/agent/conversations');
+          if (active.current !== answer) return;
           conversation.current = created.conversationId;
         }
         const conversationId = conversation.current;
@@ -100,8 +110,15 @@ function useChatState() {
           messageId: crypto.randomUUID(),
           text: trimmed,
         });
-        const source = new EventSource(`/api/agent/conversations/${conversationId}/runs/${runId}/events`);
-        active.current = { runId, source };
+        const path = `/api/agent/conversations/${conversationId}/runs/${runId}`;
+        answer.stopPath = `${path}/stop`;
+        // Stop may have been pressed while the server was starting the turn.
+        if (active.current !== answer) {
+          void postJson(answer.stopPath).catch(() => undefined);
+          return;
+        }
+        const source = new EventSource(`${path}/events`);
+        answer.source = source;
         const finish = (change: (message: ChatMessage) => ChatMessage) => {
           source.close();
           active.current = null;
@@ -110,6 +127,7 @@ function useChatState() {
         };
         let drops = 0;
         source.addEventListener('agent', (raw) => {
+          if (active.current !== answer) return;
           const event = parseEvent(raw);
           if (!event) return;
           drops = 0;
@@ -138,7 +156,11 @@ function useChatState() {
               finish((message) => ({ ...message, status: 'done' }));
               break;
             case 'interrupted':
-              finish((message) => ({ ...message, status: 'stopped' }));
+              finish((message) =>
+                event.reason === 'stopped'
+                  ? { ...message, status: 'stopped' }
+                  : { ...message, status: 'error', error: 'The answer was interrupted.' },
+              );
               break;
             case 'error':
               finish((message) => ({ ...message, status: 'error', error: event.message }));
@@ -154,29 +176,39 @@ function useChatState() {
           finish((message) => ({ ...message, status: 'error', error: 'The connection was lost.' }));
         };
       } catch (error) {
+        if (active.current !== answer) return;
+        active.current = null;
         const message = error instanceof ApiError ? error.message : 'The assistant could not be reached.';
         update(assistantId, (current) => ({ ...current, status: 'error', error: message }));
         setBusy(false);
       }
     },
-    [busy, update],
+    [update],
   );
 
-  const stop = useCallback(async () => {
-    const run = active.current;
-    if (!run || !conversation.current) return;
-    await postJson(`/api/agent/conversations/${conversation.current}/runs/${run.runId}/stop`).catch(() => undefined);
-  }, []);
+  const stop = useCallback(() => {
+    const answer = active.current;
+    if (!answer) return;
+    active.current = null;
+    answer.source?.close();
+    if (answer.stopPath) void postJson(answer.stopPath).catch(() => undefined);
+    update(answer.id, (message) => ({ ...message, status: 'stopped' }));
+    setBusy(false);
+  }, [update]);
 
   const reset = useCallback(() => {
-    active.current?.source.close();
+    active.current?.source?.close();
     active.current = null;
     conversation.current = null;
+    setDraft('');
     setMessages([]);
     setBusy(false);
   }, []);
 
-  return useMemo(() => ({ messages, busy, send, stop, reset }), [messages, busy, send, stop, reset]);
+  return useMemo(
+    () => ({ messages, draft, setDraft, busy, send, stop, reset }),
+    [messages, draft, busy, send, stop, reset],
+  );
 }
 
 const ChatContext = createContext<ReturnType<typeof useChatState> | null>(null);

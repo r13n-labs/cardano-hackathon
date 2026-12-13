@@ -8,22 +8,40 @@ import { useWallet } from '../lib/wallet.tsx';
 import { ProposalCard } from './proposal-card.tsx';
 
 const SUGGESTIONS = [
-  'Arb ADA/tUSD between Minswap and Sundae when the gap is over 1%, 15 ADA a trade.',
+  'Draft a rule to trade 15 ADA when tUSD prices differ by at least 1%.',
   'How much tUSD would I get for 20 ADA?',
   'Where can I lend ADA, and at what rate?',
-  'Which Cardano DEXs hold the most TVL right now?',
+  'Which Cardano exchanges hold the most value?',
 ];
 
 export function ChatPanel({ className }: { className?: string }) {
-  const { messages, busy, send, stop, reset } = useChat();
+  const { messages, draft, setDraft, busy, send, stop, reset } = useChat();
   const { state } = useWallet();
-  const [draft, setDraft] = useState('');
-  const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
 
-  // Keep the newest message in view as the transcript grows.
+  // Only scroll the conversation, and leave the reader in place if they scrolled up.
   useEffect(() => {
-    if (messages.length > 0) end.current?.scrollIntoView({ block: 'end' });
+    const panel = transcript.current;
+    if (panel && messages.length > 0 && follow.current) panel.scrollTop = panel.scrollHeight;
   }, [messages]);
+
+  // A draft grows again after its vault and rule checks resolve.
+  useEffect(() => {
+    const panel = transcript.current;
+    const content = panel?.firstElementChild;
+    if (!panel || !content || !messages.length) return;
+    const observer = new ResizeObserver(() => {
+      if (follow.current) panel.scrollTop = panel.scrollHeight;
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [messages.length]);
+
+  const last = messages.at(-1);
+  const previous = messages.at(-2);
+  const retryText = last?.status === 'error' && previous?.role === 'user' ? previous.text : null;
 
   const suggestions =
     state.status === 'connected'
@@ -34,24 +52,35 @@ export function ChatPanel({ className }: { className?: string }) {
     event.preventDefault();
     if (!draft.trim() || busy) return;
     const text = draft;
+    follow.current = true;
     setDraft('');
     void send(text);
   }
 
   return (
     <div className={cn('flex min-h-0 flex-col gap-3', className)}>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        ref={transcript}
+        className="min-h-0 flex-1 overflow-y-auto p-1 wrap-anywhere"
+        onScroll={(event) => {
+          const panel = event.currentTarget;
+          follow.current = panel.scrollHeight - panel.clientHeight - panel.scrollTop < 48;
+        }}
+      >
         {messages.length === 0 ? (
           <div className="flex flex-col gap-2 pb-2">
             <p className="mb-3 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-              Ask about Cardano protocols, yields and lending rates, price a swap, or describe an automation in your own
-              words. The assistant drafts; only you can save a rule or sign a trade.
+              Explore Cardano markets, price a swap or draft an automation. You choose which rules to enable and which
+              trades to sign.
             </p>
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"
-                onClick={() => void send(suggestion)}
+                onClick={() => {
+                  follow.current = true;
+                  void send(suggestion);
+                }}
                 className="group/suggestion flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-left text-sm transition-[transform,background-color,border-color] duration-150 ease-out hover:-translate-y-px hover:border-[#1b1a1733] hover:bg-[#fbfaf6] active:translate-y-0"
               >
                 <span className="min-w-0 break-words">{suggestion}</span>
@@ -60,45 +89,59 @@ export function ChatPanel({ className }: { className?: string }) {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col gap-4 pb-2">
+          <div role="log" aria-label="Conversation" className="flex flex-col gap-4 pb-2">
             {messages.map((message) => (
               <Message key={message.id} message={message} />
             ))}
-            <div ref={end} />
+            {retryText && !draft ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={() => {
+                  setDraft(retryText);
+                  input.current?.focus();
+                }}
+              >
+                <RotateCcwIcon />
+                Edit and retry
+              </Button>
+            ) : null}
           </div>
         )}
       </div>
       <form
         onSubmit={submit}
-        className="flex flex-col gap-2 rounded-2xl bg-card p-3 ring-1 ring-border transition-shadow focus-within:ring-[#1b1a1740]"
+        className="flex shrink-0 flex-col gap-2 rounded-2xl bg-card p-3 ring-1 ring-border transition-shadow focus-within:ring-2 focus-within:ring-link/70"
       >
         <div className="flex items-center gap-2">
-          <span className="tag h-6">
+          <span className="tag h-6 whitespace-nowrap">
             <LockIcon className="size-3" />
             Drafts only
           </span>
           {messages.length > 0 && !busy ? (
             <Button type="button" size="xs" variant="ghost" className="ml-auto text-muted-foreground" onClick={reset}>
               <RotateCcwIcon />
-              New conversation
+              New chat
             </Button>
           ) : null}
         </div>
         <div className="flex items-end gap-2">
           <textarea
+            ref={input}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) submit(event);
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submit(event);
             }}
             rows={2}
             maxLength={2_000}
             placeholder="Ask about Cardano DeFi"
             aria-label="Message"
-            className="min-h-11 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
+            className="min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-base md:text-sm leading-relaxed outline-none placeholder:text-muted-foreground"
           />
           {busy ? (
-            <Button type="button" size="icon-lg" variant="secondary" aria-label="Stop" onClick={() => void stop()}>
+            <Button type="button" size="icon-lg" variant="secondary" aria-label="Stop" onClick={stop}>
               <SquareIcon />
             </Button>
           ) : (
@@ -121,7 +164,7 @@ function Message({ message }: { message: ChatMessage }) {
     );
   }
   return (
-    <div className="mr-auto flex w-full max-w-[min(100%,72ch)] flex-col gap-3 rounded-2xl rounded-bl-md bg-card px-5 py-4 ring-1 ring-border">
+    <div className="mr-auto flex w-full max-w-[min(100%,72ch)] flex-col gap-3 rounded-2xl rounded-bl-md bg-card px-3 py-4 ring-1 ring-border sm:px-5">
       {message.tools.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">
           {message.tools.map((tool) => (
@@ -136,6 +179,7 @@ function Message({ message }: { message: ChatMessage }) {
                 )}
               />
               {TOOL_LABELS[tool.name] ?? tool.name}
+              {tool.status === 'failed' ? ' · Failed' : null}
             </li>
           ))}
         </ul>
@@ -148,7 +192,11 @@ function Message({ message }: { message: ChatMessage }) {
       ))}
       {message.status === 'streaming' && !message.text ? <Thinking /> : null}
       {message.status === 'stopped' ? <p className="text-xs text-muted-foreground">Stopped</p> : null}
-      {message.status === 'error' ? <p className="text-sm text-destructive">{message.error}</p> : null}
+      {message.status === 'error' ? (
+        <p role="alert" className="text-sm text-destructive">
+          {message.error}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -6,3 +6,7 @@ export const PAIR = {
   symbol: 'tUSD',
   decimals: 6,
 } as const;
+
+/** Below this the exchange fee outweighs the trade, and Minswap's batcher may not pick it up. */
+export const MIN_ADA = 5_000_000n;
+export const MIN_TOKEN = 2_000_000n;

@@ -5,7 +5,7 @@ export function ChatPage() {
   return (
     <div className="mx-auto w-full max-w-[880px]">
       <PageHeader title="Assistant" />
-      <ChatPanel className="enter-2 min-h-[60svh] md:h-[calc(100svh-14rem)] md:min-h-0" />
+      <ChatPanel className="enter-2 h-[calc(100dvh-12.5rem)] min-h-80 md:h-[calc(100dvh-14rem)]" />
     </div>
   );
 }
