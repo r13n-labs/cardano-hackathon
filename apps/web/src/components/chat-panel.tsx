@@ -140,7 +140,9 @@ function Message({ message }: { message: ChatMessage }) {
           ))}
         </ul>
       ) : null}
-      {message.text ? <div className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</div> : null}
+      {message.text ? (
+        <div className="text-sm leading-relaxed whitespace-pre-wrap">{withBold(message.text)}</div>
+      ) : null}
       {message.proposals.map(({ id, proposal }) => (
         <ProposalCard key={id} proposal={proposal} />
       ))}
@@ -148,6 +150,21 @@ function Message({ message }: { message: ChatMessage }) {
       {message.status === 'stopped' ? <p className="text-xs text-muted-foreground">Stopped</p> : null}
       {message.status === 'error' ? <p className="text-sm text-destructive">{message.error}</p> : null}
     </div>
+  );
+}
+
+/** Models asked for plain text still reach for `**bold**`. Only that is honoured; everything else stays plain text. */
+function withBold(text: string) {
+  return text.split(/\*\*([^*\n]+)\*\*/g).map((part, index) =>
+    // Odd parts are the captured bold runs. Text only ever grows at the end, so positions are stable keys.
+    index % 2 === 1 ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one string have no other identity.
+      <strong key={index} className="font-medium">
+        {part}
+      </strong>
+    ) : (
+      part
+    ),
   );
 }
 
