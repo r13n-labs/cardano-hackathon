@@ -125,6 +125,8 @@ async function main() {
       fail("../blueprint/plutus.json has no validators.");
     }
     pass(`Blueprint loaded: ${validators.length} validator(s) ready to deploy against the devnet.`);
+  } else if (requireDevnet) {
+    fail("No ../blueprint/plutus.json. Run just build before the required devnet tests.");
   } else {
     skip("No ../blueprint/plutus.json yet — build the on-chain component to deploy against the devnet.");
   }
