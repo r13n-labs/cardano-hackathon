@@ -2,7 +2,7 @@ import { Button } from '@ch/ui/components/button';
 import { Dropdown } from '@ch/ui/components/dropdown';
 import { Input } from '@ch/ui/components/input';
 import { Segmented } from '@ch/ui/components/segmented';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { ArrowLeftIcon, LoaderIcon, XIcon } from 'lucide-react';
@@ -14,7 +14,7 @@ import { FreshnessBadge } from '../components/freshness-badge.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
 import { type Step, Steps } from '../components/steps.tsx';
 import { TxLink } from '../components/tx-link.tsx';
-import { Notice } from '../components/vault-gate.tsx';
+import { Notice, PHASE_LABELS, type TxPhase } from '../components/vault-gate.tsx';
 import { WalletAction } from '../components/wallet-button.tsx';
 import { formatAge } from '../lib/format.ts';
 import {
@@ -28,6 +28,8 @@ import {
   type Side,
   type TradeMarket,
   tradeApi,
+  tradeInputError,
+  upfrontCost,
   useAdaCandles,
   useOpenOrders,
   useOrderProgress,
@@ -52,26 +54,20 @@ export function TradePage() {
     <>
       <PageHeader
         title="Trade"
-        description={`Swap ADA and ${symbol} on Cardano's preprod test network, straight from your wallet. You review every order before your wallet signs it.`}
-        actions={
-          <span className="tag">
-            <span className="dot" />
-            Orders on preprod
-          </span>
-        }
+        description={`Swap test ADA and ${symbol} on Cardano Preprod. Review the price and fees before signing in your wallet.`}
       />
       <div className="enter-2 grid items-start gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-4 lg:col-span-7 xl:col-span-8">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-7 xl:col-span-8">
           <PriceChart />
           <OpenOrders address={address} />
         </div>
         {/* On a phone the ticket comes first: trading is what the page is for. */}
-        <div className="order-first lg:order-none lg:col-span-5 xl:col-span-4">
+        <div className="order-first min-w-0 lg:order-none lg:col-span-5 xl:col-span-4">
           {market.isLoadingError ? (
             <ErrorNotice error={market.error} onRetry={() => void market.refetch()} />
           ) : market.data ? (
             // A link from the assistant may arrive while this page is open: start the ticket over with its values.
-            <Ticket key={JSON.stringify(search)} market={market.data} address={address} />
+            <Ticket key={JSON.stringify(search)} market={market.data} stale={market.isRefetchError} address={address} />
           ) : (
             <Panel>
               <LoadingRows rows={7} />
@@ -98,12 +94,12 @@ function PriceChart() {
     <Panel>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-[15px]">ADA price</h2>
+          <h2 className="text-[15px]">ADA / USD on Kraken</h2>
           <p className="text-xs text-muted-foreground">
-            US dollars on Kraken, 4-hour candles. Orders here trade on preprod, at its own test prices.
+            4-hour candles. Preprod orders use the test prices shown in the order form.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {latest ? <span className="text-lg font-medium tabular-nums">${latest.close.toFixed(4)}</span> : null}
           {candles.data ? <FreshnessBadge freshness={candles.data.freshness} source={candles.data.source} /> : null}
         </div>
@@ -127,7 +123,7 @@ const SLIPPAGES = [
 
 type Slippage = (typeof SLIPPAGES)[number]['value'];
 
-function Ticket({ market, address }: { market: TradeMarket; address: string | null }) {
+function Ticket({ market, address, stale }: { market: TradeMarket; address: string | null; stale: boolean }) {
   const search = useSearch({ from: '/trade' });
   const { state } = useWallet();
   const [side, setSide] = useState<Side>(search.side ?? 'buy');
@@ -136,51 +132,43 @@ function Ticket({ market, address }: { market: TradeMarket; address: string | nu
   const [amount, setAmount] = useState(search.amount ?? '10');
   const [limitPrice, setLimitPrice] = useState(search.price ?? '');
   const [slippage, setSlippage] = useState<Slippage>('1');
-  const [prepared, setPrepared] = useState<PreparedTrade | null>(null);
-  const [preparing, setPreparing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Editing a pending draft or changing accounts detaches the old request and its review.
+  const prepare = useMutation({
+    mutationKey: ['trade', 'prepare', address, side, kind, chosen, amount, limitPrice, slippage],
+    mutationFn: tradeApi.prepare,
+  });
 
   const { base, quote } = market.pair;
-  const [paySymbol, receiveSymbol] = side === 'buy' ? [quote, base] : [base, quote];
-  const value = Number(amount);
-  const results = VENUES.flatMap((venue) => {
+  const paySymbol = side === 'buy' ? quote : base;
+  const receiveSymbol = side === 'buy' ? base : quote;
+  const amountError = tradeInputError(amount, side);
+  const priceError = kind === 'limit' ? tradeInputError(limitPrice) : null;
+  const results = VENUES.map((venue) => {
     const pool = market.venues[venue];
-    return pool ? [{ venue, out: value > 0 ? estimate(pool, side, value) : 0 }] : [];
+    return { venue, pool, out: pool ? estimate(pool, side, amountError ? 0 : Number(amount)) : null };
   });
-  const best = results.reduce<Venue | null>(
-    (winner, row) =>
-      winner === null || row.out > (results.find((r) => r.venue === winner)?.out ?? 0) ? row.venue : winner,
-    null,
-  );
-  const venue: Venue = kind === 'limit' ? 'minswap' : (chosen ?? best ?? 'minswap');
+  const available = results.filter(({ out }) => out !== null).sort((a, b) => (b.out ?? 0) - (a.out ?? 0));
+  const best = available[0]?.venue;
+  const venue = kind === 'limit' ? 'minswap' : (chosen ?? best ?? 'minswap');
+  const unavailable = !available.some((row) => row.venue === venue);
+  const canReview = !prepare.isPending && !amountError && !priceError && !unavailable;
   const reference = market.venues.minswap?.adaPerToken;
 
-  async function review(event: FormEvent) {
+  function review(event: FormEvent) {
     event.preventDefault();
-    if (!address || preparing) return;
-    setPreparing(true);
-    setError(null);
-    try {
-      const common = { address, venue, side, amount: amount.trim() };
-      setPrepared(
-        await tradeApi.prepare(
-          kind === 'market'
-            ? { ...common, kind, slippagePct: Number(slippage) }
-            : { ...common, kind, limitPrice: limitPrice.trim() },
-        ),
-      );
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The trade could not be prepared.');
-    } finally {
-      setPreparing(false);
-    }
+    if (!address || !canReview) return;
+    const common = { address, venue, side, amount: amount.trim() };
+    prepare.mutate(
+      kind === 'market'
+        ? { ...common, kind, slippagePct: Number(slippage) }
+        : { ...common, kind, limitPrice: limitPrice.trim() },
+    );
   }
 
-  if (prepared) {
-    return <Review trade={prepared} address={address} limitPrice={limitPrice} onClose={() => setPrepared(null)} />;
+  if (prepare.isSuccess && address === prepare.variables.address) {
+    return <Review trade={prepare.data} address={address} limitPrice={limitPrice.trim()} onClose={prepare.reset} />;
   }
 
-  const limitMissing = kind === 'limit' && !(Number(limitPrice) > 0);
   return (
     <Panel>
       <form onSubmit={review} className="flex flex-col gap-4">
@@ -204,7 +192,15 @@ function Ticket({ market, address }: { market: TradeMarket; address: string | nu
             { value: 'limit', label: 'Limit order' },
           ]}
         />
-        <Field id="trade-amount" label="You pay" unit={paySymbol ?? ''} value={amount} onChange={setAmount} />
+        <Field
+          id="trade-amount"
+          label="You pay"
+          unit={paySymbol}
+          value={amount}
+          onChange={setAmount}
+          error={amountError}
+          hint={`Min. ${side === 'buy' ? 5 : 2} ${paySymbol}`}
+        />
 
         {kind === 'limit' ? (
           <Field
@@ -213,30 +209,37 @@ function Ticket({ market, address }: { market: TradeMarket; address: string | nu
             unit={`${quote}/${base}`}
             value={limitPrice}
             onChange={setLimitPrice}
+            error={limitPrice ? priceError : null}
             hint={
               reference ? (
                 <button
                   type="button"
                   onClick={() => setLimitPrice(reference.toFixed(4))}
-                  className="text-link underline-offset-4 hover:underline"
+                  aria-label={`Use current Minswap price of ${reference.toFixed(4)} ADA per tUSD`}
+                  className="rounded text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Now {reference.toFixed(4)}
+                  Use {reference.toFixed(4)}
                 </button>
               ) : null
             }
           />
         ) : (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-xs text-muted-foreground">Exchange</legend>
-            {VENUES.map((option) => (
+          <fieldset className="flex min-w-0 flex-col gap-2">
+            <legend className="mb-2 w-full text-xs text-muted-foreground">
+              <span className="flex flex-wrap justify-between gap-2">
+                <span>Exchange</span>
+                <span>Est. received</span>
+              </span>
+            </legend>
+            {results.map(({ venue: option, pool, out }) => (
               <VenueOption
                 key={option}
                 venue={option}
-                market={market.venues[option]}
-                out={results.find((row) => row.venue === option)?.out ?? 0}
-                receiveSymbol={receiveSymbol ?? ''}
-                best={best === option && results.length > 1}
-                checked={venue === option}
+                market={pool}
+                out={out}
+                receiveSymbol={receiveSymbol}
+                best={best === option && available.length > 1}
+                checked={venue === option && out !== null}
                 onSelect={() => setChosen(option)}
               />
             ))}
@@ -245,21 +248,35 @@ function Ticket({ market, address }: { market: TradeMarket; address: string | nu
 
         {kind === 'market' ? (
           <div className="flex flex-col gap-2">
-            <span className="text-xs text-muted-foreground">Cancel if the price moves by more than</span>
+            <span className="text-xs text-muted-foreground">Accept up to this much less than quoted</span>
             <Segmented<Slippage> label="Slippage" value={slippage} onChange={setSlippage} options={SLIPPAGES} />
           </div>
         ) : (
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Waits on Minswap until the pool reaches your price. You can cancel it at any time and get everything back
-            except the network fee.
+            Minswap waits for your price or better. You can cancel an open order for a network fee.
           </p>
         )}
 
-        {error ? <Notice>{error}</Notice> : null}
+        {unavailable ? (
+          <p role="status" className="text-xs leading-relaxed text-warning">
+            {kind === 'market' && best
+              ? `Choose ${VENUE_NAMES[best]} or change the amount to continue.`
+              : kind === 'limit'
+                ? 'Minswap is unavailable for limit orders. Prices refresh every 20 seconds.'
+                : results.every((row) => !row.pool)
+                  ? 'Both exchanges are unavailable. Prices refresh every 20 seconds.'
+                  : 'No exchange can quote this amount. Try a smaller amount.'}
+          </p>
+        ) : stale ? (
+          <p role="status" className="text-xs leading-relaxed text-warning">
+            Prices could not refresh. Review the latest quote before signing.
+          </p>
+        ) : null}
+        {prepare.error ? <Notice>{prepare.error.message}</Notice> : null}
         {address ? (
-          <Button type="submit" size="lg" disabled={preparing || !(value > 0) || limitMissing}>
-            {preparing ? <LoaderIcon className="animate-spin" /> : null}
-            {preparing ? 'Preparing' : 'Review order'}
+          <Button type="submit" size="lg" disabled={!canReview}>
+            {prepare.isPending ? <LoaderIcon className="animate-spin" /> : null}
+            {prepare.isPending ? 'Preparing' : 'Review order'}
           </Button>
         ) : (
           <>
@@ -269,7 +286,7 @@ function Ticket({ market, address }: { market: TradeMarket; address: string | nu
                 'Your wallet is on another network. Trading here runs on Preprod.'
               ) : (
                 <>
-                  Trading here runs on Preprod, with test ADA that is free from the{' '}
+                  Get free test ADA from the{' '}
                   <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="text-link hover:underline">
                     Cardano faucet
                   </a>
@@ -290,6 +307,7 @@ function Field({
   unit,
   value,
   onChange,
+  error,
   hint,
 }: {
   id: string;
@@ -297,12 +315,16 @@ function Field({
   unit: string;
   value: string;
   onChange(value: string): void;
+  error: string | null;
   hint?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2 text-xs text-muted-foreground">
-      <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id}>{label}</label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor={id}>
+          {label}
+          <span className="sr-only"> in {unit}</span>
+        </label>
         {hint}
       </div>
       <div className="relative">
@@ -312,10 +334,18 @@ function Field({
           onChange={(event) => onChange(event.target.value)}
           inputMode="decimal"
           autoComplete="off"
+          placeholder={id === 'trade-price' ? 'Enter price' : 'Enter amount'}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
           className="h-11 pr-24 text-base text-foreground tabular-nums md:text-base"
         />
         <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm">{unit}</span>
       </div>
+      {error ? (
+        <span id={`${id}-error`} role="status" className="text-destructive">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -331,7 +361,7 @@ function VenueOption({
 }: {
   venue: Venue;
   market: TradeMarket['venues'][Venue];
-  out: number;
+  out: number | null;
   receiveSymbol: string;
   best: boolean;
   checked: boolean;
@@ -340,9 +370,11 @@ function VenueOption({
   return (
     <label
       className={cn(
-        'flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition-colors duration-150 has-focus-visible:ring-3 has-focus-visible:ring-ring/40',
-        checked ? 'border-foreground/45 bg-popover' : 'hover:border-[#1b1a1733]',
-        market === null && 'pointer-events-none opacity-55',
+        'flex flex-col gap-1 rounded-xl border px-3 py-3 transition-colors duration-150 has-focus-visible:ring-3 has-focus-visible:ring-ring/40',
+        checked && 'border-foreground/45 bg-popover',
+        out === null
+          ? 'cursor-not-allowed text-muted-foreground'
+          : 'cursor-pointer hover:border-foreground/40 hover:bg-secondary/50',
       )}
     >
       <input
@@ -350,28 +382,39 @@ function VenueOption({
         name="venue"
         value={venue}
         checked={checked}
-        disabled={market === null}
+        disabled={out === null}
         onChange={onSelect}
         className="sr-only"
       />
-      <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <span className="flex items-center gap-2 text-sm font-medium">
           <span className={cn('size-1.5 shrink-0', checked ? 'bg-primary' : 'bg-khaki')} />
           {VENUE_NAMES[venue]}
         </span>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {market ? `${market.adaPerToken.toFixed(4)} ADA, ${market.feePct}% fee` : 'Not answering right now'}
+        <span className="ml-auto text-sm tabular-nums">
+          {out ? `≈ ${out.toFixed(out < 0.01 ? 6 : 2)} ${receiveSymbol}` : '—'}
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-1 text-right whitespace-nowrap">
-        <span className="text-sm tabular-nums">{market && out > 0 ? `≈ ${out.toFixed(2)} ${receiveSymbol}` : '—'}</span>
-        {best && out > 0 ? <span className="text-xs text-positive">Best price</span> : null}
+      <span className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs">
+        <span className="text-muted-foreground tabular-nums">
+          {!market
+            ? 'Unavailable'
+            : out === null
+              ? 'Not enough liquidity'
+              : `${market.adaPerToken.toFixed(4)} ADA/tUSD · ${market.feePct}% fee`}
+        </span>
+        {best && out ? <span className="ml-auto text-positive">Best price</span> : null}
       </span>
     </label>
   );
 }
 
 const money = ({ amount, symbol }: Money) => `${amount} ${symbol}`;
+
+/** On a short screen the button that opens a new step can be a full screen below its heading. */
+function focusHeading(heading: HTMLHeadingElement | null) {
+  heading?.focus();
+}
 
 /** The only way to a signature: every term of the order, as the Worker built it, then the wallet's own prompt. */
 function Review({
@@ -381,7 +424,7 @@ function Review({
   onClose,
 }: {
   trade: PreparedTrade;
-  address: string | null;
+  address: string;
   limitPrice: string;
   onClose(): void;
 }) {
@@ -407,24 +450,26 @@ function Review({
     }
   }
 
-  if (step === 'sent' && address) return <Progress trade={trade} address={address} onClose={onClose} />;
+  if (step === 'sent') return <Progress trade={trade} address={address} onClose={onClose} />;
 
   const terms: [string, string][] = [
     ['Exchange', VENUE_NAMES[review.venue]],
-    ['You pay', money(review.pay)],
-    ...(review.expected ? ([['You should receive', money(review.expected)]] as [string, string][]) : []),
-    ['At least', money(review.minimumReceived)],
+    ['Trade amount', money(review.pay)],
+    ...(review.expected ? ([['Estimated return', money(review.expected)]] as [string, string][]) : []),
+    ['Minimum received', money(review.minimumReceived)],
     ...(review.kind === 'limit'
-      ? ([['Your price', `${limitPrice} ADA`]] as [string, string][])
-      : ([['Fee and price impact', `${review.priceImpactPct.toFixed(2)}%`]] as [string, string][])),
-    ['Exchange fee, up to', `${review.exchangeFeeAda} ADA`],
-    ['Deposit, returned', `${review.depositAda} ADA`],
+      ? ([['Limit price', `${limitPrice} ADA/tUSD`]] as [string, string][])
+      : ([['Pool fee + price impact', `${review.priceImpactPct.toFixed(2)}%`]] as [string, string][])),
+    ['Max. exchange fee', `${review.exchangeFeeAda} ADA`],
+    ['Refundable deposit', `${review.depositAda} ADA`],
     ['Network fee', `${review.networkFeeAda} ADA`],
   ];
   return (
     <Panel>
-      <header className="flex items-center justify-between gap-2">
-        <h2 className="text-[15px]">Review your {review.kind === 'limit' ? 'limit order' : 'swap'}</h2>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 ref={focusHeading} tabIndex={-1} className="scroll-mt-8 text-[15px] outline-none">
+          Review your {review.kind === 'limit' ? 'limit order' : 'swap'}
+        </h2>
         <Button size="xs" variant="ghost" onClick={onClose} disabled={busy}>
           <ArrowLeftIcon />
           Change
@@ -433,17 +478,23 @@ function Review({
       <dl className="flex flex-col text-[13px]">
         {terms.map(([label, value]) => (
           <div key={label} className="flex items-baseline justify-between gap-4 border-b border-border/70 py-2.5">
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-right tabular-nums">{value}</dd>
+            <dt className="flex-1 text-muted-foreground">{label}</dt>
+            <dd className="max-w-3/5 text-right tabular-nums wrap-anywhere">{value}</dd>
           </div>
         ))}
+        <div className="flex flex-wrap justify-between gap-2 pt-3 text-sm font-medium">
+          <dt>Total upfront</dt>
+          <dd className="ml-auto text-right tabular-nums wrap-anywhere">{upfrontCost(review)}</dd>
+        </div>
       </dl>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Only your wallet can place this order, and only your wallet can cancel it. The result and any refund go straight
-        to your address.
+        Your deposit and any unused exchange fee return to your wallet.{' '}
+        {review.venue === 'sundae'
+          ? 'This app cannot cancel SundaeSwap orders.'
+          : 'You can cancel an open Minswap order for a network fee.'}
       </p>
       {error ? <Notice>{error}</Notice> : null}
-      <Button size="lg" onClick={() => void sign()} disabled={busy || !address}>
+      <Button size="lg" onClick={() => void sign()} disabled={busy}>
         {busy ? <LoaderIcon className="animate-spin" /> : null}
         {step === 'signing' ? 'Approve it in your wallet' : step === 'sending' ? 'Sending' : 'Sign and send'}
       </Button>
@@ -458,7 +509,8 @@ const SLOW_AFTER_S = 180;
 function Progress({ trade, address, onClose }: { trade: PreparedTrade; address: string; onClose(): void }) {
   const { review, txHash } = trade;
   const client = useQueryClient();
-  const progress = useOrderProgress({ txHash, address, kind: review.kind }).data;
+  const tracking = useOrderProgress({ txHash, address, kind: review.kind });
+  const progress = tracking.data;
   const settled = isSettled(progress);
   const [since] = useState(() => Date.now());
   const [now, setNow] = useState(since);
@@ -477,6 +529,7 @@ function Progress({ trade, address, onClose }: { trade: PreparedTrade; address: 
   useEffect(() => {
     if (!confirmed) return;
     void client.invalidateQueries({ queryKey: ['trade', 'orders', address] });
+    void client.invalidateQueries({ queryKey: ['portfolio'] });
     if (settled) void client.invalidateQueries({ queryKey: ['trade', 'market'] });
   }, [confirmed, settled, client, address]);
 
@@ -505,7 +558,7 @@ function Progress({ trade, address, onClose }: { trade: PreparedTrade; address: 
           detail: !confirmed
             ? null
             : resting
-              ? 'It can stay here as long as you like. Cancel it any time under open orders.'
+              ? 'You can cancel this order under Open Minswap orders.'
               : slow
                 ? `Slower than usual · ${seconds} s. The order still belongs to your wallet.`
                 : `${exchange} fills orders in batches · ${seconds} s`,
@@ -514,11 +567,16 @@ function Progress({ trade, address, onClose }: { trade: PreparedTrade; address: 
 
   return (
     <Panel>
-      <header className="flex items-center justify-between gap-3" aria-live="polite">
-        <h2 className="text-[15px]">{headline(progress, review.kind)}</h2>
-        {settled ? null : <span className="text-xs text-muted-foreground">You can leave this page</span>}
-      </header>
-      <Steps steps={steps} />
+      <h2 ref={focusHeading} tabIndex={-1} className="scroll-mt-8 text-[15px] outline-none" aria-live="polite">
+        {headline(progress, review.kind)}
+      </h2>
+      {tracking.isError && !settled ? (
+        <p className="text-xs leading-relaxed text-warning" role="status">
+          Order sent. Status updates are delayed. We’ll keep checking. <TxLink txHash={txHash} label="View order" />
+        </p>
+      ) : (
+        <Steps steps={steps} />
+      )}
       {settled ? <Payout progress={progress} side={review.side} /> : null}
       <Button variant={settled ? 'default' : 'outline'} onClick={onClose}>
         New order
@@ -529,7 +587,7 @@ function Progress({ trade, address, onClose }: { trade: PreparedTrade; address: 
 
 const OUTCOMES: Record<'filled' | 'refunded' | 'cancelled', (exchange: string) => string> = {
   filled: (exchange) => `Filled by ${exchange}`,
-  refunded: (exchange) => `Not filled: the price moved on ${exchange}`,
+  refunded: (exchange) => `Refunded by ${exchange}`,
   cancelled: () => 'Cancelled by you',
 };
 
@@ -541,6 +599,12 @@ function headline(progress: OrderProgress | undefined, kind: OrderKind): string 
 /** What reached the wallet. The exchange pays the result, the deposit and any unused fee together. */
 function Payout({ progress, side }: { progress: Extract<OrderProgress, { ada: string }>; side: Side }) {
   const { stage, ada, token } = progress;
+  // A cancellation can also pay back change from wallet inputs. Its total is not the order's refund.
+  if (stage === 'cancelled') {
+    return (
+      <p className="text-xs text-muted-foreground">Your wallet received the cancelled order, less the network fee.</p>
+    );
+  }
   const bought = stage === 'filled' && side === 'buy' && token;
   return (
     <dl className="flex flex-col gap-1 rounded-xl bg-secondary px-4 py-3">
@@ -548,7 +612,7 @@ function Payout({ progress, side }: { progress: Extract<OrderProgress, { ada: st
       <dd className="text-xl font-medium tabular-nums">{bought ? money(token) : `${ada} ADA`}</dd>
       <dd className="text-xs leading-relaxed text-muted-foreground">
         {bought
-          ? `Plus ${ada} ADA: your deposit and the part of the fee that was not used.`
+          ? `Plus ${ada} ADA for your deposit and any unused exchange fee.`
           : token
             ? `Plus ${money(token)}.`
             : 'This includes your deposit and the part of the fee that was not used.'}
@@ -561,14 +625,14 @@ function OpenOrders({ address }: { address: string | null }) {
   const orders = useOpenOrders(address);
   return (
     <Panel className="gap-2">
-      <header className="flex items-baseline justify-between gap-2 pb-1">
-        <h2 className="text-[15px]">Open orders</h2>
-        <span className="hidden text-xs text-muted-foreground sm:inline">Minswap, read from the chain</span>
-      </header>
-      {address === null ? (
-        <p className="py-4 text-[13px] text-muted-foreground">
-          Your open orders show here once your wallet is connected.
+      <h2 className="pb-1 text-[15px]">Open Minswap orders</h2>
+      {orders.isRefetchError ? (
+        <p className="text-xs text-warning" role="status">
+          Could not refresh orders. Showing the last known status.
         </p>
+      ) : null}
+      {address === null ? (
+        <p className="py-4 text-[13px] text-muted-foreground">Connect a wallet on Preprod to see and cancel orders.</p>
       ) : orders.isLoadingError ? (
         <ErrorNotice error={orders.error} onRetry={() => void orders.refetch()} />
       ) : !orders.data ? (
@@ -589,22 +653,24 @@ function OpenOrders({ address }: { address: string | null }) {
 function OrderRow({ order, address }: { order: OpenOrder; address: string }) {
   const { signTx } = useWallet();
   const client = useQueryClient();
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<TxPhase | null>(null);
   const [cancelled, setCancelled] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function cancel() {
-    setBusy(true);
+    setPhase('preparing');
     setError(null);
     try {
       const prepared = await tradeApi.prepareCancel(address, order.id);
+      setPhase('signing');
       const witnessSet = await signTx(prepared.tx);
+      setPhase('sending');
       setCancelled((await tradeApi.submit(prepared.tx, witnessSet)).txHash);
       void client.invalidateQueries({ queryKey: ['trade', 'orders', address] });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The order could not be cancelled.');
     } finally {
-      setBusy(false);
+      setPhase(null);
     }
   }
 
@@ -617,7 +683,7 @@ function OrderRow({ order, address }: { order: OpenOrder; address: string }) {
             {order.kind === 'limit' ? 'Limit' : 'Swap'}: {money(order.pay)} for at least {money(order.minimumReceived)}
           </span>
           <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-            {order.price === null ? null : <span className="tabular-nums">at {order.price.toFixed(4)} ADA</span>}
+            {order.price === null ? null : <span className="tabular-nums">at {order.price.toFixed(4)} ADA/tUSD</span>}
             <span>{formatAge(age)}</span>
             <TxLink txHash={order.id.split('#')[0] ?? ''} />
           </span>
@@ -627,9 +693,9 @@ function OrderRow({ order, address }: { order: OpenOrder; address: string }) {
             Cancelling <TxLink txHash={cancelled} />
           </span>
         ) : (
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancel()}>
-            {busy ? <LoaderIcon className="animate-spin" /> : <XIcon />}
-            {busy ? 'Approve in wallet' : 'Cancel'}
+          <Button size="sm" variant="outline" disabled={!!phase} onClick={() => void cancel()}>
+            {phase ? <LoaderIcon className="animate-spin" /> : <XIcon />}
+            {phase ? PHASE_LABELS[phase] : 'Cancel'}
           </Button>
         )}
       </div>

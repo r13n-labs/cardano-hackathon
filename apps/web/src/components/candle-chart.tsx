@@ -1,6 +1,6 @@
 import type { CandleRow } from '@ch/data/candles';
 import { CandlestickSeries, ColorType, createChart, type UTCTimestamp } from 'lightweight-charts';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 // lightweight-charts draws on a canvas and needs concrete colors; these are the theme's ink, up and down.
 const COLORS = {
@@ -15,6 +15,8 @@ const FONT = "'Chivo Mono Variable', ui-monospace, monospace";
 
 export function CandleChart({ rows, height = 360 }: { rows: readonly CandleRow[]; height?: number }) {
   const container = useRef<HTMLDivElement>(null);
+  const [hoverTime, setHoverTime] = useState<number>();
+  const candle = rows.find((row) => row.time === hoverTime) ?? rows.at(-1);
 
   useEffect(() => {
     const element = container.current;
@@ -48,8 +50,21 @@ export function CandleChart({ rows, height = 360 }: { rows: readonly CandleRow[]
     });
     series.setData(rows.map((row) => ({ ...row, time: row.time as UTCTimestamp })));
     chart.timeScale().fitContent();
+    chart.subscribeCrosshairMove(({ time }) => setHoverTime(typeof time === 'number' ? time : undefined));
     return () => chart.remove();
   }, [rows, height]);
 
-  return <div ref={container} style={{ height }} className="w-full" />;
+  if (!candle) return <p className="text-sm text-muted-foreground">No candles available.</p>;
+  return (
+    <figure>
+      <div ref={container} style={{ height }} className="w-full" />
+      <figcaption className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
+        <span>{new Date(candle.time * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC</span>
+        <span>Open ${candle.open.toFixed(4)}</span>
+        <span>High ${candle.high.toFixed(4)}</span>
+        <span>Low ${candle.low.toFixed(4)}</span>
+        <span>Close ${candle.close.toFixed(4)}</span>
+      </figcaption>
+    </figure>
+  );
 }
