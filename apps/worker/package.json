@@ -21,7 +21,6 @@
     "@ch/jobs": "workspace:*",
     "@earendil-works/pi-agent-core": "catalog:",
     "@meshsdk/core": "catalog:",
-    "@meshsdk/transaction": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "typebox": "catalog:",

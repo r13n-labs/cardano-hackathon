@@ -41,7 +41,7 @@ export function WalletButton() {
             appNetwork={network}
           />
         ) : null}
-        <span className="inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-2.5 text-xs">
+        <span className="inline-flex h-8 items-center gap-2 rounded-lg border bg-card px-2.5 text-xs whitespace-nowrap">
           {state.icon ? <img src={state.icon} alt="" className="size-4" /> : <WalletIcon className="size-4" />}
           {shortAddress(state.address)}
         </span>

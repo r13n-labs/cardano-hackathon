@@ -2,6 +2,7 @@ import { Button } from '@ch/ui/components/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import {
+  ArrowLeftRightIcon,
   LayoutGridIcon,
   LockIcon,
   MessageSquareIcon,
@@ -18,6 +19,7 @@ import { WalletButton } from './wallet-button.tsx';
 
 const NAV = [
   { to: '/', label: 'Overview', icon: LayoutGridIcon },
+  { to: '/trade', label: 'Trade', icon: ArrowLeftRightIcon },
   { to: '/research', label: 'Research', icon: SearchIcon },
   { to: '/yields', label: 'Yields', icon: PercentIcon },
   { to: '/portfolio', label: 'Portfolio', icon: WalletIcon },
@@ -97,7 +99,7 @@ export function AppShell() {
           </Link>
           <div className="flex min-w-0 items-center gap-2.5 text-[15px]">
             <section.icon className="hidden size-[18px] text-link md:block" />
-            <span className="truncate">{section.label}</span>
+            <span className="hidden truncate sm:inline">{section.label}</span>
           </div>
           <div className="ml-auto flex items-center gap-2">
             {pathname !== '/chat' ? <AssistantSheet /> : null}

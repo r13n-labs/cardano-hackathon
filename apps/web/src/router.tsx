@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-router';
 
 import { AppShell } from './components/app-shell.tsx';
+import { parseTradeSearch } from './lib/trade.ts';
 
 const rootRoute = createRootRoute({ component: AppShell });
 
@@ -30,6 +31,12 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/portfolio',
     component: lazyRouteComponent(() => import('./pages/portfolio.tsx'), 'PortfolioPage'),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/trade',
+    validateSearch: parseTradeSearch,
+    component: lazyRouteComponent(() => import('./pages/trade.tsx'), 'TradePage'),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
