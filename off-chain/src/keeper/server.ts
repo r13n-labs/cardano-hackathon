@@ -22,7 +22,7 @@ import { NotReady, ownerKeyHashOf, type TxApi } from "./txapi.js";
 //   DELETE /vaults/:owner/rules/:id
 //   GET    /vaults/:owner/activity?limit=   checks, trades and sweeps, newest first
 //   POST   /tx/vault/create                 { owner, dailyLimitAda } -> { step, tx, txHash } (twice: members, vault)
-//   POST   /tx/vault/deposit                { owner, ada?, assets? } -> { tx, txHash }
+//   POST   /tx/vault/deposit                { owner, ada?, token?, assets? } -> { tx, txHash }
 //   POST   /tx/vault/close                  { owner } -> { tx, txHash }
 //   POST   /tx/sundae/cancel                { owner, order: "txHash#index" } -> { tx, txHash }
 //   POST   /tx/submit                       { tx, witnessSet } -> { txHash }
@@ -200,6 +200,8 @@ async function route(deps: ServerDeps, req: IncomingMessage, res: ServerResponse
       const assets = Array.isArray(body.assets) ? (body.assets as { unit: string; quantity: string }[]) : [];
       const ada = Number(body.ada ?? 0);
       if (ada > 0) assets.push({ unit: "lovelace", quantity: String(Math.round(ada * ADA)) });
+      const token = Number(body.token ?? 0);
+      if (token > 0) assets.push({ unit: deps.tokenUnit, quantity: String(Math.round(token * ADA)) });
       if (assets.length === 0) throw new HttpError(400, "nothing to deposit");
       return send(res, 200, await deps.txApi.deposit(owner, assets));
     }

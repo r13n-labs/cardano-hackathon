@@ -1,5 +1,6 @@
 import { Button } from '@ch/ui/components/button';
 import { Input } from '@ch/ui/components/input';
+import { Segmented } from '@ch/ui/components/segmented';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, CheckIcon, ExternalLinkIcon, LoaderIcon } from 'lucide-react';
@@ -105,7 +106,7 @@ function VaultView({ owner, status, vault }: { owner: string; status: VaultStatu
         </section>
 
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <Deposit owner={owner} balance={vault.ada} />
+          <Deposit owner={owner} balances={{ ADA: vault.ada, [token]: vault.token }} token={token} />
           <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border">
             <h2 className="text-[15px]">Automations</h2>
             <p className="text-[13px] leading-relaxed text-muted-foreground">
@@ -174,27 +175,30 @@ function errorText(error: unknown): string {
 }
 
 type DepositState =
-  | { kind: 'confirming'; txHash: string; ada: number; from: number; since: number }
-  | { kind: 'confirmed'; txHash: string; ada: number; seconds: number }
+  | { kind: 'confirming'; txHash: string; amount: number; unit: string; from: number; since: number }
+  | { kind: 'confirmed'; txHash: string; amount: number; unit: string; seconds: number }
   | { kind: 'error'; message: string };
 
-function Deposit({ owner, balance }: { owner: string; balance: number }) {
+function Deposit({ owner, balances, token }: { owner: string; balances: Record<string, number>; token: string }) {
   const { signTx } = useWallet();
   const client = useQueryClient();
-  const [amount, setAmount] = useState('5');
+  const [amount, setAmount] = useState('50');
+  const [unit, setUnit] = useState('ADA');
   const [busy, setBusy] = useState(false);
   const [state, setState] = useState<DepositState | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   // While a deposit confirms, re-read the vault every 3 s (blocks land about every 20 s) and tick the clock.
   const confirming = state?.kind === 'confirming' ? state : null;
+  const balance = balances[confirming?.unit ?? unit] ?? 0;
   useEffect(() => {
     if (!confirming) return;
     if (balance > confirming.from) {
       setState({
         kind: 'confirmed',
         txHash: confirming.txHash,
-        ada: confirming.ada,
+        amount: confirming.amount,
+        unit: confirming.unit,
         seconds: Math.round((Date.now() - confirming.since) / 1000),
       });
       return;
@@ -208,15 +212,18 @@ function Deposit({ owner, balance }: { owner: string; balance: number }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const ada = Number(amount);
-    if (!Number.isFinite(ada) || ada <= 0)
-      return setState({ kind: 'error', message: 'Enter an amount of ADA above zero.' });
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0)
+      return setState({ kind: 'error', message: `Enter an amount of ${unit} above zero.` });
     setBusy(true);
     setState(null);
     try {
-      const txHash = await signAndSubmit(await keeperTx.deposit(owner, ada), signTx);
+      const txHash = await signAndSubmit(
+        await keeperTx.deposit(owner, unit === 'ADA' ? { ada: value } : { token: value }),
+        signTx,
+      );
       setNow(Date.now());
-      setState({ kind: 'confirming', txHash, ada, from: balance, since: Date.now() });
+      setState({ kind: 'confirming', txHash, amount: value, unit, from: balance, since: Date.now() });
     } catch (error) {
       setState({ kind: 'error', message: errorText(error) });
     } finally {
@@ -226,18 +233,29 @@ function Deposit({ owner, balance }: { owner: string; balance: number }) {
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border">
-      <h2 className="text-[15px]">Add funds</h2>
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="text-[15px]">Add funds</h2>
+        <Segmented
+          label="Asset"
+          value={unit}
+          onChange={setUnit}
+          options={[
+            { value: 'ADA', label: 'ADA' },
+            { value: token, label: token },
+          ]}
+        />
+      </header>
       <form onSubmit={submit} className="flex gap-2">
         <div className="relative flex-1">
           <Input
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
             inputMode="decimal"
-            aria-label="ADA to deposit"
-            className="pr-12 tabular-nums"
+            aria-label={`${unit} to deposit`}
+            className="pr-14 tabular-nums"
           />
           <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
-            ADA
+            {unit}
           </span>
         </div>
         <Button type="submit" disabled={busy || confirming !== null}>
@@ -249,7 +267,8 @@ function Deposit({ owner, balance }: { owner: string; balance: number }) {
         <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="status">
           <LoaderIcon className="size-3.5 animate-spin" />
           <span className="flex-1">
-            +{fmt(state.ada)} ADA confirming on preprod · {Math.max(0, Math.round((now - state.since) / 1000))} s
+            +{fmt(state.amount)} {state.unit} confirming on preprod ·{' '}
+            {Math.max(0, Math.round((now - state.since) / 1000))} s
           </span>
           <TxLink txHash={state.txHash} />
         </div>
@@ -257,7 +276,7 @@ function Deposit({ owner, balance }: { owner: string; balance: number }) {
         <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs" role="status">
           <CheckIcon className="size-3.5 text-positive" strokeWidth={3} />
           <span className="flex-1">
-            +{fmt(state.ada)} ADA in the vault, confirmed in {state.seconds} s
+            +{fmt(state.amount)} {state.unit} in the vault, confirmed in {state.seconds} s
           </span>
           <TxLink txHash={state.txHash} />
         </div>

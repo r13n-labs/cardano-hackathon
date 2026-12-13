@@ -9,6 +9,7 @@ interface Cip30Api {
   getChangeAddress(): Promise<string>;
   getRewardAddresses(): Promise<string[]>;
   signTx(tx: string, partialSign: boolean): Promise<string>;
+  signData(address: string, payload: string): Promise<{ signature: string; key: string }>;
 }
 
 interface Cip30Wallet {
@@ -54,6 +55,8 @@ interface WalletContextValue {
    * witness set; rejects with a readable message when the wallet refuses or is gone.
    */
   signTx(tx: string): Promise<string>;
+  /** Asks the connected wallet to sign a plain message, which proves who it belongs to and moves nothing. */
+  signMessage(message: string): Promise<{ signature: string; key: string }>;
 }
 
 const STORAGE_KEY = 'ch.wallet';
@@ -148,6 +151,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signMessage = useCallback(async (message: string) => {
+    const api = session.current;
+    if (!api) throw new Error('Connect a wallet first.');
+    const payload = Array.from(new TextEncoder().encode(message), (byte) => byte.toString(16).padStart(2, '0')).join(
+      '',
+    );
+    try {
+      const { signature, key } = await api.signData(await api.getChangeAddress(), payload);
+      return { signature, key };
+    } catch (error) {
+      const { code, info } = walletError(error);
+      if (code === 3 || code === 2 || code === -3) throw new Error('The wallet declined to sign in.');
+      throw new Error(info ? `The wallet could not sign in: ${info}` : 'The wallet could not sign in.');
+    }
+  }, []);
+
   const disconnect = useCallback(() => {
     session.current = null;
     localStorage.removeItem(STORAGE_KEY);
@@ -172,8 +191,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [connect, refreshWallets]);
 
   const value = useMemo(
-    () => ({ wallets, state, connect, disconnect, refreshWallets, refreshAccount, signTx }),
-    [wallets, state, connect, disconnect, refreshWallets, refreshAccount, signTx],
+    () => ({ wallets, state, connect, disconnect, refreshWallets, refreshAccount, signTx, signMessage }),
+    [wallets, state, connect, disconnect, refreshWallets, refreshAccount, signTx, signMessage],
   );
   return <WalletContext value={value}>{children}</WalletContext>;
 }

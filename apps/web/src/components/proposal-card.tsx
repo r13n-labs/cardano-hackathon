@@ -4,7 +4,7 @@ import { ArrowRightIcon, CheckIcon, LoaderIcon, PlusIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { AutomationProposal, TradeProposal } from '../lib/chat.tsx';
-import { KeeperError, keeperConfigured, useRuleMutations } from '../lib/keeper.ts';
+import { KeeperError, useRuleMutations } from '../lib/keeper.ts';
 import { VENUE_NAMES } from '../lib/trade.ts';
 import { useWallet } from '../lib/wallet.tsx';
 
@@ -40,16 +40,13 @@ function Card({ title, terms, children }: { title: string; terms: [string, strin
 }
 
 function AutomationCard({ rule }: { rule: AutomationProposal }) {
-  const { state } = useWallet();
+  const { state, signMessage } = useWallet();
   const owner = state.status === 'connected' && state.networkId === 0 ? state.address : null;
-  const { create } = useRuleMutations(owner);
+  const { create } = useRuleMutations(owner, signMessage);
   const { kind: _kind, currentGapPct, netAdaNow, ...draft } = rule;
 
-  const blocked = !keeperConfigured
-    ? "The agent's service is not online on this site yet, so the rule cannot be saved here."
-    : owner === null
-      ? 'Connect a wallet on Preprod to add this to its vault.'
-      : null;
+  const blocked = owner === null ? 'Connect a wallet on Preprod to add this to its vault.' : null;
+  const noVault = create.error instanceof KeeperError && create.error.status === 404;
 
   return (
     <Card
@@ -98,9 +95,17 @@ function AutomationCard({ rule }: { rule: AutomationProposal }) {
           {blocked ? <p className="text-xs leading-relaxed text-muted-foreground">{blocked}</p> : null}
           {create.isError ? (
             <p role="alert" className="text-xs leading-relaxed text-destructive">
-              {create.error instanceof KeeperError && create.error.status === 404
-                ? 'This wallet has no vault yet. Create one on the Vault page first.'
-                : create.error.message}
+              {noVault ? (
+                <>
+                  This wallet has no vault yet.{' '}
+                  <Link to="/vault" className="underline underline-offset-4">
+                    Create one
+                  </Link>{' '}
+                  first, then come back: this draft stays here.
+                </>
+              ) : (
+                create.error.message
+              )}
             </p>
           ) : null}
         </>

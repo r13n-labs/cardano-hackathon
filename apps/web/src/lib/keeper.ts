@@ -1,15 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-// The protocol API (off-chain/src/keeper/server.ts): every user's agent vault, its automations and activity, the
-// live market, and unsigned transactions for the browser wallet to sign. In development it runs beside the app on
-// localhost:8790 (`just frontend`). A production build uses it only when VITE_KEEPER_URL names a hosted one, so a
-// public site never sends its visitors' browsers to their own localhost.
+// The agent vault's API: every user's vault, its automations and activity, the live market, and unsigned transactions
+// for the browser wallet to sign. It runs inside this app's own Worker. `just frontend` sets VITE_KEEPER_URL to use a
+// keeper on this machine instead, which has no sign-in because nobody else can reach it.
 
-const KEEPER_URL: string | undefined =
-  import.meta.env.VITE_KEEPER_URL || (import.meta.env.DEV ? 'http://localhost:8790' : undefined);
+const LOCAL_KEEPER: string | undefined = import.meta.env.VITE_KEEPER_URL;
+const KEEPER_URL = LOCAL_KEEPER || '/api/keeper';
 
-/** False on a deployment without a protocol API: the vault and automations cannot be reached there. */
-export const keeperConfigured = KEEPER_URL !== undefined;
+/** Whether the app talks to a keeper someone started by hand, so a page can say how to start it. */
+export const localKeeper = Boolean(LOCAL_KEEPER);
 
 export type Venue = 'minswap' | 'sundae';
 
@@ -33,7 +32,6 @@ export interface VaultInfo {
   ada: number;
   token: number;
   tokenUnit: string;
-  assets: { unit: string; quantity: string }[];
   spentThisPeriodAda: number;
   dailyLimitAda: number;
   agentKeyHash: string;
@@ -95,30 +93,40 @@ export class KeeperError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  if (KEEPER_URL === undefined) throw new KeeperError('The vault service is not online here yet.', 0);
+async function call<T>(path: string, init?: RequestInit, token?: string): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${KEEPER_URL}${path}`, {
       ...init,
-      ...(init?.body ? { headers: { 'content-type': 'application/json' } } : {}),
+      headers: {
+        ...(init?.body ? { 'content-type': 'application/json' } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
     });
   } catch (cause) {
     if (init?.signal?.aborted) throw cause;
-    throw new KeeperError('The protocol API is not running. Start it with `just frontend`.', 0);
+    throw new KeeperError(
+      localKeeper ? 'The keeper is not running. Start it with `just frontend`.' : 'The vault service did not answer.',
+      0,
+    );
   }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const message =
-      typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string'
-        ? body.error
-        : `The protocol API answered ${response.status}.`;
-    throw new KeeperError(message, response.status);
+    throw new KeeperError(errorMessage(body) ?? `The vault service answered ${response.status}.`, response.status);
   }
   return body as T;
 }
 
-const post = <T>(path: string, body: unknown) => call<T>(path, { method: 'POST', body: JSON.stringify(body) });
+/** The Worker wraps an error as `{ error: { message } }`; a local keeper sends `{ error: "…" }`. */
+function errorMessage(body: unknown): string | null {
+  if (typeof body !== 'object' || body === null || !('error' in body)) return null;
+  const { error } = body;
+  if (typeof error === 'string') return error;
+  return typeof error === 'object' && error !== null && 'message' in error ? String(error.message) : null;
+}
+
+const post = <T>(path: string, body: unknown, token?: string) =>
+  call<T>(path, { method: 'POST', body: JSON.stringify(body) }, token);
 
 const vaultPath = (owner: string) => `/vaults/${encodeURIComponent(owner)}`;
 
@@ -126,9 +134,8 @@ export function useKeeperHealth() {
   return useQuery({
     queryKey: ['keeper', 'health'],
     queryFn: ({ signal }) => call<KeeperHealth>('/health', { signal }),
-    enabled: keeperConfigured,
     retry: false,
-    refetchInterval: (query) => (query.state.status === 'error' ? 5_000 : 60_000),
+    refetchInterval: (query) => (localKeeper && query.state.status === 'error' ? 5_000 : 60_000),
   });
 }
 
@@ -136,8 +143,7 @@ export function useMarket() {
   return useQuery({
     queryKey: ['keeper', 'market'],
     queryFn: ({ signal }) => call<Market | null>('/market', { signal }),
-    enabled: keeperConfigured,
-    refetchInterval: 5_000,
+    refetchInterval: 15_000,
     retry: false,
   });
 }
@@ -147,7 +153,7 @@ export function useVault(owner: string | null) {
     queryKey: ['keeper', 'vault', owner],
     queryFn: ({ signal }) => call<VaultStatus>(vaultPath(owner ?? ''), { signal }),
     enabled: owner !== null,
-    refetchInterval: 10_000,
+    refetchInterval: 15_000,
     retry: false,
   });
 }
@@ -166,24 +172,72 @@ export function useActivity(owner: string | null, enabled: boolean) {
     queryKey: ['keeper', 'activity', owner],
     queryFn: ({ signal }) => call<Activity[]>(`${vaultPath(owner ?? '')}/activity?limit=60`, { signal }),
     enabled: owner !== null && enabled,
-    refetchInterval: 5_000,
+    refetchInterval: 15_000,
     retry: false,
   });
 }
 
-export function useRuleMutations(owner: string | null) {
+/** Signs a message with the connected wallet: `signMessage` from `useWallet`. */
+type SignMessage = (message: string) => Promise<{ signature: string; key: string }>;
+
+const sessionKey = (owner: string) => `ch.session.${owner}`;
+
+/** The owner's session token for this tab, if they have signed in and it has not expired. */
+function readSession(owner: string): string | null {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(sessionKey(owner)) ?? 'null');
+    if (typeof saved !== 'object' || saved === null || !('token' in saved) || !('expiresAt' in saved)) return null;
+    return Date.parse(String(saved.expiresAt)) > Date.now() ? String(saved.token) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function signIn(owner: string, signMessage: SignMessage): Promise<string> {
+  const { message } = await post<{ message: string }>(`${vaultPath(owner)}/challenge`, {});
+  const signed = await signMessage(message);
+  const session = await post<{ token: string; expiresAt: string }>(`${vaultPath(owner)}/sign-in`, {
+    message,
+    ...signed,
+  });
+  sessionStorage.setItem(sessionKey(owner), JSON.stringify(session));
+  return session.token;
+}
+
+/** Runs a change as the vault's owner. The wallet signs a message the first time, and again once that expires. */
+async function asOwner<T>(owner: string, signMessage: SignMessage, run: (token?: string) => Promise<T>): Promise<T> {
+  if (localKeeper) return run();
+  const saved = readSession(owner);
+  if (saved) {
+    try {
+      return await run(saved);
+    } catch (error) {
+      if (!(error instanceof KeeperError) || error.status !== 401) throw error;
+      sessionStorage.removeItem(sessionKey(owner));
+    }
+  }
+  return run(await signIn(owner, signMessage));
+}
+
+export function useRuleMutations(owner: string | null, signMessage: SignMessage) {
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ['keeper', 'rules', owner] });
   const path = `${vaultPath(owner ?? '')}/rules`;
+  const change = <T>(run: (token?: string) => Promise<T>) => asOwner(owner ?? '', signMessage, run);
   return {
-    create: useMutation({ mutationFn: (rule: NewRule) => post<ArbRule>(path, rule), onSuccess: refresh }),
+    create: useMutation({
+      mutationFn: (rule: NewRule) => change((token) => post<ArbRule>(path, rule, token)),
+      onSuccess: refresh,
+    }),
     toggle: useMutation({
       mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
-        call<ArbRule>(`${path}/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+        change((token) =>
+          call<unknown>(`${path}/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }, token),
+        ),
       onSuccess: refresh,
     }),
     remove: useMutation({
-      mutationFn: (id: string) => call<unknown>(`${path}/${id}`, { method: 'DELETE' }),
+      mutationFn: (id: string) => change((token) => call<unknown>(`${path}/${id}`, { method: 'DELETE' }, token)),
       onSuccess: refresh,
     }),
   };
@@ -191,7 +245,8 @@ export function useRuleMutations(owner: string | null) {
 
 export const keeperTx = {
   createVault: (owner: string, dailyLimitAda: number) => post<UnsignedTx>('/tx/vault/create', { owner, dailyLimitAda }),
-  deposit: (owner: string, ada: number) => post<UnsignedTx>('/tx/vault/deposit', { owner, ada }),
+  deposit: (owner: string, amount: { ada: number } | { token: number }) =>
+    post<UnsignedTx>('/tx/vault/deposit', { owner, ...amount }),
   close: (owner: string) => post<UnsignedTx>('/tx/vault/close', { owner }),
   submit: (tx: string, witnessSet: string) => post<{ txHash: string }>('/tx/submit', { tx, witnessSet }),
 };

@@ -14,6 +14,17 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "@ch/off-chain#typecheck": {
+      "cache": false
+    },
+    "@ch/off-chain#build": {
+      "cache": false
+    },
+    "@ch/web#build": {
+      "dependsOn": ["^build", "@ch/off-chain#build"],
+      "outputs": ["dist/**"],
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true

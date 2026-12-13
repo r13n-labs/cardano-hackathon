@@ -27,10 +27,10 @@ interface DemoVaultInfo {
 }
 
 /**
- * Shown on a site that has no agent service: the team's own preprod vault, read from the chain. Nothing here can be
- * changed or signed.
+ * The team's own preprod vault, read from the chain, for visitors without one. Nothing here can be changed or signed.
+ * `note` says what the visitor needs for their own.
  */
-export function DemoVault() {
+export function DemoVault({ note }: { note: string }) {
   const vault = useQuery({
     queryKey: ['vault', 'demo'],
     queryFn: ({ signal }) => getJson<DemoVaultInfo>('/api/vault/demo', signal),
@@ -41,8 +41,7 @@ export function DemoVault() {
     <div className="flex flex-col gap-4">
       <section className="enter flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-dashed border-foreground/25 px-5 py-4">
         <p className="max-w-[72ch] text-[13px] leading-relaxed text-muted-foreground">
-          The agent's service is not online on this site yet, so you cannot open your own vault here. This is our demo
-          vault on preprod, read live from the chain.
+          {note} Until then, this is our demo vault on preprod, read live from the chain.
         </p>
         {vault.data ? (
           <a

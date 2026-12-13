@@ -1,6 +1,7 @@
 import { Button } from '@ch/ui/components/button';
 import { Input } from '@ch/ui/components/input';
 import { ToggleChip } from '@ch/ui/components/toggle-chip';
+import { Link } from '@tanstack/react-router';
 import { LoaderIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { type FormEvent, type ReactNode, useState } from 'react';
 
@@ -24,6 +25,7 @@ import {
   useVault,
   type Venue,
 } from '../lib/keeper.ts';
+import { useWallet } from '../lib/wallet.tsx';
 
 export function AutomationsPage() {
   const health = useKeeperHealth();
@@ -31,7 +33,7 @@ export function AutomationsPage() {
     <>
       <PageHeader
         title="Automations"
-        description="The agent checks your rules every 20 seconds. When one matches, it trades from your vault, within the vault's limits."
+        description="The agent checks your rules every minute. When one matches, it trades from your vault, within the vault's limits."
       />
       <div className="flex flex-col gap-4">
         {/* Prices are public: shown before any wallet connects. */}
@@ -53,11 +55,36 @@ function AutomationsBody({ owner, health }: { owner: string; health: KeeperHealt
   return (
     <div className="enter-2 grid gap-4 lg:grid-cols-12">
       <div className="flex flex-col gap-4 lg:col-span-7">
+        {vault.data.vault?.token === 0 ? <NeedsToken token={token} /> : null}
         <Rules owner={owner} token={token} />
         <NewRuleForm owner={owner} token={token} />
       </div>
       <ActivityFeed owner={owner} className="lg:col-span-5" />
     </div>
+  );
+}
+
+/** A trade buys and sells at the same moment, so the agent can only sell what the vault held before it. */
+function NeedsToken({ token }: { token: string }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-dashed border-foreground/25 px-5 py-4 text-[13px] leading-relaxed">
+      <p className="text-muted-foreground">
+        Your vault holds no {token} yet. Each trade sells some on one exchange while buying it back on the other, so the
+        agent needs a little to start with: about 10 {token} covers a 15 ADA rule.
+      </p>
+      <p className="flex flex-wrap gap-x-5 gap-y-1">
+        <Link
+          to="/trade"
+          search={{ side: 'buy', amount: '25' }}
+          className="text-link underline-offset-4 hover:underline"
+        >
+          1. Buy {token} on Trade
+        </Link>
+        <Link to="/vault" className="text-link underline-offset-4 hover:underline">
+          2. Add it to your vault
+        </Link>
+      </p>
+    </section>
   );
 }
 
@@ -157,14 +184,17 @@ function DemoControls() {
 }
 
 function Rules({ owner, token }: { owner: string; token: string }) {
+  const { signMessage } = useWallet();
   const rules = useRules(owner, true);
-  const { toggle, remove } = useRuleMutations(owner);
+  const { toggle, remove } = useRuleMutations(owner, signMessage);
+  const failed = toggle.error ?? remove.error;
+  const changing = toggle.isPending || remove.isPending;
 
   return (
     <section className="flex flex-col rounded-2xl bg-card ring-1 ring-border">
       <header className="flex items-baseline justify-between gap-2 px-5 pt-5 pb-3">
         <h2 className="text-[15px]">Your rules</h2>
-        <span className="text-xs text-muted-foreground">Checked in order; at most one trade per tick</span>
+        <span className="text-xs text-muted-foreground">Checked in order, one trade at a time</span>
       </header>
       {rules.isError ? (
         <div className="px-5 pb-5">
@@ -179,6 +209,11 @@ function Rules({ owner, token }: { owner: string; token: string }) {
       {rules.data?.length === 0 ? (
         <p className="px-5 pb-5 text-[13px] text-muted-foreground">No rules yet. Add one below.</p>
       ) : null}
+      {failed ? (
+        <div className="px-5 pb-5">
+          <Notice>{failed.message}</Notice>
+        </div>
+      ) : null}
       <ul className="flex flex-col divide-y divide-border border-t empty:border-t-0">
         {rules.data?.map((rule) => (
           <li key={rule.id} className="flex flex-col gap-3 px-5 py-4">
@@ -187,12 +222,19 @@ function Rules({ owner, token }: { owner: string; token: string }) {
               <div className="flex shrink-0 items-center gap-1">
                 <ToggleChip
                   pressed={rule.enabled}
+                  disabled={changing}
                   onPressedChange={(enabled) => toggle.mutate({ id: rule.id, enabled })}
                   className="h-8 text-xs"
                 >
                   {rule.enabled ? 'On' : 'Off'}
                 </ToggleChip>
-                <Button size="icon-sm" variant="ghost" aria-label="Delete rule" onClick={() => remove.mutate(rule.id)}>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="Delete rule"
+                  disabled={changing}
+                  onClick={() => remove.mutate(rule.id)}
+                >
                   <Trash2Icon />
                 </Button>
               </div>
@@ -249,7 +291,8 @@ const FIELDS: { key: Exclude<keyof NewRule, 'text'>; label: string; unit: string
 ];
 
 function NewRuleForm({ owner, token }: { owner: string; token: string }) {
-  const { create } = useRuleMutations(owner);
+  const { signMessage } = useWallet();
+  const { create } = useRuleMutations(owner, signMessage);
   const [draft, setDraft] = useState<Record<keyof NewRule, string>>(
     () =>
       Object.fromEntries(Object.entries(DEFAULT_RULE).map(([k, v]) => [k, String(v)])) as Record<keyof NewRule, string>,
@@ -315,6 +358,9 @@ function NewRuleForm({ owner, token }: { owner: string; token: string }) {
           {create.isPending ? <LoaderIcon className="animate-spin" /> : <PlusIcon />}
           Add rule
         </Button>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Your wallet signs a short message the first time, to prove the vault is yours. It moves nothing.
+        </p>
         {error ? <Notice>{error}</Notice> : null}
         {create.isError ? <Notice>{create.error.message}</Notice> : null}
       </form>

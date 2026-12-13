@@ -89,7 +89,7 @@ export class VaultKeeper extends DurableObject<Env> {
   /** A message for the owner's wallet to sign. Signing it starts a session; it moves nothing. */
   challenge(address: string): Promise<Outcome<{ message: string }>> {
     return attempt(() => {
-      const owner = ownerOf(address);
+      const owner = this.#ownerWithVault(address);
       const expiresMs = Date.now() + CHALLENGE_MS;
       const message = [
         'Cardano Hackathon: sign in to manage your automations.',

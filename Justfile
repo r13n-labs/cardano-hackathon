@@ -35,7 +35,8 @@ test-integration:
 
 # --- The app ---
 # Run everything against preprod with one command: the protocol API (the
-# keeper, http://localhost:8790) and the web app with its Worker. Needs
+# keeper, http://localhost:8790) and the web app with its Worker, pointed at that
+# keeper instead of the one inside the Worker. Needs
 # off-chain/.env.local (MNEMONIC, AGENT_MNEMONIC, BLOCKFROST_PROJECT_ID: see
 # off-chain/.env.example) and apps/worker/.dev.vars (see README). Ctrl-C stops both.
 frontend:
@@ -45,7 +46,7 @@ frontend:
     (cd off-chain && KEEPER_PRICES="${KEEPER_PRICES:-live}" \
       KEEPER_TOKEN="${KEEPER_TOKEN:-2683585ff7507ed47ab20d4343a30bd656bed81d8e9c510ffed820b074555344}" \
       pnpm exec tsx src/keeper/main.ts) &
-    pnpm dev
+    VITE_KEEPER_URL=http://localhost:8790 pnpm dev
 
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain

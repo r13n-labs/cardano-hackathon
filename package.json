@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "pnpm --filter @ch/web dev",
+    "dev": "pnpm --filter @ch/off-chain bundle-blueprint && pnpm --filter @ch/web dev",
     "build": "turbo run build --filter=./apps/* --filter=./packages/*",
     "typecheck": "turbo run typecheck --filter=./apps/* --filter=./packages/*",
     "test": "turbo run test --filter=./apps/* --filter=./packages/*",
