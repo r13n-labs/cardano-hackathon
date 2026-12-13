@@ -6,10 +6,9 @@ for you without ever holding your keys: it acts from an **agent vault**, an on-c
 may go, how much per day) are enforced by Cardano validators, not by the assistant. The vault runs on **preprod**
 today, trading on Minswap V2 and SundaeSwap V4; see [Deployed on preprod](#deployed-on-preprod).
 
-**Live app:** https://cardano-hackathon.r13n.workers.dev. Everything except your own vault works there, including real
-preprod trades from your wallet. Creating a vault and running automations also need the protocol API, which is not
-hosted yet: run `just frontend` for those (see [Protocol API](#protocol-api)). The hosted Vault page shows our demo
-vault, read from the chain.
+**Live app:** https://cardano-hackathon.r13n.workers.dev. Everything runs there, on one Cloudflare Worker: research, trades
+from your wallet, your own agent vault, and the keeper that runs its automations. Connect a wallet that is on Preprod;
+test ADA is free from the [Cardano faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
 
 Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 [cardano-init](https://github.com/input-output-hk/cardano-init) and composes IOG's
@@ -26,16 +25,16 @@ Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 | Portfolio | ADA, staking rewards and native tokens for a connected CIP-30 wallet (Lace, Eternl, …) or any pasted address. A stake address reads the whole wallet account. |
 | Assistant | Answers questions about protocols, yields, lending rates and wallet balances, prices a trade, and turns a sentence like "arb ADA/tUSD when the gap is over 1%, 15 ADA a trade" into a rule you can add to your vault. It only drafts: you save the rule, and your wallet signs the trade. |
 | Agent vault (preprod) | An on-chain vault the user owns and the agent co-signs. Our `vault_guard` lets vault funds go only to Minswap V2 / SundaeSwap V4 order scripts or the owner, makes every DEX order pay its result and refund to the vault's inbox and be cancellable only by the owner, and the agent pays every fee itself; a daily cap limits the outflow. Tested end to end on preprod with a real Minswap swap. |
-| Keeper | The automation service (`off-chain/src/keeper`): watches the Minswap and Sundae prices, and when an arbitrage rule fires, buys where the token is cheap and sells where it is dear, both orders paid from the vault in one transaction. Sweeps DEX results from the inbox, logs every check and trade, and serves an HTTP API for the app. |
-| Vault and Automations pages | Create a vault, deposit and close it from a browser wallet (two signatures to create); see the balance, the daily spend against the cap and the on-chain rules. Watch live Minswap and SundaeSwap prices and the gap, add, pause and delete arbitrage rules, and follow the keeper's checks, trades and sweeps with links to each transaction. Where no keeper is running, both pages show the team's demo vault, read live from the chain. |
+| Keeper | The agent's automation service, running inside the Worker: every minute it compares the Minswap and SundaeSwap prices, and when an arbitrage rule matches, buys where the token is cheap and sells where it is dear, both orders paid from the vault in one transaction. It collects what the exchanges pay out and logs every check and trade. The same keeper also runs as a Node service for local work. |
+| Vault and Automations pages | Create a vault, add ADA or tUSD and close it from a browser wallet (two signatures to create); see the balance, the daily spend against the cap and the on-chain rules. Watch both exchanges' prices and the gap, add, pause and delete arbitrage rules after signing in with the wallet, and follow the keeper's checks, trades and collections with links to each transaction. Visitors without a wallet see the team's demo vault, read live from the chain. |
 
 Every figure shows where it came from and how old it is. Data the app bundled at build time is labelled as a snapshot,
 stale data is flagged, and missing values stay blank instead of becoming zero.
 
-Research is mainnet data; everything that moves funds runs on preprod. The app asks a wallet to sign in two places: the
-Trade page (an order or its cancellation, built by the Worker) and the Vault page (create, deposit, close, built by the
-protocol API). The wallet always shows the transaction first. The Vault and Automations pages talk to the protocol API (`just frontend` starts it beside the app; `VITE_KEEPER_URL` points the app
-elsewhere).
+Research is mainnet data; everything that moves funds runs on preprod. The app asks a wallet to sign a transaction in two
+places: the Trade page (an order or its cancellation) and the Vault page (create, deposit, close). The Worker builds
+them, and the wallet always shows the transaction first. Changing automations asks for one signed message instead,
+which proves the vault is yours and moves nothing.
 
 ## Architecture
 
@@ -53,8 +52,9 @@ flowchart LR
   Cron[Cron, every minute] --> Ingest[Ingestion job<br/>one dataset per tick] --> Providers[(DefiLlama, Liqwid,<br/>Kraken)]
   Ingest --> Research
   UI -->|CIP-30: address, signatures| Wallet[Browser wallet]
-  UI -->|vault, automations| Keeper[Keeper and protocol API<br/>off-chain/src/keeper, Node]
-  Keeper -->|unsigned owner transactions| UI
+  API --> Keeper[Keeper Durable Object<br/>vaults, rules, sign-in, agent key]
+  Cron --> Keeper
+  Keeper --> Chain
   Keeper -->|agent trades and sweeps| Vault[Agent vault on preprod<br/>smart wallet, vault_guard, daily cap]
   Vault -->|orders| DEX[Minswap V2, SundaeSwap V4]
   DEX -->|results and refunds| Inbox[vault_inbox]
@@ -64,11 +64,11 @@ flowchart LR
 | Path | What | Runtime |
 | --- | --- | --- |
 | `apps/web` | Vite + React workspace: TanStack Router and Query, Tailwind CSS, components from `packages/ui` | Browser |
-| `apps/worker` | Hono API, D1 schema and migrations, data ingestion on cron, trade building, the assistant's Durable Objects | Cloudflare Workers |
+| `apps/worker` | Hono API, D1 schema and migrations, data ingestion on cron, trade building, and Durable Objects for the assistant and the keeper | Cloudflare Workers |
 | `packages/domain` | Cardano networks, asset ids, exact bigint amounts, bech32 addresses, public error codes | Anywhere |
 | `packages/data` | DefiLlama, Liqwid and Kraken parsers: zod-validated, with provenance | Anywhere |
 | `packages/adapters` | Minswap V2 and SundaeSwap V4: pool readers, quotes and order datums, tested byte for byte against real preprod orders | Anywhere |
-| `packages/cardano` | Chain readers (Koios for preprod and mainnet, Blockfrost-compatible for the local Yaci devnet) and the wallet-signature merge | Anywhere |
+| `packages/cardano` | Chain readers (Koios for preprod and mainnet, Blockfrost-compatible for the local Yaci devnet) wallet signatures (transactions and messages) and the agent's key | Anywhere |
 | `packages/jobs` | Durable job claims in D1: leases fenced on the attempt, and an outbox written in the same transaction | Workers |
 | `packages/agent-runtime` | The bounded agent: an exact tool registry, per-turn tool and time budgets, free models only | Workers |
 | `packages/ui` | shadcn components on Base UI with the app theme | Browser |
@@ -82,9 +82,15 @@ flowchart LR
   wallet then signs. The host, not the model, works out what a rule would earn after fees. There is no signing,
   submission, HTTP or write tool, and a tool outside the approved list is refused before it runs. Text from outside
   sources reaches the model wrapped as untrusted data.
-- **The Worker never holds keys.** It builds an unsigned order from the wallet's address and reads the pool itself, so a
-  browser cannot supply a false price. When the signature comes back, it is verified against that exact transaction and
-  added without touching the body, so what is sent is what was signed.
+- **The Worker never holds a user's key.** It builds an unsigned transaction from the wallet's address and reads the pool
+  itself, so a browser cannot supply a false price. When the signature comes back, it is verified against that exact
+  transaction and added without touching the body, so what is sent is what was signed.
+- **The agent's key is worth little on its own.** The keeper holds one key, as a Worker secret. Every vault's on-chain
+  rules limit it to orders on the two exchanges that pay back into the same vault, within the owner's daily limit. It
+  cannot withdraw, pay itself or cancel an order, and it pays its own network fees.
+- **Only a vault's owner can steer its agent.** Adding, pausing or deleting a rule needs a session that starts with a
+  message signed by the owner's wallet (CIP-30 `signData`, CIP-8). The Worker checks the signature, that the key is the
+  vault owner's, and that it handed out that message itself, once, in the last five minutes.
 - **Limits live in the host, not the prompt.** Each turn gets at most 12 tool calls and 90 seconds, each client a
   rate limit, and the deployment a cap on concurrent runs. Only free OpenRouter models are accepted, with no paid
   fallback.
@@ -108,8 +114,9 @@ cp apps/worker/.dev.vars.example apps/worker/.dev.vars
 pnpm dev                                         # one dev server: the web app and the Worker
 ```
 
-To run the whole app against preprod, including the protocol API that the vault and automations use, run
-`just frontend` instead: it starts the keeper (see [Protocol API](#protocol-api)) and `pnpm dev` together.
+The vault needs its compiled contracts: run `just build` once (it needs [Aiken](https://aiken-lang.org)) before
+`pnpm dev`, and set `AGENT_SIGNING_KEY` in `.dev.vars` to 64 hex characters. `just frontend` starts the app with the
+Node keeper instead of the Worker's own (see [Protocol API](#protocol-api)).
 
 Open the URL Vite prints. Research, yields and portfolio work without any keys. For the assistant, add an
 [OpenRouter](https://openrouter.ai) key to `apps/worker/.dev.vars`; without one, chat says it is unavailable and
@@ -146,14 +153,14 @@ own database.
 | `PI_MODEL_ID` | The assistant's OpenRouter model. Only free models (`…:free` or `openrouter/free`) are accepted. |
 | `AGENT_GUEST_TURNS_PER_15_MIN`, `AGENT_MAX_ACTIVE_RUNS` | Per-client and deployment-wide limits on assistant turns. |
 | `OPENROUTER_API_KEY` (secret) | Model access for the assistant. |
-| `KOIOS_API_TOKEN` (secret, optional) | Higher rate limits for balance reads. |
+| `AGENT_SIGNING_KEY` (secret) | The vault agent's Ed25519 key, as 64 hex characters. Preprod only. Its address needs some test ADA for network fees. |
+| `KOIOS_API_TOKEN` (secret, optional) | Higher rate limits for everything read from the chain. |
 | `DEVNET_INDEXER_URL` (optional) | Read balances from a local Yaci devnet when `CARDANO_NETWORK=devnet`. |
 
 The preprod database id in `wrangler.jsonc` is the deployed one; the mainnet id is a placeholder. To deploy your own
 copy, create a D1 database, put its id in `wrangler.jsonc`, apply the migrations with
-`wrangler d1 migrations apply <name> --remote`, then run `pnpm build` and `wrangler deploy` in `apps/web`. The first
-deploy needs `--secrets-file` with `OPENROUTER_API_KEY`. The web build calls a protocol API only when
-`VITE_KEEPER_URL` is set; without it, the Vault and Automations pages say the service is not online.
+`wrangler d1 migrations apply <name> --remote`, then run `just build` (the contracts go into the Worker), `pnpm build`,
+and `wrangler deploy` in `apps/web`. The first deploy needs `--secrets-file` with both secrets.
 
 ### Dependency policy
 
@@ -213,26 +220,31 @@ a [Demeter](https://demeter.run) API key (`DEMETER_API_KEY`).
 
 ## Protocol API
 
-The keeper (`off-chain/src/keeper/`) is also the API the web app uses for everything on-chain: every user's vault,
-its automations and activity, the live market, and the transactions a user signs. It runs as a Node service next to
-the Worker (it keeps a loop running, which a Worker cannot), on `http://localhost:8790` by default. A vault is
-addressed by its owner's wallet address; the server never holds a user's keys.
+The keeper is also the API for everything vault-related: every user's vault, its automations and activity, the live
+market, and the transactions a user signs. A vault is addressed by its owner's wallet address, and no user's key ever
+reaches the server. It runs in two places with the same trading logic (`off-chain/src/keeper/`):
+
+- **In the Worker** (`apps/worker/src/keeper/`), under `/api/keeper`. One Durable Object keeps the records and, woken by
+  cron every minute, works through the vaults that have something to do. This is what the live app uses.
+- **As a Node service** on `http://localhost:8790`, started by `just frontend`, for work on one machine. It has no
+  sign-in, so it listens on localhost only and answers only pages served from there. It can also run on simulated
+  prices.
 
 | Endpoint | What |
 | --- | --- |
 | `GET /market` | Live Minswap and Sundae prices and the gap |
 | `GET /vaults/:owner` | The vault: ADA, tokens, today's spending against the limit, the inbox (`vault: null` if none) |
-| `GET`, `POST /vaults/:owner/rules`; `PATCH`, `DELETE /vaults/:owner/rules/:id` | The vault's automations |
+| `POST /vaults/:owner/challenge`, `/vaults/:owner/sign-in` | A message for the owner's wallet to sign, then a session for it (Worker only) |
+| `GET`, `POST /vaults/:owner/rules`; `PATCH`, `DELETE /vaults/:owner/rules/:id` | The vault's automations. In the Worker, changes need `Authorization: Bearer <session>` |
 | `GET /vaults/:owner/activity` | Every check, trade and sweep, newest first |
 | `POST /tx/vault/create` | `{ owner, dailyLimitAda }`: the member list, then (call again) the vault |
-| `POST /tx/vault/deposit`, `/tx/vault/close`, `/tx/sundae/cancel` | Unsigned transactions for the owner |
+| `POST /tx/vault/deposit`, `/tx/vault/close` | Unsigned transactions for the owner. The Node service also has `/tx/sundae/cancel` |
 | `POST /tx/submit` | `{ tx, witnessSet }`: adds the wallet's CIP-30 witness set and submits |
 
 Transactions come back unsigned (`{ tx, txHash }`); the browser wallet signs them with `signTx(tx, true)` and the
 app posts the witness set to `/tx/submit`. A 409 means "not yet" (for example, waiting for the member list to
-confirm before the vault can be built). The API is unauthenticated in this hackathon build: anyone can read a vault
-or edit its automations, but a rule can only steer the agent within the vault's on-chain limits, and every
-owner transaction needs the owner's signature.
+confirm before the vault can be built). Reading is open, like the chain itself: anyone who knows a vault's owner can
+see its rules and activity.
 
 ## Deployed on preprod
 
@@ -280,8 +292,8 @@ Sundae's fixed-price pool and 2.01 on Minswap, a 6.3% gap):
    closes it. Next: partial withdrawals, editing the rules in place, and an on-chain slippage check.
 2. **Trading from your wallet, built and on preprod.** Swaps on both exchanges, limit orders on Minswap, open orders and
    cancellation. Next: more pairs, then mainnet.
-3. **Automations, built and on preprod.** The keeper, its API, the Automations page, and rules drafted from chat. Next:
-   hosting the keeper behind wallet sign-in (its API is unauthenticated today), and rules beyond price gaps.
+3. **Automations, built and on preprod.** The keeper, its API, the Automations page, and rules drafted from chat, all
+   hosted in the Worker behind wallet sign-in. Next: more pairs, and rules beyond price gaps.
 4. **Lending and an MCP server.** Liqwid's rates are in the app; lending from it is next, then a Cardano MCP server so
    other agents can use the same data.
 

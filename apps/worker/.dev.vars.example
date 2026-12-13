@@ -4,7 +4,10 @@
 # unavailable and everything else keeps working.
 OPENROUTER_API_KEY=
 
-# Optional: a Koios API token for higher rate limits on balance reads. The public tier works without one.
+# The vault agent's Ed25519 key: 64 hex characters, for example from `openssl rand -hex 32`. Preprod only.
+AGENT_SIGNING_KEY=
+
+# Optional: a Koios API token for higher rate limits on chain reads. The public tier works without one.
 KOIOS_API_TOKEN=
 
 # Optional: point balance reads at a local Yaci devnet (set CARDANO_NETWORK=devnet as well).

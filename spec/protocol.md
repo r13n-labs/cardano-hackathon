@@ -139,17 +139,21 @@ second asset.
 - **Agent service:** holds the agent key, builds vault transactions, runs a
   local copy of the rules before submitting (so it fails fast, but the chain
   is what enforces them).
-- **Keeper** (`off-chain/src/keeper/`, `just -f off-chain/Justfile keeper`):
-  every tick (default 20 s) it sweeps the vault's inbox, reads the Minswap and
+- **Keeper** (`off-chain/src/keeper/`): hosted inside the Worker
+  (`apps/worker/src/keeper/`, one tick a minute), or run locally as a Node
+  service (`just -f off-chain/Justfile keeper`, every 20 s by default). On each
+  tick it sweeps the vault's inbox, reads the Minswap and
   Sundae pools, and checks each arbitrage rule (min gap, trade size,
   slippage, min profit, cooldown). When a rule fires it buys the token where
   it is cheap and sells the same amount where it is dear: two orders paid
   from the vault in one transaction, signed by the agent, so the vault's
-  on-chain rules apply. Every check, trade and sweep is logged.
-  HTTP API on port 8790 for the web app and the chat assistant:
-  `GET /status`, `GET|POST /rules`, `PATCH|DELETE /rules/:id`,
-  `GET /activity`, and `POST /demo/push` (moves a fake pool's price).
-  Prices are fake (`KEEPER_PRICES=fake`, local tests) or live
+  on-chain rules apply. It waits while the vault's daily limit is used up, and
+  sweeps at most eight inbox UTxOs at a time, since anyone can pay into the
+  inbox. Every check, trade and sweep is logged. Its HTTP API is described in
+  the README. Hosted, changing a vault's rules needs a session started by a
+  message the owner's wallet signed (CIP-8); the local service has no sign-in
+  and answers only its own machine.
+  Local prices are fake (`KEEPER_PRICES=fake`, local tests) or live
   (`KEEPER_PRICES=live`): Minswap V2 pools read through Koios, SundaeSwap V4
   pools through Sundae's API. Sundae's preprod ADA/tUSD pool is constant-sum
   (a fixed price), and the keeper quotes it at that price, not the reserve
