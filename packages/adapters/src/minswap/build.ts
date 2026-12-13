@@ -1,5 +1,6 @@
-import { bech32Decode, bech32Encode } from '@ch/domain/address';
+import { bech32Decode } from '@ch/domain/address';
 
+import { addressData, bytes, constr, int, testnetScriptAddress } from '../encode.ts';
 import { DatumError, type PlutusJson } from '../plutus-json.ts';
 import type { OrderAddress } from './order.ts';
 import type { AssetClass } from './pool.ts';
@@ -53,9 +54,9 @@ export function encodeSwapExactIn(params: SwapExactInParams): PlutusJson {
   ]);
   return constr(0, [
     constr(0, [bytes(params.owner)]),
-    address(params.refundReceiver),
+    addressData(params.refundReceiver),
     constr(0, []),
-    address(params.successReceiver),
+    addressData(params.successReceiver),
     constr(0, []),
     constr(0, [bytes(params.lpAsset.policyId), bytes(params.lpAsset.assetNameHex)]),
     step,
@@ -70,9 +71,7 @@ export function encodeSwapExactIn(params: SwapExactInParams): PlutusJson {
 export function orderAddress(stakeKeyHash: string | null, network: 'preprod' | 'mainnet'): string {
   if (network !== 'preprod') throw new DatumError('Only the preprod order script is configured.');
   if (stakeKeyHash === null) return MINSWAP_V2_PREPROD.orderAddress;
-  if (!/^[0-9a-f]{56}$/.test(stakeKeyHash)) throw new DatumError('A stake key hash is 28 bytes of hex.');
-  // Header 0x10: script payment credential, key stake credential, testnet.
-  return bech32Encode('addr_test', hexToBytes(`10${MINSWAP_V2_PREPROD.orderScriptHash}${stakeKeyHash}`));
+  return testnetScriptAddress(MINSWAP_V2_PREPROD.orderScriptHash, stakeKeyHash);
 }
 
 export interface AssetAmount {
@@ -105,30 +104,4 @@ export function receiverFromAddress(bech32: string): Receiver {
   // Types 0-3 are base addresses (a stake credential follows); 6-7 are enterprise (none).
   const stake: Credential | null = type <= 3 ? { kind: type & 2 ? 'script' : 'key', hash: hex.slice(58, 114) } : null;
   return { paymentCredential: payment, stakeCredential: stake };
-}
-
-function address(receiver: Receiver): PlutusJson {
-  const credential = (c: Credential) => constr(c.kind === 'key' ? 0 : 1, [bytes(c.hash)]);
-  return constr(0, [
-    credential(receiver.paymentCredential),
-    receiver.stakeCredential ? constr(0, [constr(0, [credential(receiver.stakeCredential)])]) : constr(1, []),
-  ]);
-}
-
-function constr(index: number, fields: PlutusJson[]): PlutusJson {
-  return { constructor: index, fields };
-}
-
-function bytes(hex: string): PlutusJson {
-  if (!/^(?:[0-9a-f]{2})*$/.test(hex)) throw new DatumError('Expected lowercase hex.');
-  return { bytes: hex };
-}
-
-function int(value: bigint): PlutusJson {
-  if (value < 0n) throw new DatumError('Order amounts are never negative.');
-  return { int: value.toString() };
-}
-
-function hexToBytes(hex: string): Uint8Array {
-  return Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
 }

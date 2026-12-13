@@ -6,6 +6,7 @@ import { createAgentRoutes } from './agent/routes.ts';
 import { ConfigError, decodeConfig } from './config.ts';
 import { createPortfolioRoutes } from './portfolio/routes.ts';
 import { createResearchRoutes } from './research/routes.ts';
+import { createTradeRoutes } from './trade/routes.ts';
 
 export interface AppEnv {
   Bindings: Env;
@@ -40,6 +41,7 @@ export function createApp() {
 
   app.route('/research', createResearchRoutes());
   app.route('/portfolio', createPortfolioRoutes());
+  app.route('/trade', createTradeRoutes());
   app.route('/agent', createAgentRoutes());
   return app;
 }

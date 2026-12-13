@@ -13,12 +13,15 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
-    "@earendil-works/pi-agent-core": "catalog:",
+    "@ch/adapters": "workspace:*",
     "@ch/agent-runtime": "workspace:*",
     "@ch/cardano": "workspace:*",
     "@ch/data": "workspace:*",
     "@ch/domain": "workspace:*",
     "@ch/jobs": "workspace:*",
+    "@earendil-works/pi-agent-core": "catalog:",
+    "@meshsdk/core": "catalog:",
+    "@meshsdk/transaction": "catalog:",
     "drizzle-orm": "catalog:",
     "hono": "catalog:",
     "typebox": "catalog:",

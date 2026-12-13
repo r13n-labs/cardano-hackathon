@@ -7,7 +7,8 @@
   "exports": {
     "./blockfrost": "./src/blockfrost.ts",
     "./chain": "./src/chain.ts",
-    "./koios": "./src/koios.ts"
+    "./koios": "./src/koios.ts",
+    "./witness": "./src/witness.ts"
   },
   "scripts": {
     "typecheck": "tsc",

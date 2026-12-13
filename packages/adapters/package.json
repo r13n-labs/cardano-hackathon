@@ -9,7 +9,10 @@
     "./minswap/build": "./src/minswap/build.ts",
     "./minswap/order": "./src/minswap/order.ts",
     "./minswap/pool": "./src/minswap/pool.ts",
-    "./plutus-json": "./src/plutus-json.ts"
+    "./plutus-json": "./src/plutus-json.ts",
+    "./sundae/build": "./src/sundae/build.ts",
+    "./sundae/pool": "./src/sundae/pool.ts",
+    "./venue": "./src/venue.ts"
   },
   "scripts": {
     "typecheck": "tsc",

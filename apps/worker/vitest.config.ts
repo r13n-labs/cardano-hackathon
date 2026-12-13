@@ -12,6 +12,9 @@ const FAUX_SCRIPT = [
 ];
 
 export default defineConfig({
+  resolve: {
+    alias: { 'libsodium-wrappers-sumo': path.join(import.meta.dirname, 'src/trade/no-sodium.ts') },
+  },
   plugins: [
     cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },

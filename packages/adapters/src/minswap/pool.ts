@@ -45,6 +45,11 @@ const KoiosUtxo = z.object({
 export function parsePoolUtxo(input: unknown): MinswapPool {
   const utxo = KoiosUtxo.parse(input);
   if (!utxo.inline_datum) throw new DatumError('Pool UTxO has no inline datum.');
+  // Anyone can send a UTxO with a made-up datum to the pool address; only real pools hold the marker token.
+  const authentic = utxo.asset_list.some(
+    (asset) => asset.policy_id === MINSWAP_V2_PREPROD.lpPolicyId && asset.asset_name === POOL_MARKER_NAME,
+  );
+  if (!authentic) throw new DatumError('Pool UTxO lacks the Minswap marker token.');
   const pool = parsePoolDatum(utxo.inline_datum.value, `${utxo.tx_hash}#${utxo.tx_index}`);
   const lp = utxo.asset_list.find(
     (asset) => asset.policy_id === MINSWAP_V2_PREPROD.lpPolicyId && asset.asset_name !== POOL_MARKER_NAME,

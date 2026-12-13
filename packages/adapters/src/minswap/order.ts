@@ -20,6 +20,15 @@ export interface OrderAddress {
   stakeCredential: { kind: 'key' | 'script'; hash: string } | null;
 }
 
+export interface DecodedSwap {
+  /** `a_to_b` spends asset A, which is ADA in an ADA pair. */
+  direction: 'a_to_b' | 'b_to_a';
+  amountIn: bigint;
+  minimumReceived: bigint;
+  /** `pending` waits for its price, as a limit order does; `kill` refunds when the minimum cannot be met. */
+  onUnmet: 'kill' | 'pending';
+}
+
 export interface DecodedOrder {
   /** Who may cancel: the constructor index (0 signature, 1 spend script, 2 withdraw script, 3 mint script) and hash. */
   canceller: { method: number; hash: string };
@@ -27,6 +36,8 @@ export interface DecodedOrder {
   successReceiver: OrderAddress;
   lpAsset: { policyId: string; assetNameHex: string };
   step: { type: number; name: string };
+  /** The terms of a plain exact-input swap; null for every other kind of order. */
+  swap: DecodedSwap | null;
   maxBatcherFee: bigint;
   hasExpiry: boolean;
 }
@@ -52,9 +63,24 @@ export function decodeOrderDatum(datum: PlutusJson): DecodedOrder {
     successReceiver: decodeAddress(fields[3], 'success receiver'),
     lpAsset: { policyId: asBytes(lp[0], 'LP policy'), assetNameHex: asBytes(lp[1], 'LP name') },
     step: { type: step.constructor, name: STEP_NAMES[step.constructor] ?? `unknown_${step.constructor}` },
+    swap: decodeSwap(step),
     maxBatcherFee: asBigInt(fields[7], 'max batcher fee'),
     // `Some(expiry)` is constructor 0 and `None` is constructor 1 in this datum.
     hasExpiry: expiry.constructor === 0,
+  };
+}
+
+/** `SwapExactIn`: direction, amount option, minimum received, killable. Orders that spend "all" have no fixed amount. */
+function decodeSwap(step: { constructor: number; fields: PlutusJson[] }): DecodedSwap | null {
+  if (step.constructor !== 0) return null;
+  const [direction, amount, minimum, killable] = asConstr(step, 0, 4, 'swap step');
+  if (!isConstr(direction) || !isConstr(amount) || !isConstr(killable)) return null;
+  if (amount.constructor !== 0) return null;
+  return {
+    direction: direction.constructor === 1 ? 'a_to_b' : 'b_to_a',
+    amountIn: asBigInt(amount.fields[0], 'swap amount'),
+    minimumReceived: asBigInt(minimum, 'minimum received'),
+    onUnmet: killable.constructor === 1 ? 'kill' : 'pending',
   };
 }
 

@@ -411,6 +411,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@ch/adapters':
+        specifier: workspace:*
+        version: link:../../packages/adapters
       '@ch/agent-runtime':
         specifier: workspace:*
         version: link:../../packages/agent-runtime
@@ -429,6 +432,12 @@ importers:
       '@earendil-works/pi-agent-core':
         specifier: 'catalog:'
         version: 1.9.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1(supports-color@10.2.2))(supports-color@10.2.2)(undici@8.13.1)(ws@8.23.2)(zod@4.6.7)
+      '@meshsdk/core':
+        specifier: 'catalog:'
+        version: 2.0.1(@bufbuild/protobuf@1.10.1)(@harmoniclabs/bytestring@1.0.0)(@harmoniclabs/crypto@0.3.2)(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@meshsdk/transaction':
+        specifier: 'catalog:'
+        version: 2.0.1(@harmoniclabs/bytestring@1.0.0)(@harmoniclabs/crypto@0.3.2)
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@cloudflare/workers-types@5.20261208.1)(@opentelemetry/api@1.9.1)

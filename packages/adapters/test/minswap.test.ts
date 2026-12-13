@@ -25,6 +25,13 @@ describe('Minswap V2 pools (real preprod UTxOs)', () => {
     }
   });
 
+  it('rejects a pool without the Minswap marker token', () => {
+    const [utxo] = pools;
+    if (!utxo) throw new Error('fixture has no pool');
+    const unmarked = { ...utxo, asset_list: utxo.asset_list.filter((asset) => asset.asset_name !== '4d5350') };
+    expect(() => parsePoolUtxo(unmarked)).toThrow(/marker/);
+  });
+
   it('rejects a datum that is not a pool', () => {
     expect(() =>
       parsePoolUtxo({ tx_hash: 'a', tx_index: 0, inline_datum: { value: { constructor: 0, fields: [] } } }),
