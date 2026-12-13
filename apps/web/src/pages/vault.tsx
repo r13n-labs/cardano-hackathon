@@ -281,8 +281,17 @@ function Deposit({ owner, balances, token }: { owner: string; balances: Record<s
           <TxLink txHash={state.txHash} />
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          Your wallet shows the transaction before you sign. Preprod confirms in about 20–60 s.
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {balances[token] === 0 ? (
+            <>
+              To run automations, add about 10 {token} as well: each trade sells some.{' '}
+              <Link to="/trade" search={{ side: 'buy', amount: '25' }} className="text-link hover:underline">
+                Buy {token}
+              </Link>
+            </>
+          ) : (
+            'Your wallet shows the transaction before you sign. Preprod confirms in about 20–60 s.'
+          )}
         </p>
       )}
       {state?.kind === 'error' ? <Notice>{state.message}</Notice> : null}
