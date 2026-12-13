@@ -5,27 +5,31 @@ import { Segmented } from '@ch/ui/components/segmented';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { cn } from 'cn';
-import { ArrowLeftIcon, CheckIcon, LoaderIcon, XIcon } from 'lucide-react';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { ArrowLeftIcon, LoaderIcon, XIcon } from 'lucide-react';
+import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { CandleChart } from '../components/candle-chart.tsx';
 import { FreshnessBadge } from '../components/freshness-badge.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
+import { type Step, Steps } from '../components/steps.tsx';
 import { TxLink } from '../components/tx-link.tsx';
 import { Notice } from '../components/vault-gate.tsx';
 import { formatAge } from '../lib/format.ts';
 import {
   estimate,
+  isSettled,
   type Money,
   type OpenOrder,
   type OrderKind,
+  type OrderProgress,
   type PreparedTrade,
   type Side,
   type TradeMarket,
   tradeApi,
   useAdaCandles,
   useOpenOrders,
+  useOrderProgress,
   useTradeMarket,
   VENUE_NAMES,
   type Venue,
@@ -389,27 +393,7 @@ function Review({
     }
   }
 
-  if (step === 'sent') {
-    return (
-      <Panel>
-        <div className="flex items-center gap-3">
-          <span className="grid size-7 place-items-center rounded-lg bg-foreground text-background">
-            <CheckIcon className="size-4" strokeWidth={2.5} />
-          </span>
-          <h2 className="text-[15px]">Order sent</h2>
-        </div>
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          {review.kind === 'limit'
-            ? 'It waits on Minswap until the pool reaches your price. It shows under open orders once the network confirms it, in about a minute.'
-            : `${VENUE_NAMES[review.venue]} fills orders in batches, so the result reaches your wallet a little after the network confirms this one. If the price moves too far, your funds come back instead.`}
-        </p>
-        <TxLink txHash={trade.txHash} label="View on Cardanoscan" />
-        <Button variant="outline" onClick={onClose}>
-          New order
-        </Button>
-      </Panel>
-    );
-  }
+  if (step === 'sent' && address) return <Progress trade={trade} address={address} onClose={onClose} />;
 
   const terms: [string, string][] = [
     ['Exchange', VENUE_NAMES[review.venue]],
@@ -450,6 +434,112 @@ function Review({
         {step === 'signing' ? 'Approve it in your wallet' : step === 'sending' ? 'Sending' : 'Sign and send'}
       </Button>
     </Panel>
+  );
+}
+
+/** Past this, say it is slow rather than let the steps look stuck. Orders usually settle within two minutes. */
+const SLOW_AFTER_S = 180;
+
+/** A sent order, step by step, until the exchange has paid it out. */
+function Progress({ trade, address, onClose }: { trade: PreparedTrade; address: string; onClose(): void }) {
+  const { review, txHash } = trade;
+  const client = useQueryClient();
+  const progress = useOrderProgress({ txHash, address, kind: review.kind }).data;
+  const settled = isSettled(progress);
+  const [since] = useState(() => Date.now());
+  const [now, setNow] = useState(since);
+  const exchange = VENUE_NAMES[review.venue];
+  const seconds = Math.max(0, Math.round((now - since) / 1000));
+  const confirmed = settled || progress?.stage === 'placed';
+  const resting = review.kind === 'limit' && progress?.stage === 'placed';
+
+  useEffect(() => {
+    if (settled || resting) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [settled, resting]);
+
+  // The order leaves or joins the open orders, and the pool's price moves, at each step.
+  useEffect(() => {
+    if (!confirmed) return;
+    void client.invalidateQueries({ queryKey: ['trade', 'orders', address] });
+    if (settled) void client.invalidateQueries({ queryKey: ['trade', 'market'] });
+  }, [confirmed, settled, client, address]);
+
+  const slow = seconds > SLOW_AFTER_S;
+  const steps: Step[] = [
+    { label: 'Order sent', state: 'done', detail: <TxLink txHash={txHash} label="View the order" /> },
+    {
+      label: confirmed ? 'Confirmed by Cardano' : 'Waiting for Cardano to confirm',
+      state: confirmed ? 'done' : 'active',
+      detail: confirmed
+        ? null
+        : slow
+          ? `Slower than usual · ${seconds} s. Nothing leaves your wallet until it is confirmed.`
+          : `Usually 20 to 60 seconds · ${seconds} s`,
+    },
+    settled
+      ? {
+          label: OUTCOMES[progress.stage](exchange),
+          state: progress.stage === 'filled' ? 'done' : 'failed',
+          detail: <TxLink txHash={progress.txHash} label="View the transaction" />,
+        }
+      : {
+          label:
+            review.kind === 'limit' ? `Waiting on ${exchange} for your price` : `Waiting for ${exchange} to fill it`,
+          state: confirmed ? 'active' : 'waiting',
+          detail: !confirmed
+            ? null
+            : resting
+              ? 'It can stay here as long as you like. Cancel it any time under open orders.'
+              : slow
+                ? `Slower than usual · ${seconds} s. The order still belongs to your wallet.`
+                : `${exchange} fills orders in batches · ${seconds} s`,
+        },
+  ];
+
+  return (
+    <Panel>
+      <header className="flex items-center justify-between gap-3" aria-live="polite">
+        <h2 className="text-[15px]">{headline(progress, review.kind)}</h2>
+        {settled ? null : <span className="text-xs text-muted-foreground">You can leave this page</span>}
+      </header>
+      <Steps steps={steps} />
+      {settled ? <Payout progress={progress} side={review.side} /> : null}
+      <Button variant={settled ? 'default' : 'outline'} onClick={onClose}>
+        New order
+      </Button>
+    </Panel>
+  );
+}
+
+const OUTCOMES: Record<'filled' | 'refunded' | 'cancelled', (exchange: string) => string> = {
+  filled: (exchange) => `Filled by ${exchange}`,
+  refunded: (exchange) => `Not filled: the price moved on ${exchange}`,
+  cancelled: () => 'Cancelled by you',
+};
+
+function headline(progress: OrderProgress | undefined, kind: OrderKind): string {
+  if (isSettled(progress)) return progress.stage === 'filled' ? 'Trade complete' : 'Your funds are back';
+  return kind === 'limit' && progress?.stage === 'placed' ? 'Limit order placed' : 'Order on its way';
+}
+
+/** What reached the wallet. The exchange pays the result, the deposit and any unused fee together. */
+function Payout({ progress, side }: { progress: Extract<OrderProgress, { ada: string }>; side: Side }) {
+  const { stage, ada, token } = progress;
+  const bought = stage === 'filled' && side === 'buy' && token;
+  return (
+    <dl className="flex flex-col gap-1 rounded-xl bg-secondary px-4 py-3">
+      <dt className="text-xs text-muted-foreground">{stage === 'filled' ? 'You received' : 'Returned to you'}</dt>
+      <dd className="text-xl font-medium tabular-nums">{bought ? money(token) : `${ada} ADA`}</dd>
+      <dd className="text-xs leading-relaxed text-muted-foreground">
+        {bought
+          ? `Plus ${ada} ADA: your deposit and the part of the fee that was not used.`
+          : token
+            ? `Plus ${money(token)}.`
+            : 'This includes your deposit and the part of the fee that was not used.'}
+      </dd>
+    </dl>
   );
 }
 

@@ -24,6 +24,7 @@ import { decodeConfig } from '../config.ts';
 import { type WalletAddress, walletAddress } from '../wallet-address.ts';
 import { readOpenOrders, readPool, shownPools, type TradeChainDeps } from './chain.ts';
 import { PAIR } from './pair.ts';
+import { readOrderProgress } from './progress.ts';
 
 /** Below this the exchange fee outweighs the trade, and Minswap's batcher may not pick it up. */
 const MIN_ADA = 5_000_000n;
@@ -53,6 +54,8 @@ const SwapBody = z.discriminatedUnion('kind', [
 ]);
 
 const CancelBody = z.strictObject({ address: z.string(), order: z.string().regex(/^[0-9a-f]{64}#\d{1,4}$/) });
+
+const ProgressQuery = z.object({ address: z.string(), tx: z.string().regex(/^[0-9a-f]{64}$/) });
 
 const Hex = (maxBytes: number) =>
   z
@@ -152,6 +155,25 @@ export function createTradeRoutes() {
           price: token === 0n ? null : Number(ada) / Number(token),
         };
       }),
+    });
+  });
+
+  /** Where one order has got to, for the page to follow it from sent to settled. */
+  routes.get('/progress', async (c) => {
+    const { address, tx } = parse(ProgressQuery, c.req.query(), 'That is not an order.');
+    const { paymentCredential } = walletAddress(address);
+    const progress = await readOrderProgress(chainDeps(c.env), {
+      txHash: tx,
+      address,
+      paymentKeyHash: paymentCredential.hash,
+    });
+    if (progress.stage === 'sent' || progress.stage === 'placed') return c.json(progress);
+    return c.json({
+      stage: progress.stage,
+      txHash: progress.txHash,
+      ada: formatRawAmount(progress.lovelace, ADA_DECIMALS),
+      token:
+        progress.token === 0n ? null : { symbol: PAIR.symbol, amount: formatRawAmount(progress.token, PAIR.decimals) },
     });
   });
 

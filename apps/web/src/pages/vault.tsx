@@ -9,6 +9,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from 'react';
 import { PageHeader } from '../components/app-shell.tsx';
 import { ShareBar } from '../components/data-cells.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
+import { Steps } from '../components/steps.tsx';
 import { TxLink } from '../components/tx-link.tsx';
 import { Notice, signAndSubmit, VaultGate } from '../components/vault-gate.tsx';
 import { shortAddress } from '../lib/format.ts';
@@ -438,30 +439,12 @@ function CreateVault({ owner, agentKeyHash }: { owner: string; agentKeyHash: str
 
       <section className="flex flex-col gap-4 rounded-2xl bg-card p-6 ring-1 ring-border lg:col-span-5">
         <h2 className="text-[15px]">Two signatures, about a minute</h2>
-        <ol className="flex flex-col gap-3 text-[13px]">
-          {STEPS.map((s, index) => (
-            <li key={s.key} className="flex items-center gap-3">
-              <span
-                className={
-                  index < current
-                    ? 'grid size-5 place-items-center rounded-md bg-foreground text-background'
-                    : index === current
-                      ? 'grid size-5 place-items-center rounded-md bg-primary text-primary-foreground'
-                      : 'grid size-5 place-items-center rounded-md border border-border text-muted-foreground'
-                }
-              >
-                {index < current ? (
-                  <CheckIcon className="size-3" strokeWidth={3} />
-                ) : index === current ? (
-                  <LoaderIcon className="size-3 animate-spin" />
-                ) : (
-                  <span className="text-[11px]">{index + 1}</span>
-                )}
-              </span>
-              <span className={index > current ? 'text-muted-foreground' : ''}>{s.label}</span>
-            </li>
-          ))}
-        </ol>
+        <Steps
+          steps={STEPS.map((s, index) => ({
+            label: s.label,
+            state: index < current ? 'done' : index === current ? 'active' : 'waiting',
+          }))}
+        />
         {txs.length ? (
           <p className="flex flex-wrap gap-3 text-xs">
             {txs.map((txHash) => (

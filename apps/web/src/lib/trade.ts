@@ -1,6 +1,6 @@
 import type { CandleRow } from '@ch/data/candles';
 import type { SourceRef } from '@ch/data/source';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { type Freshness, getJson, postJson } from './api.ts';
 
@@ -93,6 +93,37 @@ export function useOpenOrders(address: string | null) {
       getJson<{ orders: OpenOrder[] }>(`/api/trade/orders?address=${encodeURIComponent(address ?? '')}`, signal),
     enabled: address !== null,
     refetchInterval: 20_000,
+  });
+}
+
+/** Where an order has got to, read from the chain. `ada` and `token` are what reached the wallet when it settled. */
+export type OrderProgress =
+  | { stage: 'sent' | 'placed' }
+  | { stage: 'filled' | 'refunded' | 'cancelled'; txHash: string; ada: string; token: Money | null };
+
+const STAGE_ORDER: OrderProgress['stage'][] = ['sent', 'placed', 'filled', 'refunded', 'cancelled'];
+
+export function isSettled(
+  progress: OrderProgress | undefined,
+): progress is Exclude<OrderProgress, { stage: 'sent' | 'placed' }> {
+  return progress !== undefined && progress.stage !== 'sent' && progress.stage !== 'placed';
+}
+
+/** Follows one order until it settles. A limit order can wait for days, so it is looked at less often. */
+export function useOrderProgress(order: { txHash: string; address: string; kind: OrderKind }) {
+  const client = useQueryClient();
+  const queryKey = ['trade', 'progress', order.txHash];
+  return useQuery({
+    queryKey,
+    queryFn: async ({ signal }) => {
+      const query = new URLSearchParams({ address: order.address, tx: order.txHash });
+      const next = await getJson<OrderProgress>(`/api/trade/progress?${query}`, signal);
+      // The chain index runs on several servers, and one that is behind must not move an order backwards.
+      const last = client.getQueryData<OrderProgress>(queryKey);
+      return last && STAGE_ORDER.indexOf(last.stage) > STAGE_ORDER.indexOf(next.stage) ? last : next;
+    },
+    refetchInterval: ({ state: { data } }) =>
+      isSettled(data) ? false : order.kind === 'limit' && data?.stage === 'placed' ? 20_000 : 5_000,
   });
 }
 
