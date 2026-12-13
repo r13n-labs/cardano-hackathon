@@ -194,9 +194,25 @@ describe('following a vault through its transactions', () => {
       db.built(TX, record.owner, { kind: 'close' }, Date.now());
       db.markSent(TX, Date.now());
     });
-    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 3 }];
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: 0 }];
     expect(await (await api(`/vaults/${owner.address}`)).json()).toEqual({ vault: null });
     expect(await withDb((db) => db.rulesOf(record.owner).rules)).toEqual([]);
+  });
+
+  it('shows a vault as closed when it is gone before its closing transaction is listed', async () => {
+    koios['/tx_status'] = [{ tx_hash: TX, num_confirmations: null }];
+    koios['/address_utxos'] = [];
+    await withDb((db) => db.addVault(record));
+    // Gone for no reason the owner gave: more likely the chain data than the vault.
+    expect((await api(`/vaults/${owner.address}`)).status).toBe(503);
+    await runInDurableObject(keeper(), () => vi.setSystemTime(Date.now() + 60_000));
+    await withDb((db) => {
+      db.built(TX, record.owner, { kind: 'close' }, Date.now());
+      db.markSent(TX, Date.now());
+    });
+    expect(await (await api(`/vaults/${owner.address}`)).json()).toEqual({ vault: null });
+    expect(await withDb((db) => [db.vault(record.owner), db.sent().length])).toEqual([null, 0]);
+    vi.useRealTimers();
   });
 });
 

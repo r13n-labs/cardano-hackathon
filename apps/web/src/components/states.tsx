@@ -3,6 +3,7 @@ import { Skeleton } from '@ch/ui/components/skeleton';
 import { AlertTriangleIcon } from 'lucide-react';
 
 import { ApiError } from '../lib/api.ts';
+import { KeeperError } from '../lib/keeper.ts';
 
 export function LoadingRows({ rows = 6 }: { rows?: number }) {
   return (
@@ -15,7 +16,8 @@ export function LoadingRows({ rows = 6 }: { rows?: number }) {
 }
 
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message = error instanceof ApiError ? error.message : 'Something went wrong while loading this.';
+  const readable = error instanceof ApiError || error instanceof KeeperError;
+  const message = readable ? error.message : 'Something went wrong while loading this.';
   return (
     <div
       role="alert"

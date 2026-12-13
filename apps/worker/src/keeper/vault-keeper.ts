@@ -67,6 +67,11 @@ export class VaultKeeper extends DurableObject<Env> {
       const record = this.#db.vault(owner);
       if (!record) return { vault: null };
       const state = await this.#stateOf(record);
+      // The vault can be gone from one index before another lists the transaction that closed it.
+      if (!state && this.#db.sent(owner).some((tx) => tx.data.kind === 'close')) {
+        this.#close(owner);
+        return { vault: null };
+      }
       if (!state) throw new AppError('unavailable', 'Your vault could not be read from the chain. Try again shortly.');
       const token = state.assets.find((asset) => `${asset.policyId}${asset.nameHex}` === PAIR.unit)?.quantity ?? 0n;
       return {
@@ -340,7 +345,7 @@ export class VaultKeeper extends DurableObject<Env> {
         const { data } = tx;
         if (data.kind === 'members') this.#db.setMembers(tx.owner, data.seed);
         if (data.kind === 'vault') this.#db.addVault({ owner: tx.owner, ...data });
-        if (data.kind === 'close') this.#db.removeVault(tx.owner);
+        if (data.kind === 'close') this.#close(tx.owner);
       } else if (Date.now() - tx.sentMs < LOST_MS) {
         continue;
       }
@@ -348,13 +353,20 @@ export class VaultKeeper extends DurableObject<Env> {
     }
   }
 
+  #close(owner: string): void {
+    this.#db.removeVault(owner);
+    for (const tx of this.#db.sent(owner)) if (tx.data.kind === 'close') this.#db.forget(tx.txHash);
+    this.#status.delete(owner);
+  }
+
+  /** Which of these are in a block. Koios counts the newest block as 0 confirmations, and an unknown one as null. */
   async #confirmed(txHashes: string[]): Promise<Set<string>> {
     const rows = await koiosRows(this.#chain(), '/tx_status', { _tx_hashes: txHashes });
     return new Set(
       z
         .array(TxStatus)
         .parse(rows)
-        .flatMap((row) => ((row.num_confirmations ?? 0) > 0 ? [row.tx_hash] : [])),
+        .flatMap((row) => (row.num_confirmations === null ? [] : [row.tx_hash])),
     );
   }
 
