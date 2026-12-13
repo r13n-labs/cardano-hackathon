@@ -34,7 +34,7 @@
     ]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ConversationAgent", "AgentAdmission"] }],
-  // Placeholder ids for local development. Create real databases before deploying.
+  // The preprod database is the deployed one. The mainnet id below is a placeholder until that environment exists.
   "d1_databases": [
     {
       "binding": "DB",

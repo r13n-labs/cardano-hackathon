@@ -1,7 +1,9 @@
 # Protocol specification (working name TBD)
 
-Status, 2026-12-13: the vault, `vault_guard`, `vault_inbox`, the keeper, and the Vault and Automations pages are built
-and run on preprod. Not built yet: the Trade tab, lending, and trading or automation tools in the chat bot.
+Status, 2026-12-13: the vault, `vault_guard`, `vault_inbox`, the keeper, and the Trade, Earn, Vault and Automations
+pages are built and run on preprod, with mainnet data where section 2 says so. The chat bot drafts trades and
+automations. Not built yet: lending execution, LP positions, limit orders on Sundae, withdrawing part of a vault, and
+editing a vault's rules in place.
 
 ## 1. Scope
 
@@ -130,7 +132,8 @@ second asset.
 - **Adapters** with one interface (quote, build swap, build limit order,
   cancel) for Minswap V2 and Sundae V4 (official SDKs). Each adapter builds either a wallet transaction (owner signs)
   or a vault transaction (agent signs).
-- **Data:** mainnet prices and candlesticks from Minswap and Sundae, Liqwid
+- **Data:** ADA/USD candlesticks from Kraken (the keyless on-chain price feeds
+  for Cardano are no longer kept current), Liqwid
   markets (supply and borrow APY, utilization), and pool and lending yields.
   All from keyless public APIs.
 - **Agent service:** holds the agent key, builds vault transactions, runs a
@@ -155,21 +158,27 @@ second asset.
   config token). The keeper places no new trade while the last one's orders
   are still open, and only the owner can cancel an order
   (`just -f off-chain/Justfile sundae-cancel`).
-- **Chat bot:** OpenRouter model with fixed tools: market data, yields, quote,
-  swap, limit order, cancel, create automation. In Wallet mode it shows a
-  review card and the user signs. In Vault mode the agent executes within the
-  rules.
+- **Wallet trades** (`apps/worker/src/trade/`): the Worker reads the pool,
+  builds an unsigned Minswap or Sundae order (or a Minswap cancellation) that
+  pays the user's own address, and submits it once their wallet has signed. A
+  limit order is a Minswap order that waits for its minimum.
+- **Chat bot:** OpenRouter model with fixed tools: market data, yields, lending
+  rates, balances, a trade quote and an automation draft. It only drafts: a
+  trade opens on the Trade page for the user to review and sign, and a rule is
+  saved to the vault only when the user presses the button. From then on the
+  agent executes it within the vault's rules, without asking again.
 
 ## 7. App
 
-- **Header:** wallet connect, a Wallet/Vault switch, network labels.
-- **Trade:** mainnet candlesticks, the venue's price, a swap and limit-order
-  ticket (executes on preprod), open orders.
+- **Header:** wallet connect, network labels.
+- **Trade:** ADA/USD candlesticks, both venues' preprod prices, a swap and
+  limit-order ticket (executes on preprod), open orders.
 - **Earn:** yields across protocols, Liqwid markets (lend and borrow:
   data now, execution TBD), LP positions.
-- **Vault:** create it, deposit and withdraw, view and edit rules, agent
-  activity, close the vault.
-- **Automations:** create a trigger in plain words, live monitor (gap between
+- **Vault:** create it, deposit, view the rules, agent activity, close the
+  vault (which returns everything).
+- **Automations:** create a trigger in plain words (from chat) or with a form,
+  live monitor (gap between
   venues, last check, status), activity feed.
 - **Chat:** a panel available on every tab.
 

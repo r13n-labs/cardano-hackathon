@@ -6,9 +6,10 @@ for you without ever holding your keys: it acts from an **agent vault**, an on-c
 may go, how much per day) are enforced by Cardano validators, not by the assistant. The vault runs on **preprod**
 today, trading on Minswap V2 and SundaeSwap V4; see [Deployed on preprod](#deployed-on-preprod).
 
-**Live app:** https://cardano-hackathon.r13n.workers.dev. Research, yields, portfolio and the assistant run there. The
-Vault and Automations pages also need the protocol API, which is not hosted yet: run `just frontend` to use them
-(see [Protocol API](#protocol-api)).
+**Live app:** https://cardano-hackathon.r13n.workers.dev. Everything except your own vault works there, including real
+preprod trades from your wallet. Creating a vault and running automations also need the protocol API, which is not
+hosted yet: run `just frontend` for those (see [Protocol API](#protocol-api)). The hosted Vault page shows our demo
+vault, read from the chain.
 
 Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 [cardano-init](https://github.com/input-output-hk/cardano-init) and composes IOG's
@@ -20,19 +21,20 @@ Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 | --- | --- |
 | Overview | Cardano TVL with 1-day and 7-day change, a one-year TVL chart, the largest protocols and TVL by category. |
 | Research | Every Cardano DeFi protocol DefiLlama tracks (custodial exchanges excluded), with TVL on Cardano only, sorting, search, category filter and a detail page. |
-| Yields | Cardano yield pools with APY split into base and reward, 30-day mean, TVL, stablecoin and impermanent-loss flags. |
+| Trade (preprod) | Swap ADA and tUSD on Minswap V2 or SundaeSwap V4 from your own wallet, or place a limit order on Minswap. The page compares both exchanges live, shows every term before your wallet signs, and lists your open orders with a one-click cancel. ADA/USD candles come from Kraken. |
+| Earn | Liqwid's lending and borrowing rates, with markets that are closing or almost fully lent out marked, and every Cardano yield pool DefiLlama tracks: APY split into base and reward, 30-day mean, TVL, stablecoin and impermanent-loss flags. |
 | Portfolio | ADA, staking rewards and native tokens for a connected CIP-30 wallet (Lace, Eternl, …) or any pasted address. A stake address reads the whole wallet account. |
-| Assistant | A chat assistant that answers with read-only tools: protocols, one protocol's details, yields and wallet balances. Answers stream live and say how fresh their data is. |
+| Assistant | Answers questions about protocols, yields, lending rates and wallet balances, prices a trade, and turns a sentence like "arb ADA/tUSD when the gap is over 1%, 15 ADA a trade" into a rule you can add to your vault. It only drafts: you save the rule, and your wallet signs the trade. |
 | Agent vault (preprod) | An on-chain vault the user owns and the agent co-signs. Our `vault_guard` lets vault funds go only to Minswap V2 / SundaeSwap V4 order scripts or the owner, makes every DEX order pay its result and refund to the vault's inbox and be cancellable only by the owner, and the agent pays every fee itself; a daily cap limits the outflow. Tested end to end on preprod with a real Minswap swap. |
 | Keeper | The automation service (`off-chain/src/keeper`): watches the Minswap and Sundae prices, and when an arbitrage rule fires, buys where the token is cheap and sells where it is dear, both orders paid from the vault in one transaction. Sweeps DEX results from the inbox, logs every check and trade, and serves an HTTP API for the app. |
-| Vault and Automations pages | Create a vault, deposit and close it from a browser wallet (two signatures to create); see the balance, the daily spend against the cap and the on-chain rules. Watch live Minswap and SundaeSwap prices and the gap, add, pause and delete arbitrage rules, and follow the keeper's checks, trades and sweeps with links to each transaction. |
+| Vault and Automations pages | Create a vault, deposit and close it from a browser wallet (two signatures to create); see the balance, the daily spend against the cap and the on-chain rules. Watch live Minswap and SundaeSwap prices and the gap, add, pause and delete arbitrage rules, and follow the keeper's checks, trades and sweeps with links to each transaction. Where no keeper is running, both pages show the team's demo vault, read live from the chain. |
 
 Every figure shows where it came from and how old it is. Data the app bundled at build time is labelled as a snapshot,
 stale data is flagged, and missing values stay blank instead of becoming zero.
 
-The research pages and the assistant are read-only. The app asks a wallet to sign only on the Vault page (create,
-deposit, close), where the protocol API builds the transaction and the wallet shows it for review. The Vault and
-Automations pages talk to the protocol API (`just frontend` starts it beside the app; `VITE_KEEPER_URL` points the app
+Research is mainnet data; everything that moves funds runs on preprod. The app asks a wallet to sign in two places: the
+Trade page (an order or its cancellation, built by the Worker) and the Vault page (create, deposit, close, built by the
+protocol API). The wallet always shows the transaction first. The Vault and Automations pages talk to the protocol API (`just frontend` starts it beside the app; `VITE_KEEPER_URL` points the app
 elsewhere).
 
 ## Architecture
@@ -41,11 +43,14 @@ elsewhere).
 flowchart LR
   UI[React workspace<br/>apps/web] -->|same-origin /api| API[Cloudflare Worker<br/>apps/worker]
   API --> Research[(D1: research snapshots,<br/>jobs, outbox)]
-  API --> Agent[Conversation Durable Object<br/>bounded agent, read-only tools]
+  API --> Agent[Conversation Durable Object<br/>bounded agent: reads and drafts]
+  API --> Trade[Trade builder<br/>unsigned orders, signature merge]
+  Trade --> Chain
+  Trade -->|the order the wallet signed| DEX
   Agent --> Research
   Agent --> Chain[Koios / Yaci<br/>chain reads]
   API --> Chain
-  Cron[Cron, every minute] --> Ingest[Ingestion job<br/>one dataset per tick] --> DefiLlama[(DefiLlama)]
+  Cron[Cron, every minute] --> Ingest[Ingestion job<br/>one dataset per tick] --> Providers[(DefiLlama, Liqwid,<br/>Kraken)]
   Ingest --> Research
   UI -->|CIP-30: address, signatures| Wallet[Browser wallet]
   UI -->|vault, automations| Keeper[Keeper and protocol API<br/>off-chain/src/keeper, Node]
@@ -59,25 +64,33 @@ flowchart LR
 | Path | What | Runtime |
 | --- | --- | --- |
 | `apps/web` | Vite + React workspace: TanStack Router and Query, Tailwind CSS, components from `packages/ui` | Browser |
-| `apps/worker` | Hono API, D1 schema and migrations, research ingestion on cron, the assistant's Durable Objects | Cloudflare Workers |
+| `apps/worker` | Hono API, D1 schema and migrations, data ingestion on cron, trade building, the assistant's Durable Objects | Cloudflare Workers |
 | `packages/domain` | Cardano networks, asset ids, exact bigint amounts, bech32 addresses, public error codes | Anywhere |
-| `packages/data` | DefiLlama parsers: zod-validated, Cardano-only, with provenance | Anywhere |
-| `packages/cardano` | Chain readers: Koios for preprod and mainnet, Blockfrost-compatible for the local Yaci devnet | Anywhere |
+| `packages/data` | DefiLlama, Liqwid and Kraken parsers: zod-validated, with provenance | Anywhere |
+| `packages/adapters` | Minswap V2 and SundaeSwap V4: pool readers, quotes and order datums, tested byte for byte against real preprod orders | Anywhere |
+| `packages/cardano` | Chain readers (Koios for preprod and mainnet, Blockfrost-compatible for the local Yaci devnet) and the wallet-signature merge | Anywhere |
 | `packages/jobs` | Durable job claims in D1: leases fenced on the attempt, and an outbox written in the same transaction | Workers |
 | `packages/agent-runtime` | The bounded agent: an exact tool registry, per-turn tool and time budgets, free models only | Workers |
 | `packages/ui` | shadcn components on Base UI with the app theme | Browser |
 | `on-chain/`, `off-chain/`, `devnet/`, `blueprint/`, `spec/` | The Cardano protocol from cardano-init: Aiken validators, MeshJS transactions, Yaci devnet | Cardano |
-| `research/data` | A dated DefiLlama snapshot served until live ingestion has run | — |
+| `research/data` | Dated data snapshots served until live ingestion has run | — |
 
 ### Design choices
 
-- **The assistant cannot move money.** Its tools only read research data and chain balances. It has no signing,
-  submission, HTTP or write capability, and a tool outside the approved list is refused before it runs. Text from
-  outside sources reaches the model wrapped as untrusted data.
+- **The assistant cannot move money.** Its tools read data or draft. A draft reaches the browser as a card only after
+  the host checks it against fixed limits, and only the user's click can save a rule or open a trade, which their own
+  wallet then signs. The host, not the model, works out what a rule would earn after fees. There is no signing,
+  submission, HTTP or write tool, and a tool outside the approved list is refused before it runs. Text from outside
+  sources reaches the model wrapped as untrusted data.
+- **The Worker never holds keys.** It builds an unsigned order from the wallet's address and reads the pool itself, so a
+  browser cannot supply a false price. When the signature comes back, it is verified against that exact transaction and
+  added without touching the body, so what is sent is what was signed.
 - **Limits live in the host, not the prompt.** Each turn gets at most 12 tool calls and 90 seconds, each client a
   rate limit, and the deployment a cap on concurrent runs. Only free OpenRouter models are accepted, with no paid
   fallback.
-- **Provider data is untrusted.** DefiLlama and Koios responses are decoded and validated before use. Stored research
+- **Provider data is untrusted.** Every provider's response is decoded and validated before use. A Minswap pool counts
+  only if it holds Minswap's authentication token, and a price feed is marked stale when its newest point is old, even if
+  it was just fetched. Stored research
   is kept in the provider's raw shape and parsed again on every read, so the database never vouches for data the
   parser has not seen.
 - **Background work is durable.** Cron only wakes the Worker; due work lives in D1. Claims are fenced on the attempt
@@ -103,7 +116,8 @@ Open the URL Vite prints. Research, yields and portfolio work without any keys. 
 everything else keeps working.
 
 Locally, research is served from the bundled snapshot until the scheduled ingestion stores a live one. To refresh the
-snapshot itself, run `node scripts/collect-research.mjs`.
+snapshots themselves, run `node scripts/collect-research.mjs` (DefiLlama) and `node scripts/collect-markets.mjs`
+(Liqwid and Kraken).
 
 ### Commands
 
@@ -264,13 +278,12 @@ Sundae's fixed-price pool and 2.01 on Minswap, a 6.3% gap):
    user is the admin, and the assistant's key can spend only within on-chain limits the user sets (a daily cap,
    allow-listed DEX order scripts, DEX orders that pay back to the vault). The app's Vault page creates, funds and
    closes it. Next: partial withdrawals, editing the rules in place, and an on-chain slippage check.
-2. **Wallet sign-in and the first swap.** CIP-8 sign-in, then a full swap: quote, plan, policy checks, review,
-   wallet signature, submission and confirmation.
-3. **Automations.** Natural-language rules, such as watching the ADA price across two DEX pools, evaluated on a
-   schedule, executing only through the vault's limits. The keeper, its API and the app's Automations page are built.
-   Next: creating rules from chat, and hosting the keeper behind wallet sign-in.
-4. **Trading, lending and an MCP server.** A candlestick trade view, a lending adapter, and a Cardano MCP server for
-   other agents.
+2. **Trading from your wallet, built and on preprod.** Swaps on both exchanges, limit orders on Minswap, open orders and
+   cancellation. Next: more pairs, then mainnet.
+3. **Automations, built and on preprod.** The keeper, its API, the Automations page, and rules drafted from chat. Next:
+   hosting the keeper behind wallet sign-in (its API is unauthenticated today), and rules beyond price gaps.
+4. **Lending and an MCP server.** Liqwid's rates are in the app; lending from it is next, then a Cardano MCP server so
+   other agents can use the same data.
 
 ## Team
 
