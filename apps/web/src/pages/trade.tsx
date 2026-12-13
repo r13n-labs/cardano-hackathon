@@ -24,6 +24,7 @@ import {
   type OpenOrder,
   type OrderKind,
   type OrderProgress,
+  type PastTrade,
   type PreparedTrade,
   type Side,
   type TradeMarket,
@@ -33,6 +34,7 @@ import {
   useAdaCandles,
   useOpenOrders,
   useOrderProgress,
+  useTradeHistory,
   useTradeMarket,
   VENUE_NAMES,
   type Venue,
@@ -57,6 +59,7 @@ export function TradePage() {
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7 xl:col-span-8">
           <PriceChart />
           <OpenOrders address={address} />
+          {address ? <TradeHistory address={address} /> : null}
         </div>
         {/* On a phone the ticket comes first: trading is what the page is for. */}
         <div className="order-first min-w-0 lg:order-none lg:col-span-5 xl:col-span-4">
@@ -525,6 +528,7 @@ function Progress({ trade, address, onClose }: { trade: PreparedTrade; address: 
     if (!confirmed) return;
     void client.invalidateQueries({ queryKey: ['trade', 'orders', address] });
     void client.invalidateQueries({ queryKey: ['portfolio'] });
+    void client.invalidateQueries({ queryKey: ['trade', 'history', address] });
     if (settled) void client.invalidateQueries({ queryKey: ['trade', 'market'] });
   }, [confirmed, settled, client, address]);
 
@@ -645,6 +649,84 @@ function OpenOrders({ address }: { address: string | null }) {
   );
 }
 
+/** Rows shown before the rest is asked for. */
+const HISTORY_ROWS = 6;
+
+function TradeHistory({ address }: { address: string }) {
+  const history = useTradeHistory(address);
+  const [all, setAll] = useState(false);
+  const trades = history.data?.trades ?? [];
+  const shown = all ? trades : trades.slice(0, HISTORY_ROWS);
+  return (
+    <Panel className="gap-2">
+      <header className="flex items-baseline justify-between gap-2 pb-1">
+        <h2 className="text-[15px]">Your trades</h2>
+        <span className="hidden text-xs text-muted-foreground sm:inline">Both exchanges, read from the chain</span>
+      </header>
+      {history.isLoadingError ? (
+        <ErrorNotice error={history.error} onRetry={() => void history.refetch()} />
+      ) : !history.data ? (
+        <LoadingRows rows={3} />
+      ) : trades.length === 0 ? (
+        <p className="py-4 text-[13px] text-muted-foreground">
+          No trades yet. They show here as soon as you place one.
+        </p>
+      ) : (
+        <ul className="flex flex-col">
+          {shown.map((trade) => (
+            <TradeRow key={trade.id} trade={trade} />
+          ))}
+        </ul>
+      )}
+      {trades.length > shown.length ? (
+        <Button size="sm" variant="ghost" className="self-start" onClick={() => setAll(true)}>
+          Show all {trades.length}
+        </Button>
+      ) : null}
+    </Panel>
+  );
+}
+
+const STATUS: Record<PastTrade['status'], { label: string; tone?: 'signal' | 'warn' }> = {
+  open: { label: 'Waiting', tone: 'signal' },
+  filled: { label: 'Filled' },
+  refunded: { label: 'Refunded', tone: 'warn' },
+  cancelled: { label: 'Cancelled', tone: 'warn' },
+};
+
+function TradeRow({ trade }: { trade: PastTrade }) {
+  const { label, tone } = STATUS[trade.status];
+  const age = Math.max(0, Math.round((Date.now() - Date.parse(trade.placedAt)) / 1000));
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/70 py-3 text-[13px]">
+      <div className="flex min-w-0 flex-col gap-1">
+        <span>{summary(trade)}</span>
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>{VENUE_NAMES[trade.venue]}</span>
+          <span title={new Date(trade.placedAt).toLocaleString()}>{formatAge(age)}</span>
+          <TxLink txHash={trade.id.split('#')[0] ?? ''} label="Order" />
+          {trade.settledTx ? <TxLink txHash={trade.settledTx} label="Payout" /> : null}
+        </span>
+      </div>
+      <span className="tag h-6" data-tone={tone}>
+        <span className="dot" />
+        {label}
+      </span>
+    </li>
+  );
+}
+
+/** A trade in a sentence. A sale's ADA arrives together with the order's deposit, so it says so. */
+function summary({ side, status, paid, ada, token }: PastTrade): string {
+  if (status === 'filled') {
+    return side === 'buy' && token
+      ? `Bought ${money(token)} for ${money(paid)}`
+      : `Sold ${money(paid)} and received ${ada} ADA with the deposit`;
+  }
+  if (status === 'open') return `${money(paid)}, waiting to be filled`;
+  return status === 'cancelled' ? `${money(paid)}, cancelled and returned` : `${money(paid)} returned: the price moved`;
+}
+
 function OrderRow({ order, address }: { order: OpenOrder; address: string }) {
   const { signTx } = useWallet();
   const client = useQueryClient();
@@ -661,7 +743,7 @@ function OrderRow({ order, address }: { order: OpenOrder; address: string }) {
       const witnessSet = await signTx(prepared.tx);
       setPhase('sending');
       setCancelled((await tradeApi.submit(prepared.tx, witnessSet)).txHash);
-      void client.invalidateQueries({ queryKey: ['trade', 'orders', address] });
+      void client.invalidateQueries({ queryKey: ['trade'] });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The order could not be cancelled.');
     } finally {

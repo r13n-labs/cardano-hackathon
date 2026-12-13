@@ -23,6 +23,7 @@ import type { AppEnv } from '../app.ts';
 import { decodeConfig } from '../config.ts';
 import { type WalletAddress, walletAddress } from '../wallet-address.ts';
 import { readOpenOrders, readPool, shownPools, type TradeChainDeps } from './chain.ts';
+import { readTradeHistory } from './history.ts';
 import { MIN_ADA, MIN_TOKEN, PAIR } from './pair.ts';
 import { readOrderProgress } from './progress.ts';
 
@@ -151,6 +152,21 @@ export function createTradeRoutes() {
           price: token === 0n ? null : Number(ada) / Number(token),
         };
       }),
+    });
+  });
+
+  /** The wallet's past trades, newest first. */
+  routes.get('/history', async (c) => {
+    const address = c.req.query('address') ?? '';
+    const { paymentCredential } = walletAddress(address);
+    const trades = await readTradeHistory(chainDeps(c.env), { address, paymentKeyHash: paymentCredential.hash });
+    return c.json({
+      trades: trades.map(({ offered, lovelace, token, ...trade }) => ({
+        ...trade,
+        paid: { symbol: trade.side === 'buy' ? 'ADA' : PAIR.symbol, amount: formatRawAmount(offered, 6) },
+        ada: formatRawAmount(lovelace, ADA_DECIMALS),
+        token: token === 0n ? null : { symbol: PAIR.symbol, amount: formatRawAmount(token, PAIR.decimals) },
+      })),
     });
   });
 

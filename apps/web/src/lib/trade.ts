@@ -97,6 +97,29 @@ export function useOpenOrders(address: string | null) {
   });
 }
 
+/** One past trade. `ada` and `token` are what reached the wallet when it settled, the order's deposit included. */
+export interface PastTrade {
+  id: string;
+  venue: Venue;
+  side: Side;
+  status: 'open' | 'filled' | 'refunded' | 'cancelled';
+  placedAt: string;
+  paid: Money;
+  ada: string;
+  token: Money | null;
+  settledTx: string | null;
+}
+
+export function useTradeHistory(address: string | null) {
+  return useQuery({
+    queryKey: ['trade', 'history', address],
+    queryFn: ({ signal }) =>
+      getJson<{ trades: PastTrade[] }>(`/api/trade/history?address=${encodeURIComponent(address ?? '')}`, signal),
+    enabled: address !== null,
+    refetchInterval: 60_000,
+  });
+}
+
 /** Where an order has got to, read from the chain. `ada` and `token` are what reached the wallet when it settled. */
 export type OrderProgress =
   | { stage: 'sent' | 'placed' }
