@@ -89,9 +89,9 @@ function PriceChart() {
     <Panel>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-[15px]">ADA price on mainnet</h2>
+          <h2 className="text-[15px]">ADA price</h2>
           <p className="text-xs text-muted-foreground">
-            USDM per ADA on Minswap, 4-hour candles. Orders here trade on preprod, at its own test prices.
+            US dollars on Kraken, 4-hour candles. Orders here trade on preprod, at its own test prices.
           </p>
         </div>
         <div className="flex items-center gap-3">

@@ -7,7 +7,7 @@ import { formatAge, formatDate } from '../lib/format.ts';
 
 const PROVIDERS: Record<SourceRef['provider'], string> = {
   defillama: 'DefiLlama',
-  geckoterminal: 'GeckoTerminal',
+  kraken: 'Kraken',
   liqwid: 'Liqwid',
 };
 

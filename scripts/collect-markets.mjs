@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Saves a dated snapshot of mainnet ADA candles and Liqwid's lending markets to research/data/cardano-markets.json.
+// Saves a dated snapshot of ADA/USD candles and Liqwid's lending markets to research/data/cardano-markets.json.
 // Like collect-research.mjs: the Worker serves it, marked with its capture time, until its own ingestion has run.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +28,6 @@ const snapshot = {
 };
 writeFileSync(OUT, `${JSON.stringify(snapshot, null, 1)}\n`);
 console.log(
-  `Saved ${snapshot.adaCandles.data.attributes.ohlcv_list.length} candles and ` +
+  `Saved ${snapshot.adaCandles.result.ADAUSD.length} candles and ` +
     `${snapshot.lending.data.liqwid.data.markets.results.length} lending markets to ${OUT}`,
 );

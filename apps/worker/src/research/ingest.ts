@@ -27,7 +27,7 @@ const SOURCES: Record<Dataset, Source> = {
   chain_tvl: { url: DEFILLAMA_URLS.chainTvl, timeoutMs: 30_000, subset: chainTvlSubset },
   // The yields feed is about 10 MB and can take half a minute to arrive.
   yields: { url: DEFILLAMA_URLS.yields, timeoutMs: 120_000, subset: cardanoYieldsSubset },
-  ada_candles: { url: ADA_CANDLES_URL, timeoutMs: 30_000, subset: adaCandlesSubset },
+  ada_usd_candles: { url: ADA_CANDLES_URL, timeoutMs: 30_000, subset: adaCandlesSubset },
   lending: { url: LIQWID_URL, query: LIQWID_QUERY, timeoutMs: 30_000, subset: lendingSubset },
 };
 

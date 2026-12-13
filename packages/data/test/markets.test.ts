@@ -6,7 +6,7 @@ import { lendingSubset, parseLending } from '../src/liqwid.ts';
 
 const NOW = new Date('2026-12-13T10:00:00Z');
 
-describe('ADA candles (saved GeckoTerminal answer)', () => {
+describe('ADA candles (saved Kraken answer)', () => {
   it('returns rising, well-formed candles', () => {
     const { rows, dropped, source } = parseAdaCandles(snapshot.adaCandles, NOW);
     expect(rows.length).toBeGreaterThan(100);
@@ -16,14 +16,14 @@ describe('ADA candles (saved GeckoTerminal answer)', () => {
       expect(row.high).toBeGreaterThanOrEqual(Math.max(row.open, row.close));
       expect(row.low).toBeLessThanOrEqual(Math.min(row.open, row.close));
     }
-    expect(source.provider).toBe('geckoterminal');
+    expect(source.provider).toBe('kraken');
   });
 
   it('drops malformed candles and rejects an answer that is not candles', () => {
-    const list = [[1, 1, 1, 1, 1, 0], [2, 1, 1, 'x', 1, 0], [3, -1, 1, 1, 1, 0], null];
-    const parsed = parseAdaCandles({ data: { attributes: { ohlcv_list: list } } }, NOW);
+    const list = [[1, '1', '1', '1', '1', 'x', 'x', 0], [2, '1', '1', 'x', '1'], [3, '-1', '1', '1', '1'], null];
+    const parsed = parseAdaCandles({ error: [], result: { ADAUSD: list } }, NOW);
     expect([parsed.rows.length, parsed.dropped]).toEqual([1, 3]);
-    expect(() => adaCandlesSubset({ errors: ['rate limited'] })).toThrow();
+    expect(() => adaCandlesSubset({ error: ['EAPI:Rate limit exceeded'], result: {} })).toThrow();
   });
 });
 

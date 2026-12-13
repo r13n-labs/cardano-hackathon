@@ -74,6 +74,8 @@ export function createTradeRoutes() {
   });
 
   routes.get('/market', async (c) => {
+    // Building a transaction needs Mesh, which is slow to load once per isolate. Start now, while the user is typing.
+    c.executionCtx.waitUntil(import('./mesh.ts'));
     const pools = await readPools(chainDeps(c.env));
     c.header('cache-control', 'public, max-age=10');
     return c.json({

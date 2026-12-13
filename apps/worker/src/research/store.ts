@@ -22,7 +22,7 @@ interface RowsOf {
   protocols: ProtocolRow;
   chain_tvl: ChainTvlPoint;
   yields: YieldRow;
-  ada_candles: CandleRow;
+  ada_usd_candles: CandleRow;
   lending: LendingRow;
 }
 
@@ -47,9 +47,15 @@ const STALE_AFTER_MS: Record<Dataset, number> = {
   protocols: 3 * HOUR_MS,
   chain_tvl: 30 * HOUR_MS,
   yields: 3 * HOUR_MS,
-  ada_candles: 6 * HOUR_MS,
+  ada_usd_candles: 6 * HOUR_MS,
   lending: 3 * HOUR_MS,
 };
+
+/**
+ * A feed can keep answering after its data has stopped moving, so a time series is also stale when its newest point is
+ * this old, however recently it was fetched.
+ */
+const STALE_AFTER_LAST_POINT_MS: Partial<Record<Dataset, number>> = { ada_usd_candles: 9 * HOUR_MS };
 
 /** Stored snapshots kept per dataset; older ones are pruned on each save. */
 const KEEP_PER_DATASET = 3;
@@ -58,7 +64,7 @@ const PARSERS: { [D in Dataset]: (raw: unknown, fetchedAt: Date) => Snapshot<Row
   protocols: parseProtocols,
   chain_tvl: parseChainTvl,
   yields: parseYields,
-  ada_candles: parseAdaCandles,
+  ada_usd_candles: parseAdaCandles,
   lending: parseLending,
 };
 
@@ -66,7 +72,7 @@ const BUNDLED: Record<Dataset, { raw: unknown; fetchedAt: string }> = {
   protocols: { raw: bundled.protocols, fetchedAt: bundled.fetchedAt },
   chain_tvl: { raw: bundled.chainTvl, fetchedAt: bundled.fetchedAt },
   yields: { raw: bundled.yields, fetchedAt: bundled.fetchedAt },
-  ada_candles: { raw: bundledMarkets.adaCandles, fetchedAt: bundledMarkets.fetchedAt },
+  ada_usd_candles: { raw: bundledMarkets.adaCandles, fetchedAt: bundledMarkets.fetchedAt },
   lending: { raw: bundledMarkets.lending, fetchedAt: bundledMarkets.fetchedAt },
 };
 
@@ -83,12 +89,12 @@ export async function readSnapshot<D extends Dataset>(db: Db, dataset: D, nowMs:
     .limit(1);
   if (row) {
     const snapshot = PARSERS[dataset](JSON.parse(row.body), new Date(row.fetchedMs));
-    return { snapshot, freshness: freshness('live', row.fetchedMs, dataset, nowMs) };
+    return { snapshot, freshness: freshness('live', row.fetchedMs, dataset, nowMs, snapshot.source.asOf) };
   }
   const { raw, fetchedAt } = BUNDLED[dataset];
   const fetchedMs = Date.parse(fetchedAt);
   const snapshot = PARSERS[dataset](raw, new Date(fetchedMs));
-  return { snapshot, freshness: freshness('bundled', fetchedMs, dataset, nowMs) };
+  return { snapshot, freshness: freshness('bundled', fetchedMs, dataset, nowMs, snapshot.source.asOf) };
 }
 
 /** Validates and stores a raw subset. Throws, storing nothing, when the provider's data does not parse. */
@@ -120,12 +126,20 @@ export async function saveSnapshot(
   return snapshot;
 }
 
-function freshness(origin: Freshness['origin'], fetchedMs: number, dataset: Dataset, nowMs: number): Freshness {
+function freshness(
+  origin: Freshness['origin'],
+  fetchedMs: number,
+  dataset: Dataset,
+  nowMs: number,
+  asOf: string | null,
+): Freshness {
   const ageMs = Math.max(0, nowMs - fetchedMs);
+  const pointLimitMs = STALE_AFTER_LAST_POINT_MS[dataset];
+  const stalled = pointLimitMs !== undefined && asOf !== null && nowMs - Date.parse(asOf) > pointLimitMs;
   return {
     origin,
     fetchedAt: new Date(fetchedMs).toISOString(),
     ageSeconds: Math.round(ageMs / 1000),
-    stale: ageMs > STALE_AFTER_MS[dataset],
+    stale: stalled || ageMs > STALE_AFTER_MS[dataset],
   };
 }

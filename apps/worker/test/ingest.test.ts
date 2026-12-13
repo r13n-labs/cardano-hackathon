@@ -8,7 +8,7 @@ import snapshot from '../../../research/data/cardano-defillama.json' with { type
 import markets from '../../../research/data/cardano-markets.json' with { type: 'json' };
 import { dataSnapshots, RESEARCH_DATASETS } from '../src/db/schema.ts';
 import { type FetchFn, runIngestionTick } from '../src/research/ingest.ts';
-import { readSnapshot } from '../src/research/store.ts';
+import { readSnapshot, saveSnapshot } from '../src/research/store.ts';
 
 const db = drizzle(env.DB);
 const WINDOW_MS = 15 * 60_000;
@@ -62,6 +62,21 @@ describe('research ingestion', () => {
     const [failed] = await db.select().from(jobs).where(undefined);
     expect(failed).toBeDefined();
     expect((await readSnapshot(db, 'protocols', T0)).freshness.origin).toBe('bundled');
+  });
+
+  it('marks a price feed stale when its newest candle is old, even if it was just fetched', async () => {
+    const newest = markets.adaCandles.result.ADAUSD.at(-1)?.[0];
+    if (typeof newest !== 'number') throw new Error('expected a candle');
+    const newestMs = newest * 1000;
+    const hour = 60 * 60_000;
+    for (const [fetchedMs, stale] of [
+      [newestMs + 5 * hour, false],
+      [newestMs + 70 * hour, true],
+    ] as const) {
+      await saveSnapshot(db, 'ada_usd_candles', markets.adaCandles, fetchedMs);
+      const { freshness } = await readSnapshot(db, 'ada_usd_candles', fetchedMs + 60_000);
+      expect(freshness).toMatchObject({ origin: 'live', stale });
+    }
   });
 
   it('keeps only the newest few snapshots per dataset', async () => {
