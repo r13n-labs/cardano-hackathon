@@ -1,13 +1,13 @@
 import type { LendingRow } from '@ch/data/liqwid';
 import { Badge } from '@ch/ui/components/badge';
 import { Button } from '@ch/ui/components/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ch/ui/components/table';
 import { ToggleChip } from '@ch/ui/components/toggle-chip';
 import { useState } from 'react';
 
 import { formatPct, formatUsd } from '../lib/format.ts';
 import { useLending } from '../lib/queries.ts';
-import { ShareBar } from './data-cells.tsx';
+import { MarketDetail, MarketTable, ShareBar } from './data-cells.tsx';
 import { FreshnessBadge } from './freshness-badge.tsx';
 import { ErrorNotice, LoadingRows } from './states.tsx';
 
@@ -32,14 +32,14 @@ export function LendingMarkets() {
         <div className="flex flex-col gap-1">
           <h2 className="text-[15px]">Lending on Liqwid</h2>
           <p className="max-w-[60ch] text-xs leading-relaxed text-muted-foreground">
-            What lenders earn and borrowers pay on mainnet. A very high rate usually means almost everything is lent
-            out, so withdrawals can wait on borrowers. Rates only: you cannot lend from this app.
+            Compare what lenders earn and borrowers pay. When at least 95% of a market is lent out, withdrawals may have
+            to wait for repayments.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {closing > 0 ? (
-            <ToggleChip pressed={showClosing} onPressedChange={setShowClosing} className="h-8 text-xs">
-              Closing markets ({closing})
+            <ToggleChip pressed={showClosing} onPressedChange={setShowClosing} className="h-8 px-2 text-xs">
+              Show closing markets ({closing})
             </ToggleChip>
           ) : null}
           {lending.data ? <FreshnessBadge freshness={lending.data.freshness} source={lending.data.source} /> : null}
@@ -54,15 +54,15 @@ export function LendingMarkets() {
           <LoadingRows rows={6} />
         </div>
       ) : (
-        <Table className="[&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5">
+        <MarketTable label="Liqwid lending markets">
           <TableHeader>
             <TableRow>
               <TableHead>Asset</TableHead>
               <TableHead className="text-right">Lend APY</TableHead>
               <TableHead className="text-right">Borrow APY</TableHead>
               <TableHead className="text-right">Supplied</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">Available</TableHead>
-              <TableHead className="hidden w-44 md:table-cell">Lent out</TableHead>
+              <TableHead className="text-right">Available</TableHead>
+              <TableHead className="w-44">Lent out</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -70,12 +70,12 @@ export function LendingMarkets() {
               <MarketRow key={row.id} row={row} />
             ))}
           </TableBody>
-        </Table>
+        </MarketTable>
       )}
-      {lending.data && rows.length < matching.length ? (
+      {lending.data && !showClosing && matching.length > PREVIEW ? (
         <div className="border-t border-border/70 px-5 py-3">
-          <Button size="sm" variant="ghost" onClick={() => setShowAll(true)}>
-            Show all {matching.length} markets
+          <Button size="sm" variant="ghost" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+            {showAll ? 'Show fewer markets' : `Show all ${matching.length} markets`}
           </Button>
         </div>
       ) : null}
@@ -87,8 +87,8 @@ function MarketRow({ row }: { row: LendingRow }) {
   return (
     <TableRow>
       <TableCell>
-        <span className="flex items-center gap-2">
-          <span className="font-medium">{row.symbol}</span>
+        <span className="flex flex-wrap items-center gap-2 py-1">
+          <span className="font-medium wrap-anywhere whitespace-normal">{row.symbol}</span>
           {row.delisting ? (
             <Badge variant="outline" className="border-warning/50 text-warning">
               Closing
@@ -96,7 +96,7 @@ function MarketRow({ row }: { row: LendingRow }) {
           ) : null}
           {row.frozen ? <Badge variant="secondary">Frozen</Badge> : null}
           {(row.utilizationPct ?? 0) >= TIGHT_UTILIZATION_PCT ? (
-            <Badge variant="outline" className="border-warning/50 text-warning">
+            <Badge variant="outline" className="h-auto max-w-full border-warning/50 whitespace-normal text-warning">
               Hard to withdraw
             </Badge>
           ) : null}
@@ -105,24 +105,24 @@ function MarketRow({ row }: { row: LendingRow }) {
       <TableCell className="text-right font-medium">
         {formatPct(row.supplyApyPct, false)}
         {row.rewardApyPct ? (
-          <span className="block text-xs font-normal text-muted-foreground">
+          <span className="block text-xs font-normal whitespace-normal text-muted-foreground">
             plus {formatPct(row.rewardApyPct, false)} in LQ
           </span>
         ) : null}
       </TableCell>
       <TableCell className="text-right text-muted-foreground">{formatPct(row.borrowApyPct, false)}</TableCell>
-      <TableCell className="text-right">{formatUsd(row.suppliedUsd)}</TableCell>
-      <TableCell className="hidden text-right text-muted-foreground sm:table-cell">
-        {formatUsd(row.availableUsd)}
-      </TableCell>
-      <TableCell className="hidden md:table-cell">
-        <span className="flex items-center gap-3">
-          <ShareBar share={row.utilizationPct ?? 0} />
+      <MarketDetail label="Supplied">{formatUsd(row.suppliedUsd)}</MarketDetail>
+      <MarketDetail label="Available">{formatUsd(row.availableUsd)}</MarketDetail>
+      <MarketDetail label="Lent out">
+        <span className="lg:flex lg:items-center lg:gap-3">
+          <span className="hidden flex-1 lg:block">
+            <ShareBar share={row.utilizationPct ?? 0} />
+          </span>
           <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
             {row.utilizationPct === null ? '—' : `${row.utilizationPct.toFixed(0)}%`}
           </span>
         </span>
-      </TableCell>
+      </MarketDetail>
     </TableRow>
   );
 }

@@ -1,6 +1,7 @@
 import type { SourceRef } from '@ch/data/source';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@ch/ui/components/tooltip';
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '@ch/ui/components/popover';
 import { cn } from 'cn';
+import { InfoIcon } from 'lucide-react';
 
 import type { Freshness } from '../lib/api.ts';
 import { formatAge, formatDate } from '../lib/format.ts';
@@ -15,31 +16,35 @@ const PROVIDERS: Record<SourceRef['provider'], string> = {
 export function FreshnessBadge({ freshness, source }: { freshness: Freshness; source?: SourceRef }) {
   const age = formatAge(freshness.ageSeconds);
   const label = freshness.stale
-    ? `Stale · ${age}`
+    ? `${freshness.origin === 'bundled' ? 'Stale snapshot' : 'Stale'} · ${age}`
     : freshness.origin === 'bundled'
       ? `Snapshot · ${age}`
       : `Live · ${age}`;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            className={cn('tag cursor-default', freshness.stale && 'text-warning')}
-            data-tone={freshness.stale ? 'warn' : undefined}
-          />
-        }
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        delay={150}
+        className={cn(
+          'tag transition-colors hover:border-foreground/40 hover:bg-secondary/50 aria-expanded:border-foreground/40',
+          freshness.stale && 'text-warning',
+        )}
+        data-tone={freshness.stale ? 'warn' : undefined}
       >
         <span className="dot" />
         {label}
-      </TooltipTrigger>
-      <TooltipContent>
-        <p>
-          {source ? PROVIDERS[source.provider] : 'Source'}{' '}
-          {freshness.origin === 'bundled' ? 'snapshot bundled with the app' : 'data'}, fetched{' '}
-          {formatDate(freshness.fetchedAt)}.
-        </p>
-        {source?.asOf ? <p>Describes the market as of {formatDate(source.asOf)}.</p> : null}
-      </TooltipContent>
-    </Tooltip>
+        <InfoIcon className="size-3.5" />
+      </PopoverTrigger>
+      <PopoverContent className="gap-1">
+        <PopoverTitle>{source ? PROVIDERS[source.provider] : 'Market data'}</PopoverTitle>
+        <PopoverDescription>
+          {freshness.origin === 'bundled' ? 'Snapshot bundled with the app. ' : ''}
+          Fetched {formatDate(freshness.fetchedAt)}.
+          {source?.asOf && source.asOf !== freshness.fetchedAt
+            ? ` Market data as of ${formatDate(source.asOf)}.`
+            : null}
+        </PopoverDescription>
+      </PopoverContent>
+    </Popover>
   );
 }

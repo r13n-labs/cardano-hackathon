@@ -1,10 +1,11 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from '@tanstack/react-router';
 
-import { AppShell } from './components/app-shell.tsx';
+import { AppShell, PageNotFound } from './components/app-shell.tsx';
 import { LoadingRows } from './components/states.tsx';
+import { parseResearchSearch } from './lib/research.ts';
 import { parseTradeSearch } from './lib/trade.ts';
 
-const rootRoute = createRootRoute({ component: AppShell });
+const rootRoute = createRootRoute({ component: AppShell, notFoundComponent: PageNotFound });
 
 // Each page is its own chunk, so the first screen loads only what it shows.
 const routeTree = rootRoute.addChildren([
@@ -16,11 +17,13 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/research',
+    validateSearch: parseResearchSearch,
     component: lazyRouteComponent(() => import('./pages/research.tsx'), 'ResearchPage'),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/research/$slug',
+    validateSearch: parseResearchSearch,
     component: lazyRouteComponent(() => import('./pages/protocol.tsx'), 'ProtocolPage'),
   }),
   createRoute({
@@ -67,6 +70,8 @@ const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
+  scrollRestoration: true,
+  scrollToTopSelectors: ['#main'],
   // While a page's code is still arriving, show the app around it instead of nothing.
   defaultPendingComponent: () => <LoadingRows rows={6} />,
   defaultPendingMs: 150,
