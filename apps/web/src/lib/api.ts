@@ -1,5 +1,6 @@
 import type { Holdings } from '@ch/cardano/chain';
 import type { ChainTvlPoint, ProtocolRow, YieldRow } from '@ch/data/defillama';
+import type { LendingRow } from '@ch/data/liqwid';
 import type { SourceRef } from '@ch/data/source';
 import type { CardanoNetwork } from '@ch/domain/network';
 
@@ -54,6 +55,12 @@ export interface ChainTvlResponse {
 export interface YieldsResponse {
   rows: YieldRow[];
   projects: string[];
+  source: SourceRef;
+  freshness: Freshness;
+}
+
+export interface LendingResponse {
+  rows: LendingRow[];
   source: SourceRef;
   freshness: Freshness;
 }

@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from '@tanstack/react-router';
 
 import { AppShell } from './components/app-shell.tsx';
 import { parseTradeSearch } from './lib/trade.ts';
@@ -24,8 +24,16 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({
     getParentRoute: () => rootRoute,
+    path: '/earn',
+    component: lazyRouteComponent(() => import('./pages/earn.tsx'), 'EarnPage'),
+  }),
+  // The page's earlier address, kept for links already shared.
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: '/yields',
-    component: lazyRouteComponent(() => import('./pages/yields.tsx'), 'YieldsPage'),
+    beforeLoad: () => {
+      throw redirect({ to: '/earn' });
+    },
   }),
   createRoute({
     getParentRoute: () => rootRoute,

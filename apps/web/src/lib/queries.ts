@@ -4,6 +4,7 @@ import {
   type ChainTvlResponse,
   getJson,
   type Health,
+  type LendingResponse,
   type Overview,
   type PortfolioResponse,
   type ProtocolResponse,
@@ -57,6 +58,14 @@ export function useYields() {
   return useQuery({
     queryKey: ['research', 'yields'],
     queryFn: ({ signal }) => getJson<YieldsResponse>('/api/research/yields', signal),
+    staleTime: MINUTE_MS,
+  });
+}
+
+export function useLending() {
+  return useQuery({
+    queryKey: ['research', 'lending'],
+    queryFn: ({ signal }) => getJson<LendingResponse>('/api/research/lending', signal),
     staleTime: MINUTE_MS,
   });
 }

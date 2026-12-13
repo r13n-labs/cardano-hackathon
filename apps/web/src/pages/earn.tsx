@@ -8,13 +8,14 @@ import { useMemo, useState } from 'react';
 
 import { PageHeader } from '../components/app-shell.tsx';
 import { FreshnessBadge } from '../components/freshness-badge.tsx';
+import { LendingMarkets } from '../components/lending-markets.tsx';
 import { ErrorNotice, LoadingRows } from '../components/states.tsx';
 import { formatPct, formatUsd } from '../lib/format.ts';
 import { useYields } from '../lib/queries.ts';
 
 type SortKey = 'tvlUsd' | 'apyPct';
 
-export function YieldsPage() {
+export function EarnPage() {
   const yields = useYields();
   const [project, setProject] = useState<string | null>(null);
   const [stablecoinOnly, setStablecoinOnly] = useState(false);
@@ -31,10 +32,17 @@ export function YieldsPage() {
   return (
     <>
       <PageHeader
-        title="Yields"
-        description="Cardano pools tracked by DefiLlama. APYs are past observations, not promises."
-        actions={yields.data ? <FreshnessBadge freshness={yields.data.freshness} source={yields.data.source} /> : null}
+        title="Earn"
+        description="Where assets earn on Cardano mainnet: lending rates and liquidity pools. Rates are what these protocols report, not promises."
       />
+      <LendingMarkets />
+      <header className="enter-2 mt-10 mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl">Yield pools</h2>
+          <p className="text-sm text-muted-foreground">Every Cardano pool DefiLlama tracks.</p>
+        </div>
+        {yields.data ? <FreshnessBadge freshness={yields.data.freshness} source={yields.data.source} /> : null}
+      </header>
       <div className="enter-2 mb-4 flex flex-wrap items-center gap-2">
         <Dropdown
           label="Project"

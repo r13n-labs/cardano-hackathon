@@ -21,7 +21,7 @@ const NAV = [
   { to: '/', label: 'Overview', icon: LayoutGridIcon },
   { to: '/trade', label: 'Trade', icon: ArrowLeftRightIcon },
   { to: '/research', label: 'Research', icon: SearchIcon },
-  { to: '/yields', label: 'Yields', icon: PercentIcon },
+  { to: '/earn', label: 'Earn', icon: PercentIcon },
   { to: '/portfolio', label: 'Portfolio', icon: WalletIcon },
   { to: '/vault', label: 'Vault', icon: LockIcon },
   { to: '/automations', label: 'Automations', icon: ZapIcon },

@@ -345,6 +345,7 @@ function lendingLine(row: LendingRow): string {
     `supplied ${usd(row.suppliedUsd)}`,
     `available ${usd(row.availableUsd)}`,
   ];
+  if ((row.utilizationPct ?? 0) >= 95) parts.push('almost fully lent out: withdrawals may have to wait, say so');
   if (row.delisting) parts.push('BEING DELISTED: do not recommend');
   if (row.frozen) parts.push('frozen');
   return parts.join(', ');
