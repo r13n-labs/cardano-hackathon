@@ -2,14 +2,33 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #131312;
+      }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Research, yields, balances and an assistant for Cardano DeFi." />
+    <meta name="description" content="Research, trade and automate Cardano DeFi with an assistant that can only spend what your on-chain vault allows." />
     <meta name="theme-color" content="#131312" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Cardano Hackathon · DeFi</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app's script arrives, so a slow connection sees the app's frame and not a blank page. -->
+      <div
+        role="status"
+        style="display:flex;align-items:center;justify-content:center;gap:12px;box-sizing:border-box;height:calc(100svh - 16px);margin:8px;border-radius:20px;background:#ebe7dd;color:#66625a;font:14px ui-monospace,Menlo,monospace"
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="#ff6a13" stroke-width="2" />
+          <rect x="8.5" y="8.5" width="7" height="7" rx="1.5" fill="#ff6a13" />
+        </svg>
+        Loading
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
