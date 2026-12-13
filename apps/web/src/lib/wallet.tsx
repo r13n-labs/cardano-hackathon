@@ -50,7 +50,7 @@ interface WalletContextValue {
    */
   refreshAccount(): Promise<boolean>;
   /**
-   * Asks the connected wallet to sign a transaction the protocol API built (CBOR hex). Resolves to the wallet's
+   * Asks the connected wallet to sign a transaction built for it (CBOR hex). Resolves to the wallet's
    * witness set; rejects with a readable message when the wallet refuses or is gone.
    */
   signTx(tx: string): Promise<string>;
@@ -62,8 +62,8 @@ const ICON = /^data:image\/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const WalletContext = createContext<WalletContextValue | null>(null);
 
 /**
- * Connects to a CIP-30 browser wallet (Lace, Eternl, …). The app reads its address, and asks it to sign only the
- * vault transactions the user starts on the Vault page (create, deposit, close), which the wallet shows for review.
+ * Connects to a CIP-30 browser wallet (Lace, Eternl, …). The app reads its address, and asks it to sign only what the
+ * user starts: a trade or its cancellation, and the vault's own transactions. The wallet shows each one for review.
  * It never sees or stores keys or seed phrases.
  */
 export function WalletProvider({ children }: { children: ReactNode }) {

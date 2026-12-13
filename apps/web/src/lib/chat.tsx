@@ -63,6 +63,9 @@ export const TOOL_LABELS: Record<string, string> = {
   draft_automation: 'Drafting the rule',
 };
 
+/** Reconnections in a row, without a new event, before an answer counts as lost. */
+const MAX_DROPS = 3;
+
 /** One chat conversation with the assistant: sends turns and streams each answer over server-sent events. */
 function useChatState() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -105,9 +108,11 @@ function useChatState() {
           update(assistantId, change);
           setBusy(false);
         };
+        let drops = 0;
         source.addEventListener('agent', (raw) => {
           const event = parseEvent(raw);
           if (!event) return;
+          drops = 0;
           switch (event.type) {
             case 'text_delta':
               update(assistantId, (message) => ({ ...message, text: message.text + event.delta }));
@@ -140,11 +145,13 @@ function useChatState() {
               break;
           }
         });
-        // The stream closes after a terminal event; an error before one means the connection was lost.
+        // The stream closes after a terminal event; an error before one means the connection dropped. The browser then
+        // reconnects and the Worker resumes after the last event it saw, so only give up once that keeps failing.
         source.onerror = () => {
-          if (active.current?.source === source) {
-            finish((message) => ({ ...message, status: 'error', error: 'The connection was lost.' }));
-          }
+          if (active.current?.source !== source) return;
+          drops += 1;
+          if (source.readyState !== EventSource.CLOSED && drops <= MAX_DROPS) return;
+          finish((message) => ({ ...message, status: 'error', error: 'The connection was lost.' }));
         };
       } catch (error) {
         const message = error instanceof ApiError ? error.message : 'The assistant could not be reached.';

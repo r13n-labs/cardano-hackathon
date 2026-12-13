@@ -158,7 +158,6 @@ function withBold(text: string) {
   return text.split(/\*\*([^*\n]+)\*\*/g).map((part, index) =>
     // Odd parts are the captured bold runs. Text only ever grows at the end, so positions are stable keys.
     index % 2 === 1 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one string have no other identity.
       <strong key={index} className="font-medium">
         {part}
       </strong>
