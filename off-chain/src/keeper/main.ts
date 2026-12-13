@@ -50,7 +50,8 @@ async function main(): Promise<void> {
   const provider = createProvider(env.provider);
   const { wallet: agent } = await createWalletFromEnv(env, env.agentMnemonic, provider);
   const network = await resolveNetwork(env, provider);
-  const agentKeyHash = deserializeAddress(await agent.getChangeAddress()).pubKeyHash;
+  const agentAddress = await agent.getChangeAddress();
+  const agentKeyHash = deserializeAddress(agentAddress).pubKeyHash;
 
   // Every user's vault lives in the registry; the CLI's vault.json joins it once.
   const registry = new VaultRegistry(process.env.KEEPER_VAULTS ?? "vaults");
@@ -78,7 +79,10 @@ async function main(): Promise<void> {
     submit: async (built) => {
       await built.sign();
       await built.submit();
-      await waitForTx(provider, built.txHash);
+      // The agent pays every fee, so each keeper transaction leaves change at the agent's address. Wait until the
+      // provider lists that change, not only the transaction: its address index can lag the confirmation, and the
+      // next build would otherwise spend inputs this transaction already spent.
+      await waitForTx(provider, built.txHash, agentAddress);
       return built.txHash;
     },
   });

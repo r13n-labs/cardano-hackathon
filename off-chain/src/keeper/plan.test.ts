@@ -52,7 +52,7 @@ describe("decide", () => {
 
   it("skips a small gap", () => {
     const close = pool("sundae", 100_000n, 0.4975); // ~0.5%
-    expect(decide(minswap, close, rule, 0)).toMatchObject({ kind: "skip", reason: "gap below the rule's minimum" });
+    expect(decide(minswap, close, rule, 0)).toMatchObject({ kind: "skip", reason: "Prices are too close to trade" });
   });
 
   it("skips during the cooldown and trades after it", () => {
@@ -68,7 +68,7 @@ describe("decide", () => {
   it("skips when price impact eats the profit", () => {
     const thin = pool("minswap", 1_000n, 0.5); // a small pool moves a lot on 200 ADA
     const d = decide(thin, pool("sundae", 1_000n, 0.495), rule, 0);
-    expect(d).toMatchObject({ kind: "skip", reason: "expected profit too small after price impact" });
+    expect(d).toMatchObject({ kind: "skip", reason: "Too little to gain once the trade moves the price" });
   });
 });
 

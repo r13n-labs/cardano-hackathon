@@ -84,13 +84,13 @@ export function priceGapBps(a: PoolSnapshot, b: PoolSnapshot): number {
 
 /** Decide whether `rule` trades between pools `a` and `b` at time `now`. */
 export function decide(a: PoolSnapshot, b: PoolSnapshot, rule: ArbRule, now: number): Decision {
-  if (!rule.enabled) return { kind: "skip", reason: "rule is paused" };
+  if (!rule.enabled) return { kind: "skip", reason: "The rule is off" };
   const gap = priceGapBps(a, b);
   if (rule.lastFiredAt !== undefined && now - rule.lastFiredAt < rule.cooldownMs) {
-    return { kind: "skip", reason: "cooling down after the last trade", gapBps: gap };
+    return { kind: "skip", reason: "Waiting a moment after the last trade", gapBps: gap };
   }
   if (Math.abs(gap) < rule.minGapBps) {
-    return { kind: "skip", reason: "gap below the rule's minimum", gapBps: gap };
+    return { kind: "skip", reason: "Prices are too close to trade", gapBps: gap };
   }
   const [cheap, dear] = gap > 0 ? [a, b] : [b, a];
   const adaIn = BigInt(rule.tradeLovelace);
@@ -98,7 +98,7 @@ export function decide(a: PoolSnapshot, b: PoolSnapshot, rule: ArbRule, now: num
   const adaOut = quote(dear, "sell", tokenOut);
   const profit = adaOut - adaIn;
   if (profit < BigInt(rule.minProfitLovelace)) {
-    return { kind: "skip", reason: "expected profit too small after price impact", gapBps: gap };
+    return { kind: "skip", reason: "Too little to gain once the trade moves the price", gapBps: gap };
   }
   const slippage = BigInt(rule.slippageBps);
   return {

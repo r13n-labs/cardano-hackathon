@@ -91,7 +91,7 @@ import { TxApi } from "./txapi.js";
 
     // 1. Same price: a check, no trade.
     await keeper.tick();
-    expect(store.activity(1)[0]).toMatchObject({ kind: "check", message: "No trade: gap below the rule's minimum" });
+    expect(store.activity(1)[0]).toMatchObject({ kind: "check", message: "Prices are too close to trade" });
 
     // 2. Sundae 3% dearer: one transaction pays a Minswap buy and a Sundae sell.
     sources.sundae.push(300);
@@ -108,7 +108,7 @@ import { TxApi } from "./txapi.js";
 
     // 3. Straight away again: cooling down.
     await keeper.tick();
-    expect(store.activity(1)[0]).toMatchObject({ kind: "check", message: "No trade: cooling down after the last trade" });
+    expect(store.activity(1)[0]).toMatchObject({ kind: "check", message: "Waiting a moment after the last trade" });
 
     // 4. A DEX pays a result into the inbox; the next tick sweeps it.
     const pay = await new TxBuilder({ network, provider }).build(
@@ -135,7 +135,8 @@ import { TxApi } from "./txapi.js";
 
       expect((await post(`/vaults/${owner.address}/rules`, { text: "watch the gap over 2%", minGapPct: 2 })).status).toBe(201);
       expect(((await json(`/vaults/${owner.address}/rules`)) as unknown[]).length).toBe(2);
-      expect(((await json(`/vaults/${owner.address}/activity?limit=5`)) as unknown[]).length).toBe(5);
+      // The log holds four entries by now (check, trade, check, sweep): `limit` returns the newest three.
+      expect(((await json(`/vaults/${owner.address}/activity?limit=3`)) as unknown[]).length).toBe(3);
 
       // A deposit built from the owner's address alone, signed by the owner's
       // wallet as a browser wallet would, then submitted.

@@ -89,11 +89,43 @@ export type KeeperOptions = {
   now?: () => number;
 };
 
+const VENUE: Record<Venue, string> = { minswap: "Minswap", sundae: "SundaeSwap" };
+
+/** The readable name of a token unit (policy id + hex name), e.g. "tUSD". */
+function tokenLabel(unit: string): string {
+  const name = Buffer.from(unit.slice(56), "hex").toString("utf8");
+  return /^[\x20-\x7e]+$/.test(name) ? name : "the token";
+}
+
+function outRef(utxo: { input: { txHash: string; outputIndex: number } }): string {
+  return `${utxo.input.txHash}#${utxo.input.outputIndex}`;
+}
+
+/** An error's message with its causes (the ledger's or provider's own reason), short enough for the log. */
+function errorMessage(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; current !== undefined && current !== null && depth < 4; depth++) {
+    const text =
+      current instanceof Error ? current.message : typeof current === "string" ? current : JSON.stringify(current);
+    if (text && !parts.includes(text)) parts.push(text);
+    current = current instanceof Error ? (current as Error & { cause?: unknown }).cause : undefined;
+  }
+  return parts.join(" | cause: ").slice(0, 1500);
+}
+
 export class Keeper {
   market: Market | null = null;
   private running = false;
 
+  /** Vault UTxOs (txHash#index) this keeper's own transactions spent, newest last. */
+  private spentVault: string[] = [];
+
   constructor(private readonly opts: KeeperOptions) {}
+
+  private markSpent(ref: string): void {
+    this.spentVault = [...this.spentVault, ref].slice(-20);
+  }
 
   /** The vault the keeper trades from (for status reads). */
   get vaultHandle(): AgentVault {
@@ -109,23 +141,50 @@ export class Keeper {
     if (this.running) return;
     this.running = true;
     try {
-      await this.sweep();
+      // Every keeper transaction spends the vault's one UTxO. The provider answers from several indexers that can
+      // trail each other by seconds, so it may still show a vault UTxO this keeper already spent: anything built
+      // from that view would be refused. Wait for a fresh view instead.
+      const vaultRef = outRef(await this.opts.vault.fetch());
+      if (this.spentVault.includes(vaultRef)) {
+        await this.readMarket();
+        return;
+      }
+      const swept = await this.sweep();
       await this.readMarket();
+      if (swept) {
+        this.markSpent(vaultRef);
+        return; // one transaction per tick
+      }
       for (const rule of this.opts.store.rules) {
-        if (await this.check(rule)) break;
+        if (await this.check(rule)) {
+          this.markSpent(vaultRef);
+          break;
+        }
       }
     } catch (error) {
-      this.opts.store.log({ at: this.now(), kind: "error", message: String((error as Error).message ?? error) });
+      const message = errorMessage(error);
+      // Refused for spending inputs that are already spent: the view was stale, nothing was spent. Not a failure.
+      if (/BadInputsUTxO|All inputs are spent/.test(message)) {
+        this.opts.store.log({
+          at: this.now(),
+          kind: "check",
+          message: "Chain data was a few seconds behind, so the network turned this transaction down. Nothing was spent; trying again shortly",
+        });
+      } else {
+        this.opts.store.log({ at: this.now(), kind: "error", message });
+      }
     } finally {
       this.running = false;
     }
   }
 
-  private async sweep(): Promise<void> {
+  /** Sweeps the inbox into the vault; returns whether it submitted a sweep. */
+  private async sweep(): Promise<boolean> {
     const built = await this.opts.vault.sweepInbox();
-    if (built === null) return;
+    if (built === null) return false;
     const txHash = await this.opts.submit(built);
-    this.opts.store.log({ at: this.now(), kind: "sweep", message: "Moved DEX results from the inbox into the vault", txHash });
+    this.opts.store.log({ at: this.now(), kind: "sweep", message: "Collected what the exchanges paid out and put it in your vault", txHash });
+    return true;
   }
 
   private async readMarket(): Promise<void> {
@@ -155,7 +214,7 @@ export class Keeper {
         kind: "check",
         ruleId: rule.id,
         gapBps: decision.gapBps,
-        message: `No trade: ${decision.reason}`,
+        message: decision.reason,
       });
       return false;
     }
@@ -168,7 +227,7 @@ export class Keeper {
         kind: "check",
         ruleId: rule.id,
         gapBps: plan.gapBps,
-        message: "No trade: the last trade's orders are still open",
+        message: "Waiting for the exchanges to finish the last trade",
       });
       return false;
     }
@@ -183,7 +242,7 @@ export class Keeper {
         kind: "check",
         ruleId: rule.id,
         gapBps: plan.gapBps,
-        message: `No trade: the vault holds ${held} of the token and the sell leg needs ${plan.sell.tokenIn}`,
+        message: `Not enough ${tokenLabel(this.opts.orders.tokenUnit)} in the vault to sell: it has ${(Number(held) / 1e6).toFixed(2)}, the trade needs ${(Number(plan.sell.tokenIn) / 1e6).toFixed(2)}`,
       });
       return false;
     }
@@ -201,8 +260,9 @@ export class Keeper {
       gapBps: plan.gapBps,
       txHash,
       message:
-        `Gap ${(plan.gapBps / 100).toFixed(2)}%: buy on ${plan.buy.venue} with ${ada(plan.buy.adaIn)} ADA, ` +
-        `sell on ${plan.sell.venue}, expected +${ada(plan.expectedProfitLovelace)} ADA before batcher fees`,
+        `Bought ${tokenLabel(this.opts.orders.tokenUnit)} on ${VENUE[plan.buy.venue]} with ${ada(plan.buy.adaIn)} ADA and ` +
+        `sold it on ${VENUE[plan.sell.venue]}. Prices differed by ${(Math.abs(plan.gapBps) / 100).toFixed(2)}%; ` +
+        `expected +${ada(plan.expectedProfitLovelace)} ADA before the exchanges' fees`,
     });
     return true;
   }
