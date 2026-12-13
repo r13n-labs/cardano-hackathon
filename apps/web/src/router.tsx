@@ -33,6 +33,16 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({
     getParentRoute: () => rootRoute,
+    path: '/vault',
+    component: lazyRouteComponent(() => import('./pages/vault.tsx'), 'VaultPage'),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/automations',
+    component: lazyRouteComponent(() => import('./pages/automations.tsx'), 'AutomationsPage'),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: '/chat',
     component: lazyRouteComponent(() => import('./pages/chat.tsx'), 'ChatPage'),
   }),

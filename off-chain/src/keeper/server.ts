@@ -12,7 +12,7 @@ import { NotReady, ownerKeyHashOf, type TxApi } from "./txapi.js";
 // browser wallet. JSON in, JSON out, CORS open. A vault is addressed by its
 // owner's wallet address.
 //
-//   GET    /health
+//   GET    /health                          { ok, prices: "live" | "fake", agentKeyHash, tokenUnit }
 //   GET    /market                          live prices and the gap
 //   GET    /vaults/:owner                   the vault: balances, daily spend, inbox (vault: null if none)
 //   GET    /vaults/:owner/rules             its automations
@@ -126,7 +126,14 @@ async function route(deps: ServerDeps, req: IncomingMessage, res: ServerResponse
   const method = req.method ?? "GET";
   if (method === "OPTIONS") return send(res, 204, {});
 
-  if (method === "GET" && parts[0] === "health") return send(res, 200, { ok: true });
+  if (method === "GET" && parts[0] === "health") {
+    return send(res, 200, {
+      ok: true,
+      prices: deps.fakes ? "fake" : "live",
+      agentKeyHash: deps.hub.opts.agentKeyHash,
+      tokenUnit: deps.tokenUnit,
+    });
+  }
   if (method === "GET" && parts[0] === "market") return send(res, 200, deps.hub.market);
 
   if (parts[0] === "vaults" && parts[1]) {

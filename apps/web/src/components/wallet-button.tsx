@@ -71,8 +71,8 @@ export function WalletButton() {
         <SheetHeader className="gap-2 border-b p-5 pr-12">
           <SheetTitle className="text-lg font-medium">Connect a Cardano wallet</SheetTitle>
           <SheetDescription className="leading-relaxed">
-            The app reads your address to show balances. It never asks your wallet to sign anything and never needs your
-            recovery phrase.
+            The app reads your address to show balances and find your vault. It asks your wallet to sign only the vault
+            transactions you start, and never needs your recovery phrase.
           </SheetDescription>
         </SheetHeader>
 

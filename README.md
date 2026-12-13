@@ -21,13 +21,15 @@ Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 | Assistant | A chat assistant that answers with read-only tools: protocols, one protocol's details, yields and wallet balances. Answers stream live and say how fresh their data is. |
 | Agent vault (preprod) | An on-chain vault the user owns and the agent co-signs. Our `vault_guard` lets vault funds go only to Minswap V2 / SundaeSwap V4 order scripts or the owner, makes every DEX order pay its result and refund to the vault's inbox and be cancellable only by the owner, and the agent pays every fee itself; a daily cap limits the outflow. Tested end to end on preprod with a real Minswap swap. |
 | Keeper | The automation service (`off-chain/src/keeper`): watches the Minswap and Sundae prices, and when an arbitrage rule fires, buys where the token is cheap and sells where it is dear, both orders paid from the vault in one transaction. Sweeps DEX results from the inbox, logs every check and trade, and serves an HTTP API for the app. |
+| Vault and Automations pages | Create a vault, deposit and close it from a browser wallet (two signatures to create); see the balance, the daily spend against the cap and the on-chain rules. Watch live Minswap and SundaeSwap prices and the gap, add, pause and delete arbitrage rules, and follow the keeper's checks, trades and sweeps with links to each transaction. |
 
 Every figure shows where it came from and how old it is. Data the app bundled at build time is labelled as a snapshot,
 stale data is flagged, and missing values stay blank instead of becoming zero.
 
-The web workspace is read-only for now: it never asks a wallet to sign anything. Execution runs through the protocol
-side: the agent vault and the keeper, driven from the command line (see [The protocol](#the-protocol-cardano-init))
-until the app's Vault and Automations pages land; see [Roadmap](#roadmap).
+The research pages and the assistant are read-only. The app asks a wallet to sign only on the Vault page (create,
+deposit, close), where the protocol API builds the transaction and the wallet shows it for review. The Vault and
+Automations pages talk to the protocol API (`just frontend` starts it beside the app; `VITE_KEEPER_URL` points the app
+elsewhere).
 
 ## Architecture
 

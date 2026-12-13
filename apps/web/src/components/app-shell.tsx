@@ -1,7 +1,15 @@
 import { Button } from '@ch/ui/components/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@ch/ui/components/sheet';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { LayoutGridIcon, MessageSquareIcon, PercentIcon, SearchIcon, WalletIcon } from 'lucide-react';
+import {
+  LayoutGridIcon,
+  LockIcon,
+  MessageSquareIcon,
+  PercentIcon,
+  SearchIcon,
+  WalletIcon,
+  ZapIcon,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { useHealth } from '../lib/queries.ts';
@@ -13,6 +21,8 @@ const NAV = [
   { to: '/research', label: 'Research', icon: SearchIcon },
   { to: '/yields', label: 'Yields', icon: PercentIcon },
   { to: '/portfolio', label: 'Portfolio', icon: WalletIcon },
+  { to: '/vault', label: 'Vault', icon: LockIcon },
+  { to: '/automations', label: 'Automations', icon: ZapIcon },
   { to: '/chat', label: 'Assistant', icon: MessageSquareIcon },
 ] as const;
 
@@ -71,7 +81,7 @@ export function AppShell() {
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-sidebar-muted">Mode</dt>
-            <dd>Read-only</dd>
+            <dd>Vault-bound agent</dd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <dt className="text-sidebar-muted">Data</dt>

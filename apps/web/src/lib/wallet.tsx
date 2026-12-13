@@ -8,6 +8,7 @@ interface Cip30Api {
   getNetworkId(): Promise<number>;
   getChangeAddress(): Promise<string>;
   getRewardAddresses(): Promise<string[]>;
+  signTx(tx: string, partialSign: boolean): Promise<string>;
 }
 
 interface Cip30Wallet {
@@ -48,6 +49,11 @@ interface WalletContextValue {
    * wallet no longer answers (some wallets drop the session when their network changes), meaning reconnect.
    */
   refreshAccount(): Promise<boolean>;
+  /**
+   * Asks the connected wallet to sign a transaction the protocol API built (CBOR hex). Resolves to the wallet's
+   * witness set; rejects with a readable message when the wallet refuses or is gone.
+   */
+  signTx(tx: string): Promise<string>;
 }
 
 const STORAGE_KEY = 'ch.wallet';
@@ -56,8 +62,9 @@ const ICON = /^data:image\/(svg\+xml|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const WalletContext = createContext<WalletContextValue | null>(null);
 
 /**
- * Connects to a CIP-30 browser wallet (Lace, Eternl, …) for reading its address. This workspace never asks a wallet
- * to sign anything, and it never sees or stores keys or seed phrases.
+ * Connects to a CIP-30 browser wallet (Lace, Eternl, …). The app reads its address, and asks it to sign only the
+ * vault transactions the user starts on the Vault page (create, deposit, close), which the wallet shows for review.
+ * It never sees or stores keys or seed phrases.
  */
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<DetectedWallet[]>([]);
@@ -129,6 +136,18 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signTx = useCallback(async (tx: string) => {
+    const api = session.current;
+    if (!api) throw new Error('Connect a wallet first.');
+    try {
+      return await api.signTx(tx, true);
+    } catch (error) {
+      const { code, info } = walletError(error);
+      if (code === 2 || code === -3) throw new Error('The wallet declined to sign.');
+      throw new Error(info ? `The wallet could not sign: ${info}` : 'The wallet could not sign this transaction.');
+    }
+  }, []);
+
   const disconnect = useCallback(() => {
     session.current = null;
     localStorage.removeItem(STORAGE_KEY);
@@ -153,8 +172,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [connect, refreshWallets]);
 
   const value = useMemo(
-    () => ({ wallets, state, connect, disconnect, refreshWallets, refreshAccount }),
-    [wallets, state, connect, disconnect, refreshWallets, refreshAccount],
+    () => ({ wallets, state, connect, disconnect, refreshWallets, refreshAccount, signTx }),
+    [wallets, state, connect, disconnect, refreshWallets, refreshAccount, signTx],
   );
   return <WalletContext value={value}>{children}</WalletContext>;
 }
