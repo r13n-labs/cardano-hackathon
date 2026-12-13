@@ -52,10 +52,7 @@ export function TradePage() {
 
   return (
     <>
-      <PageHeader
-        title="Trade"
-        description={`Swap test ADA and ${symbol} on Cardano Preprod. Review the price and fees before signing in your wallet.`}
-      />
+      <PageHeader title="Trade" description={`Swap ADA and ${symbol} straight from your wallet.`} />
       <div className="enter-2 grid items-start gap-4 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7 xl:col-span-8">
           <PriceChart />
@@ -95,9 +92,7 @@ function PriceChart() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 className="text-[15px]">ADA / USD on Kraken</h2>
-          <p className="text-xs text-muted-foreground">
-            4-hour candles. Preprod orders use the test prices shown in the order form.
-          </p>
+          <p className="text-xs text-muted-foreground">4-hour candles. See the order form for the exchange quote.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {latest ? <span className="text-lg font-medium tabular-nums">${latest.close.toFixed(4)}</span> : null}

@@ -77,7 +77,6 @@ export function ConnectCard({ title, note, children }: { title: string; note: st
 
 function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; className?: string | undefined }) {
   const { wallets, state, connect, refreshWallets } = useWallet();
-  const network = useHealth().data?.network;
   const [open, setOpen] = useState(false);
 
   // Extensions inject into `window.cardano` at their own pace, so keep looking while the panel is open: a wallet
@@ -103,8 +102,7 @@ function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; classNa
         <SheetHeader className="gap-2 border-b p-5 pr-12">
           <SheetTitle className="text-lg font-medium">Connect a Cardano wallet</SheetTitle>
           <SheetDescription className="leading-relaxed">
-            Connecting shares your address so we can show balances and find your vault. Your wallet asks before signing
-            a transaction or a sign-in message. Never share your recovery phrase.
+            The app reads your address to show balances and find your vault.
           </SheetDescription>
         </SheetHeader>
 
@@ -174,18 +172,6 @@ function ConnectWallet({ size = 'sm', className }: { size?: 'sm' | 'lg'; classNa
             </section>
           ) : null}
         </div>
-
-        <footer className="border-t p-5 text-xs leading-relaxed text-muted-foreground">
-          {network ? (
-            <>
-              Choose <span className="font-medium text-foreground capitalize">{network}</span> in your wallet before
-              connecting.
-              {network === 'preprod' ? ' Use test ADA for trades and vault deposits.' : null}
-            </>
-          ) : (
-            'Check that your wallet matches the app network before connecting.'
-          )}
-        </footer>
       </SheetContent>
     </Sheet>
   );

@@ -54,7 +54,7 @@ export function PortfolioPage() {
     <>
       <PageHeader
         title="Portfolio"
-        description={`Look up a single address on ${network ?? 'Cardano'}, or use a stake address for the whole account and its rewards. No signature required.`}
+        description={`Look up a single address on ${network ?? 'Cardano'}, or use a stake address for the whole account and its rewards.`}
       />
       <form onSubmit={lookUp} className="mb-6 flex flex-col gap-2">
         <label htmlFor="address" className="text-sm font-medium">

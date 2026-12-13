@@ -47,7 +47,7 @@ export function DemoVault() {
             </span>
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            Follow our agent's trades on Cardano Preprod. This example updates every minute.
+            Follow our agent’s trades. This example updates every minute.
           </p>
         </div>
         {vault.data ? (

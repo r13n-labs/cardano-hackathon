@@ -332,20 +332,14 @@ function Deposit({
           </span>
           <TxLink txHash={state.txHash} />
         </div>
-      ) : (
+      ) : balances[token] === 0 ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {balances[token] === 0 ? (
-            <>
-              Automations need both ADA and {token}.{' '}
-              <Link to="/trade" search={{ side: 'buy', amount: '25' }} className="text-link hover:underline">
-                Buy {token}
-              </Link>
-            </>
-          ) : (
-            'Your wallet shows the transaction before you sign. Preprod confirms in about 20–60 s.'
-          )}
+          Automations need both ADA and {token}.{' '}
+          <Link to="/trade" search={{ side: 'buy', amount: '25' }} className="text-link hover:underline">
+            Buy {token}
+          </Link>
         </p>
-      )}
+      ) : null}
       {state?.kind === 'error' ? <Notice>{state.message}</Notice> : null}
     </section>
   );

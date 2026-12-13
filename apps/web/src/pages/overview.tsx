@@ -26,12 +26,6 @@ export function OverviewPage() {
     <div className="flex flex-col gap-4">
       <section className="enter grid overflow-hidden rounded-2xl bg-card ring-1 ring-border lg:grid-cols-[minmax(0,48%)_minmax(0,1fr)]">
         <div className="flex flex-col justify-center gap-6 p-5 sm:p-7 xl:p-10">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="tag">
-              <span className="dot" />
-              Preprod · Test trading
-            </span>
-          </div>
           <div className="flex flex-col gap-4">
             <h1 className="text-[32px] leading-[1.08] xl:text-[40px]">Automate Cardano trades with a daily limit</h1>
             <p className="max-w-[36ch] text-[15px] leading-relaxed text-muted-foreground">

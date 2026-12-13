@@ -70,8 +70,7 @@ export function ChatPanel({ className }: { className?: string }) {
         {messages.length === 0 ? (
           <div className="flex flex-col gap-2 pb-2">
             <p className="mb-3 max-w-[60ch] text-sm leading-relaxed text-muted-foreground">
-              Explore Cardano markets, price a swap or draft an automation. You choose which rules to enable and which
-              trades to sign.
+              Explore Cardano markets, price a swap or draft an automation.
             </p>
             {suggestions.map((suggestion) => (
               <button

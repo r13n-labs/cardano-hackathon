@@ -114,7 +114,7 @@ function MarketStrip({ health, token }: { health: KeeperHealth; token: string })
         <div className="flex flex-wrap items-center gap-2">
           <span className="tag" data-tone={!market.isError && data && health.prices === 'live' ? 'signal' : 'warn'}>
             <span className="dot" />
-            {market.isError ? 'Prices unavailable' : health.prices === 'live' ? 'Preprod pools' : 'Simulated pools'}
+            {market.isError ? 'Prices unavailable' : health.prices === 'live' ? 'Live pools' : 'Simulated pools'}
           </span>
           {age !== null ? <span className="text-xs text-muted-foreground">read {formatAge(age)}</span> : null}
         </div>
@@ -379,7 +379,7 @@ function NewRuleForm({ owner, token, dailyLimit }: { owner: string; token: strin
             <label
               key={key}
               htmlFor={`rule-${key}`}
-              className="flex flex-col justify-end gap-1.5 text-xs text-muted-foreground"
+              className="flex flex-col justify-between gap-1.5 text-xs text-muted-foreground"
             >
               {label}
               <div className="relative">
@@ -432,6 +432,10 @@ const KIND_LABEL: Record<Activity['kind'], string> = {
 /** Older log entries were written in the keeper's internal terms; show them in the same plain words as new ones. */
 function plainMessage(entry: Activity): string {
   const { message } = entry;
+  // A vault spend the vault's own scripts reject fails while the transaction is built, before anything is sent.
+  if (entry.kind === 'error' && /script evaluation failed/.test(message)) {
+    return "The vault's on-chain rules refused this trade (for example the daily limit), so nothing was sent or spent";
+  }
   if (message.startsWith('Moved DEX results')) return 'Collected what the exchanges paid out and put it in your vault';
   const trade = /^Gap (-?[\d.]+)%: buy on (\w+) with ([\d.]+) ADA, sell on (\w+), expected \+([\d.]+) ADA/.exec(
     message,
@@ -520,7 +524,13 @@ function ActivityFeed({ owner, className }: { owner: string; className?: string 
                 })}
               </time>
             </div>
-            <p className={entry.kind === 'error' ? 'text-[13px] text-destructive' : 'text-[13px] leading-snug'}>
+            <p
+              className={
+                entry.kind === 'error'
+                  ? 'text-[13px] break-words text-destructive'
+                  : 'text-[13px] leading-snug break-words'
+              }
+            >
               {plainMessage(entry)}
             </p>
             {entry.txHash ? <TxLink txHash={entry.txHash} label="View transaction" /> : null}
