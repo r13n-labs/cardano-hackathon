@@ -1,3 +1,4 @@
+import { type CandleRow, parseAdaCandles } from '@ch/data/candles';
 import {
   type ChainTvlPoint,
   type ProtocolRow,
@@ -6,11 +7,13 @@ import {
   parseYields,
   type YieldRow,
 } from '@ch/data/defillama';
+import { type LendingRow, parseLending } from '@ch/data/liqwid';
 import type { Snapshot } from '@ch/data/source';
 import type { Db } from '@ch/jobs/jobs';
 import { and, desc, eq, notInArray } from 'drizzle-orm';
 
 import bundled from '../../../../research/data/cardano-defillama.json' with { type: 'json' };
+import bundledMarkets from '../../../../research/data/cardano-markets.json' with { type: 'json' };
 import { dataSnapshots, type RESEARCH_DATASETS } from '../db/schema.ts';
 
 export type Dataset = (typeof RESEARCH_DATASETS)[number];
@@ -19,6 +22,8 @@ interface RowsOf {
   protocols: ProtocolRow;
   chain_tvl: ChainTvlPoint;
   yields: YieldRow;
+  ada_candles: CandleRow;
+  lending: LendingRow;
 }
 
 /** How current a served dataset is. `bundled` is the dated snapshot shipped with the app. */
@@ -36,11 +41,14 @@ export interface Served<D extends Dataset> {
 
 const HOUR_MS = 3_600_000;
 
-/** After this, a dataset is shown as stale. DefiLlama refreshes protocols and yields hourly, chain TVL daily. */
+/** After this, a dataset is shown as stale. DefiLlama refreshes protocols and yields hourly, chain TVL daily; a candle
+ * covers four hours. */
 const STALE_AFTER_MS: Record<Dataset, number> = {
   protocols: 3 * HOUR_MS,
   chain_tvl: 30 * HOUR_MS,
   yields: 3 * HOUR_MS,
+  ada_candles: 6 * HOUR_MS,
+  lending: 3 * HOUR_MS,
 };
 
 /** Stored snapshots kept per dataset; older ones are pruned on each save. */
@@ -50,12 +58,16 @@ const PARSERS: { [D in Dataset]: (raw: unknown, fetchedAt: Date) => Snapshot<Row
   protocols: parseProtocols,
   chain_tvl: parseChainTvl,
   yields: parseYields,
+  ada_candles: parseAdaCandles,
+  lending: parseLending,
 };
 
-const BUNDLED_RAW: Record<Dataset, unknown> = {
-  protocols: bundled.protocols,
-  chain_tvl: bundled.chainTvl,
-  yields: bundled.yields,
+const BUNDLED: Record<Dataset, { raw: unknown; fetchedAt: string }> = {
+  protocols: { raw: bundled.protocols, fetchedAt: bundled.fetchedAt },
+  chain_tvl: { raw: bundled.chainTvl, fetchedAt: bundled.fetchedAt },
+  yields: { raw: bundled.yields, fetchedAt: bundled.fetchedAt },
+  ada_candles: { raw: bundledMarkets.adaCandles, fetchedAt: bundledMarkets.fetchedAt },
+  lending: { raw: bundledMarkets.lending, fetchedAt: bundledMarkets.fetchedAt },
 };
 
 /**
@@ -73,8 +85,9 @@ export async function readSnapshot<D extends Dataset>(db: Db, dataset: D, nowMs:
     const snapshot = PARSERS[dataset](JSON.parse(row.body), new Date(row.fetchedMs));
     return { snapshot, freshness: freshness('live', row.fetchedMs, dataset, nowMs) };
   }
-  const fetchedMs = Date.parse(bundled.fetchedAt);
-  const snapshot = PARSERS[dataset](BUNDLED_RAW[dataset], new Date(fetchedMs));
+  const { raw, fetchedAt } = BUNDLED[dataset];
+  const fetchedMs = Date.parse(fetchedAt);
+  const snapshot = PARSERS[dataset](raw, new Date(fetchedMs));
   return { snapshot, freshness: freshness('bundled', fetchedMs, dataset, nowMs) };
 }
 

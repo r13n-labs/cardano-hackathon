@@ -1,4 +1,6 @@
+import { ADA_CANDLES_URL, adaCandlesSubset } from '@ch/data/candles';
 import { cardanoProtocolsSubset, cardanoYieldsSubset, chainTvlSubset, DEFILLAMA_URLS } from '@ch/data/defillama';
+import { LIQWID_QUERY, LIQWID_URL, lendingSubset } from '@ch/data/liqwid';
 import { claim, complete, type Db, enqueue, fail } from '@ch/jobs/jobs';
 
 import { RESEARCH_DATASETS } from '../db/schema.ts';
@@ -12,11 +14,21 @@ const LEASE_MS = 5 * 60_000;
 const RETRY_DELAY_MS = 60_000;
 const MAX_ATTEMPTS = 3;
 
-const SOURCES: Record<Dataset, { url: string; timeoutMs: number; subset: (raw: unknown) => unknown }> = {
+interface Source {
+  url: string;
+  /** Present for a GraphQL source, which takes its query in a POST. */
+  query?: string;
+  timeoutMs: number;
+  subset: (raw: unknown) => unknown;
+}
+
+const SOURCES: Record<Dataset, Source> = {
   protocols: { url: DEFILLAMA_URLS.protocols, timeoutMs: 60_000, subset: cardanoProtocolsSubset },
   chain_tvl: { url: DEFILLAMA_URLS.chainTvl, timeoutMs: 30_000, subset: chainTvlSubset },
   // The yields feed is about 10 MB and can take half a minute to arrive.
   yields: { url: DEFILLAMA_URLS.yields, timeoutMs: 120_000, subset: cardanoYieldsSubset },
+  ada_candles: { url: ADA_CANDLES_URL, timeoutMs: 30_000, subset: adaCandlesSubset },
+  lending: { url: LIQWID_URL, query: LIQWID_QUERY, timeoutMs: 30_000, subset: lendingSubset },
 };
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
@@ -62,10 +74,16 @@ export async function runIngestionTick(db: Db, fetchFn: FetchFn, nowMs: number, 
 async function ingest(db: Db, dataset: Dataset, fetchFn: FetchFn, nowMs: number): Promise<number> {
   const source = SOURCES[dataset];
   const response = await fetchFn(source.url, {
-    headers: { accept: 'application/json' },
+    ...(source.query
+      ? {
+          method: 'POST',
+          headers: { accept: 'application/json', 'content-type': 'application/json' },
+          body: JSON.stringify({ query: source.query }),
+        }
+      : { headers: { accept: 'application/json' } }),
     signal: AbortSignal.timeout(source.timeoutMs),
   });
-  if (!response.ok) throw new Error(`DefiLlama answered ${response.status} for ${dataset}.`);
+  if (!response.ok) throw new Error(`${new URL(source.url).host} answered ${response.status} for ${dataset}.`);
   const raw = source.subset(await response.json());
   const snapshot = await saveSnapshot(db, dataset, raw, nowMs);
   return snapshot.rows.length;

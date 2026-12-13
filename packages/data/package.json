@@ -5,7 +5,9 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./candles": "./src/candles.ts",
     "./defillama": "./src/defillama.ts",
+    "./liqwid": "./src/liqwid.ts",
     "./source": "./src/source.ts"
   },
   "scripts": {

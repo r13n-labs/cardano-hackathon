@@ -64,6 +64,19 @@ export function createResearchRoutes() {
     return c.json({ rows, projects, source: snapshot.source, freshness });
   });
 
+  /** Mainnet ADA price history, for the trade page's chart. */
+  routes.get('/ada-candles', async (c) => {
+    const { snapshot, freshness } = await readSnapshot(drizzle(c.env.DB), 'ada_candles', Date.now());
+    c.header('cache-control', CACHE_CONTROL);
+    return c.json({ rows: snapshot.rows, source: snapshot.source, freshness });
+  });
+
+  routes.get('/lending', async (c) => {
+    const { snapshot, freshness } = await readSnapshot(drizzle(c.env.DB), 'lending', Date.now());
+    c.header('cache-control', CACHE_CONTROL);
+    return c.json({ rows: snapshot.rows, source: snapshot.source, freshness });
+  });
+
   return routes;
 }
 

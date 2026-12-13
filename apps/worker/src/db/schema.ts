@@ -1,6 +1,6 @@
 import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-export const RESEARCH_DATASETS = ['protocols', 'chain_tvl', 'yields'] as const;
+export const RESEARCH_DATASETS = ['protocols', 'chain_tvl', 'yields', 'ada_candles', 'lending'] as const;
 
 /** Validated provider snapshots, kept with their provenance. The newest row per dataset is served. */
 export const dataSnapshots = sqliteTable(

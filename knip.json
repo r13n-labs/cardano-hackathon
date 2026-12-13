@@ -6,7 +6,7 @@
   },
   "workspaces": {
     ".": {
-      "entry": ["scripts/collect-research.mjs"]
+      "entry": ["scripts/collect-research.mjs", "scripts/collect-markets.mjs"]
     },
     "apps/web": {
       "ignoreDependencies": ["tailwindcss"]

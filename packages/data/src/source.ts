@@ -1,7 +1,7 @@
 /** Where a dataset came from and how current it is. Shown next to every figure derived from it. */
 export interface SourceRef {
-  provider: 'defillama';
-  dataset: 'protocols' | 'chain_tvl' | 'yields';
+  provider: 'defillama' | 'geckoterminal' | 'liqwid';
+  dataset: 'protocols' | 'chain_tvl' | 'yields' | 'ada_candles' | 'lending';
   url: string;
   /** When we fetched it. */
   fetchedAt: string;
