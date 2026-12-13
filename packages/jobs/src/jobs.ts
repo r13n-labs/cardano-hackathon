@@ -1,7 +1,7 @@
-import { and, asc, eq, isNotNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 
-import { jobs } from './schema.ts';
+import { jobs, outbox } from './schema.ts';
 
 /** A Drizzle D1 database, as returned by `drizzle(env.DB)`, with its underlying D1 client. */
 export type Db = DrizzleD1Database<Record<string, unknown>> & { $client: D1Database };
@@ -206,6 +206,12 @@ export async function release(db: Db, lease: Lease, nowMs: number): Promise<void
     .where(held(lease))
     .returning({ id: jobs.id });
   if (rows.length === 0) throw new Superseded(`Lease on job ${lease.jobId} was lost.`);
+}
+
+/** Forgets finished jobs and their messages from before `beforeMs`. Keep it well past any dedupe key still in use. */
+export async function prune(db: Db, beforeMs: number): Promise<void> {
+  await db.delete(outbox).where(lt(outbox.createdMs, beforeMs));
+  await db.delete(jobs).where(and(inArray(jobs.status, ['done', 'failed']), lt(jobs.updatedMs, beforeMs)));
 }
 
 function held(lease: Lease) {

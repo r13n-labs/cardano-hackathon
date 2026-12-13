@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { drizzle } from 'drizzle-orm/d1';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { claim, complete, enqueue, fail, type Lease, release, renew, Superseded } from '../src/jobs.ts';
+import { claim, complete, enqueue, fail, type Lease, prune, release, renew, Superseded } from '../src/jobs.ts';
 import { jobs, outbox } from '../src/schema.ts';
 
 const LEASE_MS = 30_000;
@@ -102,5 +102,18 @@ describe('fail and release', () => {
     await enqueue(db, { kind: 'ingest', payload: {} }, 1_000);
     await release(db, await claimed('a', 2_000), 2_000);
     expect((await claimed('b', 2_000)).attempt).toBe(1);
+  });
+});
+
+describe('prune', () => {
+  it('forgets old finished jobs and keeps waiting and recent ones', async () => {
+    await enqueue(db, { kind: 'ingest', payload: 1, dedupeKey: 'old' }, 1_000);
+    await complete(db, await claimed('a', 1_000), 2_000, { topic: 'done', payload: null });
+    await enqueue(db, { kind: 'ingest', payload: 2, dedupeKey: 'waiting' }, 1_000);
+    await enqueue(db, { kind: 'ingest', payload: 3, dedupeKey: 'recent' }, 50_000);
+    await complete(db, await claimed('b', 1_500), 60_000);
+    await prune(db, 10_000);
+    expect((await db.select().from(jobs)).map((job) => job.dedupeKey).sort()).toEqual(['recent', 'waiting']);
+    expect(await db.select().from(outbox)).toHaveLength(0);
   });
 });
