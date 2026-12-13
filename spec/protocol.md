@@ -1,6 +1,7 @@
 # Protocol specification (working name TBD)
 
-Status: draft for team review, 2026-12-11. Nothing here is built yet.
+Status, 2026-12-13: the vault, `vault_guard`, `vault_inbox`, the keeper, and the Vault and Automations pages are built
+and run on preprod. Not built yet: the Trade tab, lending, and trading or automation tools in the chat bot.
 
 ## 1. Scope
 

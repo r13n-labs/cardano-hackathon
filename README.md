@@ -4,7 +4,11 @@ This app is a workspace for researching and acting on Cardano DeFi. It brings pr
 balances and an assistant into one place, and is built so the assistant can watch markets around the clock and trade
 for you without ever holding your keys: it acts from an **agent vault**, an on-chain wallet whose rules (where funds
 may go, how much per day) are enforced by Cardano validators, not by the assistant. The vault runs on **preprod**
-today, trading through Minswap's live batcher; see [Deployed on preprod](#deployed-on-preprod).
+today, trading on Minswap V2 and SundaeSwap V4; see [Deployed on preprod](#deployed-on-preprod).
+
+**Live app:** https://cardano-hackathon.r13n.workers.dev. Research, yields, portfolio and the assistant run there. The
+Vault and Automations pages also need the protocol API, which is not hosted yet: run `just frontend` to use them
+(see [Protocol API](#protocol-api)).
 
 Built for the Cardano DevX Hackathon 2026. The protocol side was scaffolded with
 [cardano-init](https://github.com/input-output-hk/cardano-init) and composes IOG's
@@ -43,7 +47,13 @@ flowchart LR
   API --> Chain
   Cron[Cron, every minute] --> Ingest[Ingestion job<br/>one dataset per tick] --> DefiLlama[(DefiLlama)]
   Ingest --> Research
-  UI -->|CIP-30, read address only| Wallet[Browser wallet]
+  UI -->|CIP-30: address, signatures| Wallet[Browser wallet]
+  UI -->|vault, automations| Keeper[Keeper and protocol API<br/>off-chain/src/keeper, Node]
+  Keeper -->|unsigned owner transactions| UI
+  Keeper -->|agent trades and sweeps| Vault[Agent vault on preprod<br/>smart wallet, vault_guard, daily cap]
+  Vault -->|orders| DEX[Minswap V2, SundaeSwap V4]
+  DEX -->|results and refunds| Inbox[vault_inbox]
+  Inbox -->|sweep| Vault
 ```
 
 | Path | What | Runtime |
@@ -125,7 +135,11 @@ own database.
 | `KOIOS_API_TOKEN` (secret, optional) | Higher rate limits for balance reads. |
 | `DEVNET_INDEXER_URL` (optional) | Read balances from a local Yaci devnet when `CARDANO_NETWORK=devnet`. |
 
-The database ids in `wrangler.jsonc` are local placeholders. Create real D1 databases before deploying.
+The preprod database id in `wrangler.jsonc` is the deployed one; the mainnet id is a placeholder. To deploy your own
+copy, create a D1 database, put its id in `wrangler.jsonc`, apply the migrations with
+`wrangler d1 migrations apply <name> --remote`, then run `pnpm build` and `wrangler deploy` in `apps/web`. The first
+deploy needs `--secrets-file` with `OPENROUTER_API_KEY`. The web build calls a protocol API only when
+`VITE_KEEPER_URL` is set; without it, the Vault and Automations pages say the service is not online.
 
 ### Dependency policy
 
@@ -248,13 +262,13 @@ Sundae's fixed-price pool and 2.01 on Minswap, a 6.3% gap):
 
 1. **Agent vault (on-chain), built and on preprod.** A vault on ContractsLibrary's Smart wallet and Settings: the
    user is the admin, and the assistant's key can spend only within on-chain limits the user sets (a daily cap,
-   allow-listed DEX order scripts, DEX orders that pay back to the vault). Next: the app's Vault page on top of the
-   protocol API.
+   allow-listed DEX order scripts, DEX orders that pay back to the vault). The app's Vault page creates, funds and
+   closes it. Next: partial withdrawals, editing the rules in place, and an on-chain slippage check.
 2. **Wallet sign-in and the first swap.** CIP-8 sign-in, then a full swap: quote, plan, policy checks, review,
    wallet signature, submission and confirmation.
 3. **Automations.** Natural-language rules, such as watching the ADA price across two DEX pools, evaluated on a
-   schedule, executing only through the vault's limits. The keeper service and its API are built; next are the app's
-   Automations page and rule creation from chat.
+   schedule, executing only through the vault's limits. The keeper, its API and the app's Automations page are built.
+   Next: creating rules from chat, and hosting the keeper behind wallet sign-in.
 4. **Trading, lending and an MCP server.** A candlestick trade view, a lending adapter, and a Cardano MCP server for
    other agents.
 
